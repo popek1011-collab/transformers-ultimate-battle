@@ -7,7 +7,7 @@ namespace TransformersUltimateBattle
     /// <summary>
     /// Greybox shooting target with world-space health, hit punch, clean break, and timed respawn.
     /// </summary>
-    public sealed class TargetDummy : MonoBehaviour
+    public sealed class TargetDummy : MonoBehaviour, IDamageableTarget
     {
         public static event Action<TargetDummy, bool> AnyDamaged;
 

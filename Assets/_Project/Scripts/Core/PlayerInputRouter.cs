@@ -47,12 +47,28 @@ namespace TransformersUltimateBattle
         public ActiveInputDeviceKind ActiveDevice { get; private set; } = ActiveInputDeviceKind.KeyboardMouse;
         public bool IsGamepadActive => ActiveDevice == ActiveInputDeviceKind.Gamepad;
         public bool LookIsPointerDelta { get; private set; } = true;
+        public bool GameplayEnabled { get; private set; } = true;
 
         public event Action PrimaryFirePerformed;
         public event Action TransformPerformed;
         public event Action Ability1Performed;
         public event Action Ability2Performed;
         public event Action<ActiveInputDeviceKind> ActiveDeviceChanged;
+
+        public void SetGameplayEnabled(bool enabled)
+        {
+            GameplayEnabled = enabled;
+            if (!enabled)
+            {
+                Move = Vector2.zero;
+                JumpPressedThisFrame = false;
+                JumpReleasedThisFrame = false;
+                JumpHeld = false;
+                DescendHeld = false;
+                PrimaryFireHeld = false;
+                ReloadPressedThisFrame = false;
+            }
+        }
 
         void Awake()
         {
@@ -118,20 +134,34 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            Move = moveAction.ReadValue<Vector2>();
             Look = lookAction.ReadValue<Vector2>();
-            JumpPressedThisFrame = jumpAction.WasPressedThisFrame();
-            JumpReleasedThisFrame = jumpAction.WasReleasedThisFrame();
-            JumpHeld = jumpAction.IsPressed();
-            DescendHeld = descendAction != null && descendAction.IsPressed();
-            if (!DescendHeld)
-            {
-                DescendHeld = ReadFallbackDescend();
-            }
-
-            PrimaryFireHeld = primaryFireAction.IsPressed();
-            ReloadPressedThisFrame = reloadAction.WasPressedThisFrame();
             LookIsPointerDelta = IsPointerDelta(lookAction.activeControl);
+
+            if (!GameplayEnabled)
+            {
+                Move = Vector2.zero;
+                JumpPressedThisFrame = false;
+                JumpReleasedThisFrame = false;
+                JumpHeld = false;
+                DescendHeld = false;
+                PrimaryFireHeld = false;
+                ReloadPressedThisFrame = false;
+            }
+            else
+            {
+                Move = moveAction.ReadValue<Vector2>();
+                JumpPressedThisFrame = jumpAction.WasPressedThisFrame();
+                JumpReleasedThisFrame = jumpAction.WasReleasedThisFrame();
+                JumpHeld = jumpAction.IsPressed();
+                DescendHeld = descendAction != null && descendAction.IsPressed();
+                if (!DescendHeld)
+                {
+                    DescendHeld = ReadFallbackDescend();
+                }
+
+                PrimaryFireHeld = primaryFireAction.IsPressed();
+                ReloadPressedThisFrame = reloadAction.WasPressedThisFrame();
+            }
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
@@ -143,10 +173,37 @@ namespace TransformersUltimateBattle
             }
         }
 
-        void OnPrimaryFire(InputAction.CallbackContext context) => PrimaryFirePerformed?.Invoke();
-        void OnTransform(InputAction.CallbackContext context) => TransformPerformed?.Invoke();
-        void OnAbility1(InputAction.CallbackContext context) => Ability1Performed?.Invoke();
-        void OnAbility2(InputAction.CallbackContext context) => Ability2Performed?.Invoke();
+        void OnPrimaryFire(InputAction.CallbackContext context)
+        {
+            if (GameplayEnabled)
+            {
+                PrimaryFirePerformed?.Invoke();
+            }
+        }
+
+        void OnTransform(InputAction.CallbackContext context)
+        {
+            if (GameplayEnabled)
+            {
+                TransformPerformed?.Invoke();
+            }
+        }
+
+        void OnAbility1(InputAction.CallbackContext context)
+        {
+            if (GameplayEnabled)
+            {
+                Ability1Performed?.Invoke();
+            }
+        }
+
+        void OnAbility2(InputAction.CallbackContext context)
+        {
+            if (GameplayEnabled)
+            {
+                Ability2Performed?.Invoke();
+            }
+        }
 
         void OnActionChange(object obj, InputActionChange change)
         {

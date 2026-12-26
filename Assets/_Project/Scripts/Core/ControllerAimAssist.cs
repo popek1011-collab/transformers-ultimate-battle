@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Light gamepad-only aim slowdown and magnetism when the reticle is over a TargetDummy.
+    /// Light gamepad-only aim slowdown and magnetism when the reticle is over a dummy or AI combat bot.
     /// Active in Robot and alt-modes, slightly lighter while driving or flying, and off on Mouse.
     /// </summary>
     public sealed class ControllerAimAssist : MonoBehaviour
@@ -17,7 +17,7 @@ namespace TransformersUltimateBattle
         [SerializeField] LayerMask dummyMask = ~0;
 
         public bool HasTarget { get; private set; }
-        public TargetDummy CurrentTarget { get; private set; }
+        public IDamageableTarget CurrentTarget { get; private set; }
 
         void Awake()
         {
@@ -98,12 +98,12 @@ namespace TransformersUltimateBattle
             float distance = IsVehicleForm() ? Mathf.Min(maxAssistDistance, 55f) : maxAssistDistance;
             RaycastHit[] hits = Physics.SphereCastAll(ray, radius, distance, dummyMask, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
-            TargetDummy bestDummy = null;
+            IDamageableTarget bestTarget = null;
 
             for (int i = 0; i < hits.Length; i++)
             {
-                TargetDummy dummy = hits[i].collider != null ? hits[i].collider.GetComponentInParent<TargetDummy>() : null;
-                if (dummy == null || !dummy.IsAlive)
+                IDamageableTarget target = hits[i].collider != null ? hits[i].collider.GetComponentInParent<IDamageableTarget>() : null;
+                if (target == null || !target.IsAlive)
                 {
                     continue;
                 }
@@ -111,14 +111,14 @@ namespace TransformersUltimateBattle
                 if (hits[i].distance < best)
                 {
                     best = hits[i].distance;
-                    bestDummy = dummy;
+                    bestTarget = target;
                 }
             }
 
-            if (bestDummy != null)
+            if (bestTarget != null)
             {
                 HasTarget = true;
-                CurrentTarget = bestDummy;
+                CurrentTarget = bestTarget;
             }
         }
 

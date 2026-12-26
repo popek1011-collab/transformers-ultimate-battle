@@ -21,9 +21,16 @@ namespace TransformersUltimateBattle
 
         GameObject activePlayer;
         bool kestrelActive;
+        bool swapLocked;
 
         public GameObject ActivePlayer => activePlayer;
         public bool IsKestrelActive => kestrelActive;
+        public bool SwapLocked => swapLocked;
+
+        public void SetSwapLocked(bool locked)
+        {
+            swapLocked = locked;
+        }
 
         void Awake()
         {
@@ -34,6 +41,11 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
+            if (swapLocked)
+            {
+                return;
+            }
+
             if (WantsTorque())
             {
                 SwitchToTorque();

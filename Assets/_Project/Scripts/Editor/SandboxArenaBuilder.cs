@@ -23,6 +23,8 @@ namespace TransformersUltimateBattle.Editor
         public const string KestrelRobotWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Kestrel_Robot.asset";
         public const string KestrelAirWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Kestrel_Air.asset";
         public const string FlightConfigPath = "Assets/_Project/Data/Characters/Kestrel_FlightConfig.asset";
+        public const string EnemyPrefabPath = "Assets/_Project/Prefabs/EnemyBot_Greybox.prefab";
+        public const string EnemyConfigPath = "Assets/_Project/Data/Combat/EnemyBotConfig.asset";
 
         [MenuItem("Transformers Ultimate Battle/Rebuild Sandbox Arena")]
         public static void RebuildFromMenu()
@@ -55,12 +57,17 @@ namespace TransformersUltimateBattle.Editor
             Material kestrelVisorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_Visor.mat", new Color(0.25f, 0.9f, 1f), 0.75f);
             Material kestrelThrusterMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_Thruster.mat", new Color(0.35f, 0.95f, 1f), 0.85f);
             Material kestrelDarkMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_Dark.mat", new Color(0.12f, 0.14f, 0.18f), 0.25f);
+            Material enemyBodyMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Enemy_Body.mat", new Color(0.16f, 0.17f, 0.22f), 0.28f);
+            Material enemyAccentMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Enemy_Accent.mat", new Color(0.46f, 0.16f, 0.62f), 0.42f);
+            Material enemyVisorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Enemy_Visor.mat", new Color(1f, 0.16f, 0.22f), 0.78f);
+            Material enemyDarkMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Enemy_Dark.mat", new Color(0.08f, 0.08f, 0.1f), 0.2f);
             WeaponConfig weapon = GetOrCreateWeaponConfig();
             WeaponConfig vehicleWeapon = GetOrCreateVehicleWeaponConfig();
             VehicleMovementConfig vehicleConfig = GetOrCreateVehicleConfig();
             WeaponConfig kestrelRobotWeapon = GetOrCreateKestrelRobotWeaponConfig();
             WeaponConfig kestrelAirWeapon = GetOrCreateKestrelAirWeaponConfig();
             AirFlightConfig flightConfig = GetOrCreateFlightConfig();
+            EnemyBotConfig enemyConfig = GetOrCreateEnemyConfig();
 
             GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat, weapon, vehicleWeapon, vehicleConfig);
             PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
@@ -74,12 +81,19 @@ namespace TransformersUltimateBattle.Editor
             PrefabUtility.SaveAsPrefabAsset(dummyRoot, DummyPrefabPath);
             Object.DestroyImmediate(dummyRoot);
 
+            GameObject enemyRoot = BuildEnemyPrefab(enemyBodyMat, enemyAccentMat, enemyVisorMat, enemyDarkMat, enemyConfig);
+            PrefabUtility.SaveAsPrefabAsset(enemyRoot, EnemyPrefabPath);
+            Object.DestroyImmediate(enemyRoot);
+
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             BuildArena(floorMat, gridMat, lowCoverMat, highCoverMat, platformMat, wallMat);
             WireCameraAndPlayer();
             PlaceTargetDummies();
+            PlaceEnemyBots();
+            CreateHeroSpawnAndHealth();
             CreateHud();
             CreateCrosshairHud();
+            CreateCombatStatusHud();
             EditorSceneManager.SaveScene(scene, ScenePath);
             ConfigureBuildScenes();
             ConfigurePlayModeStartScene();
@@ -105,6 +119,7 @@ namespace TransformersUltimateBattle.Editor
             CreateFolder("Assets/_Project/Data");
             CreateFolder("Assets/_Project/Data/Weapons");
             CreateFolder("Assets/_Project/Data/Characters");
+            CreateFolder("Assets/_Project/Data/Combat");
             CreateFolder("Assets/Settings/Build Profiles");
         }
 
@@ -616,6 +631,58 @@ namespace TransformersUltimateBattle.Editor
             visual.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
+        static EnemyBotConfig GetOrCreateEnemyConfig()
+        {
+            EnemyBotConfig config = AssetDatabase.LoadAssetAtPath<EnemyBotConfig>(EnemyConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<EnemyBotConfig>();
+                AssetDatabase.CreateAsset(config, EnemyConfigPath);
+            }
+
+            config.groundMaxHealth = 84f;
+            config.airMaxHealth = 72f;
+            config.respawnDelay = 5f;
+            config.sightRange = 42f;
+            config.fireRange = 34f;
+            config.loseSightGrace = 0.55f;
+            config.groundMoveSpeed = 4.2f;
+            config.groundTurnSpeed = 240f;
+            config.strafeDistance = 3.4f;
+            config.strafeInterval = 1.35f;
+            config.waypointArriveDistance = 1.15f;
+            config.airCruiseSpeed = 6.4f;
+            config.airTurnSpeed = 160f;
+            config.airMinAltitude = 5f;
+            config.airMaxAltitude = 8f;
+            config.airArenaHalfExtent = 18.5f;
+            config.airBobAmplitude = 0.35f;
+            config.airBobSpeed = 1.15f;
+            config.projectileSpeed = 28f;
+            config.projectileLifetime = 2.8f;
+            config.projectileRadius = 0.16f;
+            config.groundDamage = 9f;
+            config.airDamage = 7f;
+            config.groundBurstCount = 3;
+            config.airBurstCount = 4;
+            config.burstShotInterval = 0.18f;
+            config.telegraphDuration = 0.38f;
+            config.burstPause = 1.15f;
+            config.aimErrorDegrees = 2.4f;
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        static GameObject BuildEnemyPrefab(Material bodyMat, Material accentMat, Material visorMat, Material darkMat, EnemyBotConfig config)
+        {
+            GameObject root = EnemyBotFactory.Create("EnemyBot_Greybox", EnemyBotRole.GroundTrooper, Vector3.zero, config, EnemyBotFactory.DefaultPatrol(EnemyBotRole.GroundTrooper, Vector3.zero));
+            _ = bodyMat;
+            _ = accentMat;
+            _ = visorMat;
+            _ = darkMat;
+            return root;
+        }
+
         static GameObject BuildDummyPrefab(Material bodyMat, Material accentMat, Material visorMat)
         {
             var root = new GameObject("TargetDummy_Greybox");
@@ -835,6 +902,49 @@ namespace TransformersUltimateBattle.Editor
             so.FindProperty("form").objectReferenceValue = input != null ? input.GetComponent<CharacterFormController>() : null;
             so.FindProperty("weapon").objectReferenceValue = input != null ? input.GetComponent<RobotWeaponController>() : null;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void CreateHeroSpawnAndHealth()
+        {
+            var spawn = new GameObject("HeroSpawnPoint");
+            spawn.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, 0f), Quaternion.identity);
+
+            var healthObject = new GameObject("PlayerHealth");
+            PlayerHealth health = healthObject.AddComponent<PlayerHealth>();
+            SerializedObject healthSo = new SerializedObject(health);
+            healthSo.FindProperty("maxHealth").floatValue = 120f;
+            healthSo.FindProperty("regenDelay").floatValue = 4f;
+            healthSo.FindProperty("regenPerSecond").floatValue = 18f;
+            healthSo.FindProperty("respawnDelay").floatValue = 3f;
+            healthSo.FindProperty("heroSpawnPoint").objectReferenceValue = spawn.transform;
+            healthSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var bootstrapObject = new GameObject("CombatSandboxBootstrap");
+            CombatSandboxBootstrap bootstrap = bootstrapObject.AddComponent<CombatSandboxBootstrap>();
+            SerializedObject bootstrapSo = new SerializedObject(bootstrap);
+            bootstrapSo.FindProperty("config").objectReferenceValue = AssetDatabase.LoadAssetAtPath<EnemyBotConfig>(EnemyConfigPath);
+            bootstrapSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void CreateCombatStatusHud()
+        {
+            var hud = new GameObject("CombatStatusHUD");
+            hud.AddComponent<CombatStatusHUD>();
+        }
+
+        static void PlaceEnemyBots()
+        {
+            EnemyBotConfig config = AssetDatabase.LoadAssetAtPath<EnemyBotConfig>(EnemyConfigPath);
+            PlaceEnemyBot("EnemyBot_Trooper_NorthWest", EnemyBotRole.GroundTrooper, new Vector3(-12f, 0.05f, 17.5f), config);
+            PlaceEnemyBot("EnemyBot_Trooper_NorthEast", EnemyBotRole.GroundTrooper, new Vector3(12.5f, 0.05f, 16.5f), config);
+            PlaceEnemyBot("EnemyBot_Trooper_SouthWest", EnemyBotRole.GroundTrooper, new Vector3(-13.5f, 0.05f, -11.5f), config);
+            PlaceEnemyBot("EnemyBot_AirSkirmisher", EnemyBotRole.AirSkirmisher, new Vector3(1.5f, 6.5f, 8.5f), config);
+        }
+
+        static void PlaceEnemyBot(string name, EnemyBotRole role, Vector3 position, EnemyBotConfig config)
+        {
+            GameObject bot = EnemyBotFactory.Create(name, role, position, config, EnemyBotFactory.DefaultPatrol(role, position));
+            bot.transform.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
         }
 
         static void CreateCrosshairHud()
