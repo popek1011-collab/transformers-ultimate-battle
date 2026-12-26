@@ -103,6 +103,8 @@ MonoBehaviour:
   cameraTransform: {fileID: 0}
   walkSpeed: 7.5
   turnSpeedDegrees: 900
+  faceCameraForward: 1
+  facingSnapDegrees: 0.08
   groundAcceleration: 95
   groundDeceleration: 140
   moveDeadzone: 0.12

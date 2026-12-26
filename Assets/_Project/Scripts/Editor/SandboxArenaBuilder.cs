@@ -189,6 +189,8 @@ namespace TransformersUltimateBattle.Editor
             locoSo.FindProperty("input").objectReferenceValue = input;
             locoSo.FindProperty("walkSpeed").floatValue = 7.5f;
             locoSo.FindProperty("turnSpeedDegrees").floatValue = 900f;
+            locoSo.FindProperty("faceCameraForward").boolValue = true;
+            locoSo.FindProperty("facingSnapDegrees").floatValue = 0.08f;
             locoSo.FindProperty("groundAcceleration").floatValue = 95f;
             locoSo.FindProperty("groundDeceleration").floatValue = 140f;
             locoSo.FindProperty("moveDeadzone").floatValue = 0.12f;

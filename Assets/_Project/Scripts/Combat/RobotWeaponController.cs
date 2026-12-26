@@ -5,6 +5,7 @@ namespace TransformersUltimateBattle
     /// <summary>
     /// Third-person robot blaster: camera-center aim, muzzle convergence, auto fire, reload, tracers, and recoil.
     /// </summary>
+    [DefaultExecutionOrder(70)]
     [RequireComponent(typeof(PlayerInputRouter))]
     public sealed class RobotWeaponController : MonoBehaviour
     {
@@ -81,11 +82,17 @@ namespace TransformersUltimateBattle
             }
         }
 
-        void Update()
+        void LateUpdate()
         {
             if (config == null || input == null)
             {
                 return;
+            }
+
+            BasicLocomotion locomotion = GetComponent<BasicLocomotion>();
+            if (locomotion != null)
+            {
+                locomotion.AlignToCameraNow();
             }
 
             RecoverSpread();

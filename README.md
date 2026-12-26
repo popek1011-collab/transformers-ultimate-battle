@@ -32,6 +32,7 @@ Checklist:
 - Walk the courtyard, low cover, high cover, both raised platforms, and the boundary walls.
 - Confirm the over-the-shoulder camera follows smoothly and pulls in when a wall is behind Torque.
 - Jump and land with a heavy, snappy arc: hold Jump to clear both raised platforms, tap Jump for a short hop, and confirm there is no leftover slide after releasing move.
+- Confirm Torque faces camera aim: `W` / Left Stick up runs forward, `S` / Left Stick down backpedals, and `A`/`D` / Left Stick left-right strafes, all while the right-arm muzzle stays pointed at the reticle.
 - Hold Primary Fire and confirm instant shot response, muzzle flash, glowing tracers, camera kick, and that tracers converge on the center crosshair.
 - Watch the crosshair bloom while firing and recover when you stop. Confirm the hitmarker flashes on dummy hits and a distinct flash on elimination.
 - Empty the magazine or press Reload and confirm the ammo readout shows `RELOADING`, then a full magazine.
