@@ -246,7 +246,8 @@ namespace TransformersUltimateBattle
 
             if (weapon != null)
             {
-                weapon.SetCombatEnabled(robot);
+                weapon.SetCombatEnabled(true);
+                weapon.HandleFormChanged(form);
             }
         }
 

@@ -4630,6 +4630,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   input: {fileID: 5004}
+  form: {fileID: 5315}
+  weapon: {fileID: 5312}
   label: {fileID: 0}
 --- !u!1 &5301
 GameObject:
@@ -4758,8 +4760,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   config: {fileID: 11400000, guid: c0de0001a11e4000b100000000000051, type: 2}
+  vehicleConfig: {fileID: 11400000, guid: c0de0001a11e4000b100000000000056, type: 2}
   input: {fileID: 5004}
+  form: {fileID: 5315}
   muzzle: {fileID: 5302}
+  vehicleMuzzleLeft: {fileID: 0}
+  vehicleMuzzleRight: {fileID: 0}
   aimCamera: {fileID: 330585545}
   cameraRig: {fileID: 330585548}
   hitMask:
@@ -4767,6 +4773,8 @@ MonoBehaviour:
     m_Bits: 4294967295
   tracerColor: {r: 1, g: 0.82, b: 0.28, a: 1}
   muzzleFlashColor: {r: 1, g: 0.72, b: 0.22, a: 1}
+  vehicleTracerColor: {r: 1, g: 0.62, b: 0.22, a: 1}
+  vehicleMuzzleFlashColor: {r: 1, g: 0.7, b: 0.28, a: 1}
 --- !u!1 &5320
 GameObject:
   m_ObjectHideFlags: 0
@@ -4812,6 +4820,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   weapon: {fileID: 5312}
+  form: {fileID: 5315}
   baseGap: 10
   maxExtraGap: 22
   hitmarkerDuration: 0.12

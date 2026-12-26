@@ -4,7 +4,7 @@ namespace TransformersUltimateBattle
 {
     /// <summary>
     /// Light gamepad-only aim slowdown and magnetism when the reticle is over a TargetDummy.
-    /// Disabled automatically while Keyboard & Mouse is the active device.
+    /// Active in Robot and Car Mode, slightly lighter while driving, and off on Mouse.
     /// </summary>
     public sealed class ControllerAimAssist : MonoBehaviour
     {
@@ -45,7 +45,7 @@ namespace TransformersUltimateBattle
                 return 1f;
             }
 
-            return lookSlowdown;
+            return IsVehicleForm() ? Mathf.Lerp(lookSlowdown, 1f, 0.45f) : lookSlowdown;
         }
 
         public void ApplyMagnetism(ref float yaw, ref float pitch)
@@ -70,7 +70,8 @@ namespace TransformersUltimateBattle
                 desiredPitch -= 360f;
             }
 
-            float step = magnetismDegreesPerSecond * Time.deltaTime;
+            float magnet = IsVehicleForm() ? magnetismDegreesPerSecond * 0.55f : magnetismDegreesPerSecond;
+            float step = magnet * Time.deltaTime;
             yaw = Mathf.MoveTowardsAngle(yaw, desiredYaw, step);
             pitch = Mathf.MoveTowards(pitch, desiredPitch, step);
         }
@@ -85,7 +86,9 @@ namespace TransformersUltimateBattle
             }
 
             Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            RaycastHit[] hits = Physics.SphereCastAll(ray, slowdownRadius, maxAssistDistance, dummyMask, QueryTriggerInteraction.Ignore);
+            float radius = IsVehicleForm() ? slowdownRadius * 0.82f : slowdownRadius;
+            float distance = IsVehicleForm() ? Mathf.Min(maxAssistDistance, 55f) : maxAssistDistance;
+            RaycastHit[] hits = Physics.SphereCastAll(ray, radius, distance, dummyMask, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             TargetDummy bestDummy = null;
 
@@ -118,8 +121,18 @@ namespace TransformersUltimateBattle
                 return false;
             }
 
+            return true;
+        }
+
+        bool IsVehicleForm()
+        {
+            if (input == null)
+            {
+                return false;
+            }
+
             CharacterFormController form = input.GetComponent<CharacterFormController>();
-            return form == null || form.IsRobot;
+            return form != null && form.IsVehicle;
         }
     }
 }

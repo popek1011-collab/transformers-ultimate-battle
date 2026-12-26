@@ -3,26 +3,50 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Third-person robot blaster: camera-center aim, muzzle convergence, auto fire, reload, tracers, and recoil.
+    /// Dual-form blaster: Robot Mode uses the tight arm cannon, Car Mode uses weaker twin hood blasters.
+    /// Camera-center aim, muzzle convergence, auto fire, reload, tracers, and recoil stay shared.
+    /// Per-form magazines keep transforming mid-fire or mid-reload from jamming the next shot.
     /// </summary>
     [DefaultExecutionOrder(70)]
     [RequireComponent(typeof(PlayerInputRouter))]
     public sealed class RobotWeaponController : MonoBehaviour
     {
+        struct FormAmmoState
+        {
+            public int ammo;
+            public bool reloading;
+            public float reloadTimer;
+            public float currentSpread;
+            public float nextFireTime;
+            public bool initialized;
+        }
+
         [SerializeField] WeaponConfig config = null;
+        [SerializeField] WeaponConfig vehicleConfig = null;
         [SerializeField] PlayerInputRouter input = null;
+        [SerializeField] CharacterFormController form = null;
         [SerializeField] Transform muzzle = null;
+        [SerializeField] Transform vehicleMuzzleLeft = null;
+        [SerializeField] Transform vehicleMuzzleRight = null;
         [SerializeField] Camera aimCamera = null;
         [SerializeField] ThirdPersonCameraRig cameraRig = null;
         [SerializeField] LayerMask hitMask = ~0;
         [SerializeField] Color tracerColor = new Color(1f, 0.82f, 0.28f, 1f);
         [SerializeField] Color muzzleFlashColor = new Color(1f, 0.72f, 0.22f, 1f);
+        [SerializeField] Color vehicleTracerColor = new Color(1f, 0.62f, 0.22f, 1f);
+        [SerializeField] Color vehicleMuzzleFlashColor = new Color(1f, 0.7f, 0.28f, 1f);
 
+        WeaponConfig robotConfig;
+        WeaponConfig runtimeVehicleConfig;
+        FormAmmoState robotState;
+        FormAmmoState vehicleState;
+        CharacterForm activeForm = CharacterForm.Robot;
         int ammo;
         float currentSpread;
         float nextFireTime;
         float reloadTimer;
         bool reloading;
+        bool nextVehicleShotIsRight;
         LineRenderer tracer;
         Transform muzzleFlash;
         Renderer muzzleFlashRenderer;
@@ -33,28 +57,34 @@ namespace TransformersUltimateBattle
         bool combatEnabled = true;
 
         public WeaponConfig Config => config;
+        public WeaponConfig RobotConfig => robotConfig != null ? robotConfig : config;
+        public WeaponConfig VehicleConfig => vehicleConfig != null ? vehicleConfig : runtimeVehicleConfig;
         public int Ammo => ammo;
         public int MagazineSize => config != null ? config.magazineSize : 0;
         public bool IsReloading => reloading;
         public float ReloadNormalized => config == null || config.reloadTime <= 0f ? 0f : 1f - Mathf.Clamp01(reloadTimer / config.reloadTime);
         public float CurrentSpreadDegrees => currentSpread;
         public bool CombatEnabled => combatEnabled;
+        public bool IsVehicleWeapon => activeForm == CharacterForm.GroundVehicle;
+        public string WeaponModeLabel => IsVehicleWeapon ? "CAR BLASTERS" : "ROBOT CANNON";
 
         public void SetCombatEnabled(bool enabled)
         {
             combatEnabled = enabled;
             if (!enabled)
             {
-                if (tracer != null)
-                {
-                    tracer.enabled = false;
-                }
-
-                if (muzzleFlashRenderer != null)
-                {
-                    muzzleFlashRenderer.enabled = false;
-                }
+                HidePresentation();
             }
+        }
+
+        public void HandleFormChanged(CharacterForm nextForm)
+        {
+            if (robotConfig == null)
+            {
+                return;
+            }
+
+            SwitchForm(nextForm);
         }
 
         public float SpreadNormalized
@@ -78,14 +108,24 @@ namespace TransformersUltimateBattle
                 input = GetComponent<PlayerInputRouter>();
             }
 
+            if (form == null)
+            {
+                form = GetComponent<CharacterFormController>();
+            }
+
             if (muzzle == null)
             {
                 Transform found = transform.Find("Muzzle");
                 muzzle = found != null ? found : transform;
             }
 
-            ammo = config != null ? config.magazineSize : 0;
-            currentSpread = config != null ? config.spreadDegrees : 0f;
+            robotConfig = config;
+            EnsureVehicleConfig();
+            robotState = CreateFreshState(robotConfig);
+            vehicleState = CreateFreshState(VehicleConfig);
+            ApplyState(robotState);
+            config = robotConfig;
+            activeForm = CharacterForm.Robot;
             BuildPresentation();
         }
 
@@ -100,11 +140,25 @@ namespace TransformersUltimateBattle
             {
                 cameraRig = aimCamera.GetComponent<ThirdPersonCameraRig>();
             }
+
+            if (form == null)
+            {
+                form = GetComponent<CharacterFormController>();
+            }
+
+            EnsureVehicleMuzzles();
+            SyncFormFromController();
         }
 
         void LateUpdate()
         {
-            if (config == null || input == null)
+            if (input == null)
+            {
+                return;
+            }
+
+            SyncFormFromController();
+            if (config == null)
             {
                 return;
             }
@@ -112,16 +166,20 @@ namespace TransformersUltimateBattle
             RecoverSpread();
             TickReload();
             TickPresentation();
+            SaveActiveState();
 
             if (!combatEnabled)
             {
                 return;
             }
 
-            BasicLocomotion locomotion = GetComponent<BasicLocomotion>();
-            if (locomotion != null)
+            if (activeForm == CharacterForm.Robot)
             {
-                locomotion.AlignToCameraNow();
+                BasicLocomotion locomotion = GetComponent<BasicLocomotion>();
+                if (locomotion != null)
+                {
+                    locomotion.AlignToCameraNow();
+                }
             }
 
             if (input.ReloadPressedThisFrame)
@@ -131,19 +189,82 @@ namespace TransformersUltimateBattle
 
             if (reloading)
             {
+                SaveActiveState();
                 return;
             }
 
             if (ammo <= 0)
             {
                 TryStartReload();
+                SaveActiveState();
                 return;
             }
 
             if (input.PrimaryFireHeld && Time.time >= nextFireTime)
             {
                 Fire();
+                SaveActiveState();
             }
+        }
+
+        void SyncFormFromController()
+        {
+            if (form == null)
+            {
+                form = GetComponent<CharacterFormController>();
+            }
+
+            CharacterForm desired = form != null ? form.CurrentForm : CharacterForm.Robot;
+            if (desired != activeForm)
+            {
+                SwitchForm(desired);
+            }
+        }
+
+        void SwitchForm(CharacterForm nextForm)
+        {
+            if (nextForm == activeForm && config != null)
+            {
+                ApplyPresentationForForm();
+                return;
+            }
+
+            SaveActiveState();
+            HidePresentation();
+            activeForm = nextForm;
+            EnsureVehicleConfig();
+            config = nextForm == CharacterForm.GroundVehicle ? VehicleConfig : robotConfig;
+            FormAmmoState restored = nextForm == CharacterForm.GroundVehicle ? vehicleState : robotState;
+            if (!restored.initialized)
+            {
+                restored = CreateFreshState(config);
+            }
+
+            ApplyState(restored);
+            if (config != null)
+            {
+                ammo = Mathf.Clamp(ammo, 0, config.magazineSize);
+                currentSpread = Mathf.Clamp(currentSpread, config.spreadDegrees, config.maxSpreadDegrees);
+            }
+
+            if (reloading && (config == null || reloadTimer <= 0f))
+            {
+                reloading = false;
+                reloadTimer = 0f;
+                if (config != null)
+                {
+                    ammo = config.magazineSize;
+                    currentSpread = config.spreadDegrees;
+                }
+            }
+
+            if (!reloading && ammo <= 0)
+            {
+                TryStartReload();
+            }
+
+            ApplyPresentationForForm();
+            SaveActiveState();
         }
 
         void Fire()
@@ -151,8 +272,9 @@ namespace TransformersUltimateBattle
             nextFireTime = Time.time + (1f / Mathf.Max(0.1f, config.fireRate));
             ammo = Mathf.Max(0, ammo - 1);
 
+            Transform shotMuzzle = ResolveActiveMuzzle();
             Camera cam = aimCamera != null ? aimCamera : Camera.main;
-            Vector3 muzzleOrigin = muzzle != null ? muzzle.position : transform.position + Vector3.up * 2.4f;
+            Vector3 muzzleOrigin = shotMuzzle != null ? shotMuzzle.position : transform.position + Vector3.up * (IsVehicleWeapon ? 0.78f : 2.4f);
             Vector3 aimPoint = muzzleOrigin + transform.forward * config.range;
             Vector3 shotDirection = transform.forward;
             RaycastHit hit = default;
@@ -183,7 +305,7 @@ namespace TransformersUltimateBattle
             }
 
             ShowTracer(muzzleOrigin, tracerEnd);
-            ShowMuzzleFlash();
+            ShowMuzzleFlash(shotMuzzle);
             currentSpread = Mathf.Min(config.maxSpreadDegrees, currentSpread + config.spreadIncreasePerShot);
 
             if (cameraRig != null)
@@ -191,9 +313,132 @@ namespace TransformersUltimateBattle
                 cameraRig.AddRecoil(config.recoilPitchKick, config.recoilYawJitter);
             }
 
+            if (IsVehicleWeapon)
+            {
+                nextVehicleShotIsRight = !nextVehicleShotIsRight;
+            }
+
             if (ammo <= 0)
             {
                 TryStartReload();
+            }
+        }
+
+        Transform ResolveActiveMuzzle()
+        {
+            if (!IsVehicleWeapon)
+            {
+                return muzzle;
+            }
+
+            EnsureVehicleMuzzles();
+            Transform chosen = nextVehicleShotIsRight ? vehicleMuzzleRight : vehicleMuzzleLeft;
+            if (chosen != null)
+            {
+                return chosen;
+            }
+
+            return vehicleMuzzleLeft != null ? vehicleMuzzleLeft : (vehicleMuzzleRight != null ? vehicleMuzzleRight : muzzle);
+        }
+
+        void EnsureVehicleMuzzles()
+        {
+            TransformVisualBlend blend = GetComponent<TransformVisualBlend>();
+            if (blend != null)
+            {
+                blend.EnsureHoodMuzzles();
+                if (vehicleMuzzleLeft == null)
+                {
+                    vehicleMuzzleLeft = blend.VehicleMuzzleLeft;
+                }
+
+                if (vehicleMuzzleRight == null)
+                {
+                    vehicleMuzzleRight = blend.VehicleMuzzleRight;
+                }
+            }
+
+            if (vehicleMuzzleLeft == null)
+            {
+                vehicleMuzzleLeft = FindDeepChild(transform, "VehicleMuzzle_L");
+            }
+
+            if (vehicleMuzzleRight == null)
+            {
+                vehicleMuzzleRight = FindDeepChild(transform, "VehicleMuzzle_R");
+            }
+        }
+
+        void EnsureVehicleConfig()
+        {
+            if (vehicleConfig != null)
+            {
+                return;
+            }
+
+            if (runtimeVehicleConfig == null)
+            {
+                runtimeVehicleConfig = ScriptableObject.CreateInstance<WeaponConfig>();
+                runtimeVehicleConfig.name = "Weapon_Torque_Vehicle_Runtime";
+                runtimeVehicleConfig.fireRate = 9f;
+                runtimeVehicleConfig.damage = 5f;
+                runtimeVehicleConfig.spreadDegrees = 2.2f;
+                runtimeVehicleConfig.maxSpreadDegrees = 6.5f;
+                runtimeVehicleConfig.spreadIncreasePerShot = 0.42f;
+                runtimeVehicleConfig.spreadRecoveryRate = 6.5f;
+                runtimeVehicleConfig.range = 55f;
+                runtimeVehicleConfig.magazineSize = 36;
+                runtimeVehicleConfig.reloadTime = 1.35f;
+                runtimeVehicleConfig.recoilPitchKick = 0.16f;
+                runtimeVehicleConfig.recoilYawJitter = 0.06f;
+                runtimeVehicleConfig.tracerDuration = 0.055f;
+                runtimeVehicleConfig.muzzleFlashDuration = 0.035f;
+            }
+
+            vehicleConfig = runtimeVehicleConfig;
+        }
+
+        static FormAmmoState CreateFreshState(WeaponConfig weaponConfig)
+        {
+            return new FormAmmoState
+            {
+                ammo = weaponConfig != null ? weaponConfig.magazineSize : 0,
+                reloading = false,
+                reloadTimer = 0f,
+                currentSpread = weaponConfig != null ? weaponConfig.spreadDegrees : 0f,
+                nextFireTime = 0f,
+                initialized = true
+            };
+        }
+
+        void ApplyState(FormAmmoState state)
+        {
+            ammo = state.ammo;
+            reloading = state.reloading;
+            reloadTimer = state.reloadTimer;
+            currentSpread = state.currentSpread;
+            nextFireTime = state.nextFireTime;
+        }
+
+        void SaveActiveState()
+        {
+            var state = new FormAmmoState
+            {
+                ammo = ammo,
+                reloading = reloading,
+                reloadTimer = reloadTimer,
+                currentSpread = currentSpread,
+                nextFireTime = nextFireTime,
+                initialized = true
+            };
+
+            if (activeForm == CharacterForm.GroundVehicle)
+            {
+                vehicleState = state;
+            }
+            else
+            {
+                robotState = state;
             }
         }
 
@@ -310,7 +555,7 @@ namespace TransformersUltimateBattle
                 Destroy(flashCollider);
             }
 
-            flash.transform.SetParent(muzzle != null ? muzzle : transform, false);
+            flash.transform.SetParent(transform, false);
             flash.transform.localPosition = Vector3.zero;
             flash.transform.localScale = Vector3.one * 0.28f;
             muzzleFlash = flash.transform;
@@ -318,6 +563,25 @@ namespace TransformersUltimateBattle
             flashMaterial = CreateUnlitMaterial(muzzleFlashColor);
             muzzleFlashRenderer.sharedMaterial = flashMaterial;
             muzzleFlashRenderer.enabled = false;
+            ApplyPresentationForForm();
+        }
+
+        void ApplyPresentationForForm()
+        {
+            bool vehicle = IsVehicleWeapon;
+            Color activeTracer = vehicle ? vehicleTracerColor : tracerColor;
+            Color activeFlash = vehicle ? vehicleMuzzleFlashColor : muzzleFlashColor;
+
+            if (tracer != null)
+            {
+                tracer.startWidth = vehicle ? 0.022f : 0.045f;
+                tracer.endWidth = vehicle ? 0.006f : 0.012f;
+                tracer.startColor = activeTracer;
+                tracer.endColor = new Color(activeTracer.r, activeTracer.g, activeTracer.b, 0.15f);
+                ApplyMaterialColor(tracerMaterial, activeTracer);
+            }
+
+            ApplyMaterialColor(flashMaterial, activeFlash);
         }
 
         void ShowTracer(Vector3 start, Vector3 end)
@@ -333,7 +597,7 @@ namespace TransformersUltimateBattle
             tracerTimer = config.tracerDuration;
         }
 
-        void ShowMuzzleFlash()
+        void ShowMuzzleFlash(Transform shotMuzzle)
         {
             if (muzzleFlashRenderer == null)
             {
@@ -343,7 +607,10 @@ namespace TransformersUltimateBattle
             muzzleFlashRenderer.enabled = true;
             if (muzzleFlash != null)
             {
-                muzzleFlash.localScale = Vector3.one * Random.Range(0.22f, 0.34f);
+                muzzleFlash.position = shotMuzzle != null ? shotMuzzle.position : transform.position;
+                float minScale = IsVehicleWeapon ? 0.12f : 0.22f;
+                float maxScale = IsVehicleWeapon ? 0.2f : 0.34f;
+                muzzleFlash.localScale = Vector3.one * Random.Range(minScale, maxScale);
             }
 
             flashTimer = config.muzzleFlashDuration;
@@ -370,6 +637,61 @@ namespace TransformersUltimateBattle
             }
         }
 
+        void HidePresentation()
+        {
+            if (tracer != null)
+            {
+                tracer.enabled = false;
+            }
+
+            if (muzzleFlashRenderer != null)
+            {
+                muzzleFlashRenderer.enabled = false;
+            }
+        }
+
+        static Transform FindDeepChild(Transform root, string name)
+        {
+            if (root == null)
+            {
+                return null;
+            }
+
+            if (root.name == name)
+            {
+                return root;
+            }
+
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindDeepChild(root.GetChild(i), name);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
+        }
+
+        static void ApplyMaterialColor(Material material, Color color)
+        {
+            if (material == null)
+            {
+                return;
+            }
+
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", color);
+            }
+
+            if (material.HasProperty("_Color"))
+            {
+                material.SetColor("_Color", color);
+            }
+        }
+
         static Material CreateUnlitMaterial(Color color)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
@@ -384,16 +706,7 @@ namespace TransformersUltimateBattle
             }
 
             var material = new Material(shader);
-            if (material.HasProperty("_BaseColor"))
-            {
-                material.SetColor("_BaseColor", color);
-            }
-
-            if (material.HasProperty("_Color"))
-            {
-                material.SetColor("_Color", color);
-            }
-
+            ApplyMaterialColor(material, color);
             return material;
         }
     }
