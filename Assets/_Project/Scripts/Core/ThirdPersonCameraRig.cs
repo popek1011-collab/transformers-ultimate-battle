@@ -23,9 +23,14 @@ namespace TransformersUltimateBattle
         [SerializeField] float minDistance = 0.7f;
         [SerializeField] LayerMask collisionMask = ~0;
         [SerializeField] bool invertY = false;
+        [SerializeField] ControllerAimAssist aimAssist = null;
+        [SerializeField] float recoilRecoverSpeed = 9.5f;
+        [SerializeField] float recoilMaxPitch = 4.5f;
 
         float yaw;
         float pitch = 12f;
+        float recoilPitch;
+        float recoilYaw;
         Vector3 followVelocity;
         Vector3 currentPivot;
 
@@ -47,6 +52,11 @@ namespace TransformersUltimateBattle
                 input = followTarget.GetComponent<PlayerInputRouter>();
             }
 
+            if (aimAssist == null)
+            {
+                aimAssist = GetComponent<ControllerAimAssist>();
+            }
+
             if (followTarget != null)
             {
                 yaw = followTarget.eulerAngles.y;
@@ -62,11 +72,12 @@ namespace TransformersUltimateBattle
             }
 
             ApplyLook();
+            RecoverRecoil();
 
             Vector3 desiredPivot = followTarget.position + pivotOffset;
             currentPivot = Vector3.SmoothDamp(currentPivot, desiredPivot, ref followVelocity, followSmoothTime);
 
-            Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
+            Quaternion orbit = Quaternion.Euler(pitch + recoilPitch, yaw + recoilYaw, 0f);
             Vector3 desiredPosition = currentPivot + orbit * shoulderOffset;
             Vector3 resolvedPosition = ResolveCollision(currentPivot, desiredPosition);
 
@@ -83,6 +94,11 @@ namespace TransformersUltimateBattle
 
             Vector2 look = input.Look;
             float invert = invertY ? -1f : 1f;
+            float lookScale = 1f;
+            if (aimAssist != null)
+            {
+                lookScale = aimAssist.EvaluateLookScale();
+            }
 
             if (input.LookIsPointerDelta)
             {
@@ -91,11 +107,28 @@ namespace TransformersUltimateBattle
             }
             else
             {
-                yaw += look.x * gamepadSensitivity * Time.deltaTime;
-                pitch -= look.y * gamepadSensitivity * Time.deltaTime * invert;
+                yaw += look.x * gamepadSensitivity * lookScale * Time.deltaTime;
+                pitch -= look.y * gamepadSensitivity * lookScale * Time.deltaTime * invert;
+            }
+
+            if (aimAssist != null)
+            {
+                aimAssist.ApplyMagnetism(ref yaw, ref pitch);
             }
 
             pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+        }
+
+        public void AddRecoil(float pitchKick, float yawJitter)
+        {
+            recoilPitch = Mathf.Min(recoilMaxPitch, recoilPitch + Mathf.Max(0f, pitchKick));
+            recoilYaw += Random.Range(-Mathf.Abs(yawJitter), Mathf.Abs(yawJitter));
+        }
+
+        void RecoverRecoil()
+        {
+            recoilPitch = Mathf.MoveTowards(recoilPitch, 0f, recoilRecoverSpeed * Time.deltaTime);
+            recoilYaw = Mathf.MoveTowards(recoilYaw, 0f, recoilRecoverSpeed * Time.deltaTime);
         }
 
         Vector3 ResolveCollision(Vector3 pivot, Vector3 desiredPosition)

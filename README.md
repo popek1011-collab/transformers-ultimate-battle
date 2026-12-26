@@ -21,7 +21,8 @@ Use both a gamepad and keyboard/mouse. The corner HUD should swap between `Input
 | Move | Left Stick | WASD |
 | Look | Right Stick | Mouse delta |
 | Jump | A / Cross | Space |
-| Primary Fire (stub) | Right Trigger | Left Click |
+| Primary Fire | Right Trigger | Left Click |
+| Reload | X / Square (West) | R |
 | Transform (stub) | Y / Triangle | Left Shift or E |
 | Ability 1 (stub) | RB | Q |
 | Ability 2 (stub) | LB | F |
@@ -31,7 +32,14 @@ Checklist:
 - Walk the courtyard, low cover, high cover, both raised platforms, and the boundary walls.
 - Confirm the over-the-shoulder camera follows smoothly and pulls in when a wall is behind Torque.
 - Jump and land with a heavy, snappy arc: hold Jump to clear both raised platforms, tap Jump for a short hop, and confirm there is no leftover slide after releasing move.
+- Hold Primary Fire and confirm instant shot response, muzzle flash, glowing tracers, camera kick, and that tracers converge on the center crosshair.
+- Watch the crosshair bloom while firing and recover when you stop. Confirm the hitmarker flashes on dummy hits and a distinct flash on elimination.
+- Empty the magazine or press Reload and confirm the ammo readout shows `RELOADING`, then a full magazine.
+- Shoot the 4 stationary dummies and 2 strafing dummies. Confirm world-space health bars, hit flash, punch scale, break at 0 HP, and respawn after 3 seconds.
+- On Gamepad only, sweep the reticle across a dummy and confirm light aim slowdown / magnetism. Switch to Keyboard & Mouse and confirm assist turns off.
 - Hot-swap controller and keyboard/mouse and confirm the HUD label updates.
 - Esc unlocks the mouse cursor; click the Game view to lock it again.
 
-Combat, transformation, audio, and final art are out of scope for this slice.
+Weapon tuning lives on `Assets/_Project/Data/Weapons/Weapon_Torque_Robot.asset`.
+
+Transformation, vehicle weapons, special hero abilities, audio, and final art are out of scope for this slice.

@@ -1,0 +1,119 @@
+using UnityEngine;
+
+namespace TransformersUltimateBattle
+{
+    /// <summary>
+    /// Light gamepad-only aim slowdown and magnetism when the reticle is over a TargetDummy.
+    /// Disabled automatically while Keyboard & Mouse is the active device.
+    /// </summary>
+    public sealed class ControllerAimAssist : MonoBehaviour
+    {
+        [SerializeField] PlayerInputRouter input = null;
+        [SerializeField] Camera aimCamera = null;
+        [SerializeField] float slowdownRadius = 1.15f;
+        [SerializeField] [Range(0.2f, 1f)] float lookSlowdown = 0.58f;
+        [SerializeField] float magnetismDegreesPerSecond = 28f;
+        [SerializeField] float maxAssistDistance = 70f;
+        [SerializeField] LayerMask dummyMask = ~0;
+
+        public bool HasTarget { get; private set; }
+        public TargetDummy CurrentTarget { get; private set; }
+
+        void Awake()
+        {
+            if (aimCamera == null)
+            {
+                aimCamera = GetComponent<Camera>();
+            }
+
+            if (aimCamera == null)
+            {
+                aimCamera = Camera.main;
+            }
+
+            if (input == null)
+            {
+                input = FindAnyObjectByType<PlayerInputRouter>();
+            }
+        }
+
+        public float EvaluateLookScale()
+        {
+            RefreshTarget();
+            if (!IsAssistActive() || !HasTarget)
+            {
+                return 1f;
+            }
+
+            return lookSlowdown;
+        }
+
+        public void ApplyMagnetism(ref float yaw, ref float pitch)
+        {
+            if (!IsAssistActive() || !HasTarget || CurrentTarget == null || aimCamera == null)
+            {
+                return;
+            }
+
+            Vector3 toTarget = CurrentTarget.AimPoint - aimCamera.transform.position;
+            if (toTarget.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            Quaternion desired = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
+            Vector3 desiredEuler = desired.eulerAngles;
+            float desiredYaw = desiredEuler.y;
+            float desiredPitch = desiredEuler.x;
+            if (desiredPitch > 180f)
+            {
+                desiredPitch -= 360f;
+            }
+
+            float step = magnetismDegreesPerSecond * Time.deltaTime;
+            yaw = Mathf.MoveTowardsAngle(yaw, desiredYaw, step);
+            pitch = Mathf.MoveTowards(pitch, desiredPitch, step);
+        }
+
+        void RefreshTarget()
+        {
+            HasTarget = false;
+            CurrentTarget = null;
+            if (!IsAssistActive() || aimCamera == null)
+            {
+                return;
+            }
+
+            Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            RaycastHit[] hits = Physics.SphereCastAll(ray, slowdownRadius, maxAssistDistance, dummyMask, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            TargetDummy bestDummy = null;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                TargetDummy dummy = hits[i].collider != null ? hits[i].collider.GetComponentInParent<TargetDummy>() : null;
+                if (dummy == null || !dummy.IsAlive)
+                {
+                    continue;
+                }
+
+                if (hits[i].distance < best)
+                {
+                    best = hits[i].distance;
+                    bestDummy = dummy;
+                }
+            }
+
+            if (bestDummy != null)
+            {
+                HasTarget = true;
+                CurrentTarget = bestDummy;
+            }
+        }
+
+        bool IsAssistActive()
+        {
+            return input != null && input.IsGamepadActive;
+        }
+    }
+}

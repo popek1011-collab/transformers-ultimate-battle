@@ -14,7 +14,9 @@ namespace TransformersUltimateBattle.Editor
     {
         public const string ScenePath = "Assets/_Project/Scenes/SandboxArena.unity";
         public const string PrefabPath = "Assets/_Project/Prefabs/Player_Torque_Greybox.prefab";
+        public const string DummyPrefabPath = "Assets/_Project/Prefabs/TargetDummy_Greybox.prefab";
         public const string ControlsPath = "Assets/_Project/Input/PlayerControls.inputactions";
+        public const string WeaponPath = "Assets/_Project/Data/Weapons/Weapon_Torque_Robot.asset";
 
         [MenuItem("Transformers Ultimate Battle/Rebuild Sandbox Arena")]
         public static void RebuildFromMenu()
@@ -35,15 +37,25 @@ namespace TransformersUltimateBattle.Editor
             Material bodyMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Body.mat", new Color(0.55f, 0.58f, 0.62f), 0.35f);
             Material accentMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Accent.mat", new Color(0.78f, 0.16f, 0.16f), 0.4f);
             Material visorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Visor.mat", new Color(0.20f, 0.75f, 0.95f), 0.7f);
+            Material dummyBodyMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Body.mat", new Color(0.86f, 0.28f, 0.22f), 0.25f);
+            Material dummyAccentMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Accent.mat", new Color(0.18f, 0.18f, 0.20f), 0.3f);
+            Material dummyVisorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Visor.mat", new Color(0.95f, 0.82f, 0.22f), 0.7f);
+            WeaponConfig weapon = GetOrCreateWeaponConfig();
 
-            GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat);
+            GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, weapon);
             PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
             Object.DestroyImmediate(prefabRoot);
+
+            GameObject dummyRoot = BuildDummyPrefab(dummyBodyMat, dummyAccentMat, dummyVisorMat);
+            PrefabUtility.SaveAsPrefabAsset(dummyRoot, DummyPrefabPath);
+            Object.DestroyImmediate(dummyRoot);
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             BuildArena(floorMat, gridMat, lowCoverMat, highCoverMat, platformMat, wallMat);
             WireCameraAndPlayer();
+            PlaceTargetDummies();
             CreateHud();
+            CreateCrosshairHud();
             EditorSceneManager.SaveScene(scene, ScenePath);
             ConfigureBuildScenes();
             ConfigurePlayModeStartScene();
@@ -62,7 +74,11 @@ namespace TransformersUltimateBattle.Editor
             CreateFolder("Assets/_Project/Scripts");
             CreateFolder("Assets/_Project/Scripts/Character");
             CreateFolder("Assets/_Project/Scripts/Core");
+            CreateFolder("Assets/_Project/Scripts/Combat");
+            CreateFolder("Assets/_Project/Scripts/UI");
             CreateFolder("Assets/_Project/Scripts/Editor");
+            CreateFolder("Assets/_Project/Data");
+            CreateFolder("Assets/_Project/Data/Weapons");
             CreateFolder("Assets/Settings/Build Profiles");
         }
 
@@ -121,7 +137,33 @@ namespace TransformersUltimateBattle.Editor
             return material;
         }
 
-        static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat)
+        static WeaponConfig GetOrCreateWeaponConfig()
+        {
+            WeaponConfig weapon = AssetDatabase.LoadAssetAtPath<WeaponConfig>(WeaponPath);
+            if (weapon == null)
+            {
+                weapon = ScriptableObject.CreateInstance<WeaponConfig>();
+                AssetDatabase.CreateAsset(weapon, WeaponPath);
+            }
+
+            weapon.fireRate = 12f;
+            weapon.damage = 12f;
+            weapon.spreadDegrees = 0.35f;
+            weapon.maxSpreadDegrees = 3.2f;
+            weapon.spreadIncreasePerShot = 0.28f;
+            weapon.spreadRecoveryRate = 8f;
+            weapon.range = 80f;
+            weapon.magazineSize = 36;
+            weapon.reloadTime = 1.35f;
+            weapon.recoilPitchKick = 0.55f;
+            weapon.recoilYawJitter = 0.18f;
+            weapon.tracerDuration = 0.07f;
+            weapon.muzzleFlashDuration = 0.045f;
+            EditorUtility.SetDirty(weapon);
+            return weapon;
+        }
+
+        static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat, WeaponConfig weapon)
         {
             var root = new GameObject("Player_Torque_Greybox");
             root.tag = "Player";
@@ -137,6 +179,7 @@ namespace TransformersUltimateBattle.Editor
 
             PlayerInputRouter input = root.AddComponent<PlayerInputRouter>();
             BasicLocomotion locomotion = root.AddComponent<BasicLocomotion>();
+            RobotWeaponController weaponController = root.AddComponent<RobotWeaponController>();
 
             SerializedObject inputSo = new SerializedObject(input);
             inputSo.FindProperty("controls").objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>(ControlsPath);
@@ -169,7 +212,32 @@ namespace TransformersUltimateBattle.Editor
             CreateVisual(root.transform, "Arm_R", PrimitiveType.Cube, new Vector3(1.25f, 2.15f, 0f), new Vector3(0.4f, 1.5f, 0.4f), bodyMat);
             CreateVisual(root.transform, "Leg_L", PrimitiveType.Cube, new Vector3(-0.4f, 0.75f, 0f), new Vector3(0.5f, 1.5f, 0.55f), bodyMat);
             CreateVisual(root.transform, "Leg_R", PrimitiveType.Cube, new Vector3(0.4f, 0.75f, 0f), new Vector3(0.5f, 1.5f, 0.55f), bodyMat);
+            CreateVisual(root.transform, "Weapon_R", PrimitiveType.Cube, new Vector3(1.25f, 2.38f, 0.42f), new Vector3(0.28f, 0.28f, 0.95f), accentMat);
 
+            var muzzle = new GameObject("Muzzle");
+            muzzle.transform.SetParent(root.transform, false);
+            muzzle.transform.localPosition = new Vector3(1.25f, 2.55f, 0.72f);
+
+            SerializedObject weaponSo = new SerializedObject(weaponController);
+            weaponSo.FindProperty("config").objectReferenceValue = weapon;
+            weaponSo.FindProperty("input").objectReferenceValue = input;
+            weaponSo.FindProperty("muzzle").objectReferenceValue = muzzle.transform;
+            weaponSo.ApplyModifiedPropertiesWithoutUndo();
+
+            return root;
+        }
+
+        static GameObject BuildDummyPrefab(Material bodyMat, Material accentMat, Material visorMat)
+        {
+            var root = new GameObject("TargetDummy_Greybox");
+            CapsuleCollider capsule = root.AddComponent<CapsuleCollider>();
+            capsule.radius = 0.55f;
+            capsule.height = 2.4f;
+            capsule.center = new Vector3(0f, 1.2f, 0f);
+            root.AddComponent<TargetDummy>();
+            CreateVisual(root.transform, "Body", PrimitiveType.Cube, new Vector3(0f, 1.15f, 0f), new Vector3(0.95f, 1.3f, 0.7f), bodyMat);
+            CreateVisual(root.transform, "Head", PrimitiveType.Cube, new Vector3(0f, 2.05f, 0f), new Vector3(0.62f, 0.5f, 0.55f), accentMat);
+            CreateVisual(root.transform, "Visor", PrimitiveType.Cube, new Vector3(0f, 2.08f, 0.28f), new Vector3(0.42f, 0.14f, 0.08f), visorMat);
             return root;
         }
 
@@ -245,11 +313,32 @@ namespace TransformersUltimateBattle.Editor
                 rig = camera.gameObject.AddComponent<ThirdPersonCameraRig>();
             }
 
+            ControllerAimAssist aimAssist = camera.GetComponent<ControllerAimAssist>();
+            if (aimAssist == null)
+            {
+                aimAssist = camera.gameObject.AddComponent<ControllerAimAssist>();
+            }
+
+            SerializedObject assistSo = new SerializedObject(aimAssist);
+            assistSo.FindProperty("input").objectReferenceValue = player.GetComponent<PlayerInputRouter>();
+            assistSo.FindProperty("aimCamera").objectReferenceValue = camera;
+            assistSo.ApplyModifiedPropertiesWithoutUndo();
+
             SerializedObject rigSo = new SerializedObject(rig);
             rigSo.FindProperty("followTarget").objectReferenceValue = player.transform;
             rigSo.FindProperty("input").objectReferenceValue = player.GetComponent<PlayerInputRouter>();
+            rigSo.FindProperty("aimAssist").objectReferenceValue = aimAssist;
             rigSo.ApplyModifiedPropertiesWithoutUndo();
             rig.SetFollowTarget(player.transform);
+
+            RobotWeaponController weapon = player.GetComponent<RobotWeaponController>();
+            if (weapon != null)
+            {
+                SerializedObject weaponSo = new SerializedObject(weapon);
+                weaponSo.FindProperty("aimCamera").objectReferenceValue = camera;
+                weaponSo.FindProperty("cameraRig").objectReferenceValue = rig;
+                weaponSo.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             BasicLocomotion locomotion = player.GetComponent<BasicLocomotion>();
             SerializedObject locoSo = new SerializedObject(locomotion);
@@ -264,6 +353,44 @@ namespace TransformersUltimateBattle.Editor
             PlayerInputRouter input = Object.FindAnyObjectByType<PlayerInputRouter>();
             SerializedObject so = new SerializedObject(hudComponent);
             so.FindProperty("input").objectReferenceValue = input;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void CreateCrosshairHud()
+        {
+            var hud = new GameObject("CrosshairHUD");
+            CrosshairHUD hudComponent = hud.AddComponent<CrosshairHUD>();
+            RobotWeaponController weapon = Object.FindAnyObjectByType<RobotWeaponController>();
+            SerializedObject so = new SerializedObject(hudComponent);
+            so.FindProperty("weapon").objectReferenceValue = weapon;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void PlaceTargetDummies()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DummyPrefabPath);
+            PlaceDummy(prefab, "Dummy_Stationary_Close", new Vector3(0f, 0f, 10f), false);
+            PlaceDummy(prefab, "Dummy_Stationary_Mid", new Vector3(8f, 0f, 16f), false);
+            PlaceDummy(prefab, "Dummy_Stationary_LowPlatform", new Vector3(-14f, 2.2f, 12f), false);
+            PlaceDummy(prefab, "Dummy_Stationary_HighPlatform", new Vector3(14f, 4f, -12f), false);
+            PlaceDummy(prefab, "Dummy_Strafe_Left", new Vector3(-8f, 0f, 14f), true);
+            PlaceDummy(prefab, "Dummy_Strafe_Right", new Vector3(10f, 0f, -8f), true);
+        }
+
+        static void PlaceDummy(GameObject prefab, string name, Vector3 position, bool strafing)
+        {
+            GameObject dummy = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            dummy.name = name;
+            dummy.transform.position = position;
+            TargetDummy target = dummy.GetComponent<TargetDummy>();
+            SerializedObject so = new SerializedObject(target);
+            so.FindProperty("strafing").boolValue = strafing;
+            if (strafing)
+            {
+                so.FindProperty("strafeAmplitude").floatValue = 5.2f;
+                so.FindProperty("strafeSpeed").floatValue = 1.45f;
+            }
+
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
