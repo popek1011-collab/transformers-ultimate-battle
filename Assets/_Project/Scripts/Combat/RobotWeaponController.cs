@@ -3,7 +3,8 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Dual-form blaster: Robot Mode uses the tight arm cannon, Car Mode uses weaker twin hood blasters.
+    /// Dual-form blaster: Robot Mode uses the character's primary gun, alt-mode uses weaker twin barrels.
+    /// Torque: Robot Cannon / Car Blasters. Kestrel: Marksman Rifle / Jet Blasters.
     /// Camera-center aim, muzzle convergence, auto fire, reload, tracers, and recoil stay shared.
     /// Per-form magazines keep transforming mid-fire or mid-reload from jamming the next shot.
     /// </summary>
@@ -23,6 +24,9 @@ namespace TransformersUltimateBattle
 
         [SerializeField] WeaponConfig config = null;
         [SerializeField] WeaponConfig vehicleConfig = null;
+        [SerializeField] WeaponConfig airConfig = null;
+        [SerializeField] string robotWeaponLabel = "ROBOT CANNON";
+        [SerializeField] string altWeaponLabel = "CAR BLASTERS";
         [SerializeField] PlayerInputRouter input = null;
         [SerializeField] CharacterFormController form = null;
         [SerializeField] Transform muzzle = null;
@@ -38,6 +42,7 @@ namespace TransformersUltimateBattle
 
         WeaponConfig robotConfig;
         WeaponConfig runtimeVehicleConfig;
+        WeaponConfig runtimeAirConfig;
         FormAmmoState robotState;
         FormAmmoState vehicleState;
         CharacterForm activeForm = CharacterForm.Robot;
@@ -58,15 +63,57 @@ namespace TransformersUltimateBattle
 
         public WeaponConfig Config => config;
         public WeaponConfig RobotConfig => robotConfig != null ? robotConfig : config;
-        public WeaponConfig VehicleConfig => vehicleConfig != null ? vehicleConfig : runtimeVehicleConfig;
+        public WeaponConfig VehicleConfig => AltWeaponConfig;
+        public WeaponConfig AirConfig => airConfig != null ? airConfig : runtimeAirConfig;
+        WeaponConfig AltWeaponConfig
+        {
+            get
+            {
+                if (IsAirCharacter)
+                {
+                    return airConfig != null ? airConfig : runtimeAirConfig;
+                }
+
+                return vehicleConfig != null ? vehicleConfig : runtimeVehicleConfig;
+            }
+        }
+
+        bool IsAirCharacter
+        {
+            get
+            {
+                if (form == null)
+                {
+                    form = GetComponent<CharacterFormController>();
+                }
+
+                return form != null && form.AllowedAltMode == AltModeKind.AirVehicle;
+            }
+        }
         public int Ammo => ammo;
         public int MagazineSize => config != null ? config.magazineSize : 0;
         public bool IsReloading => reloading;
         public float ReloadNormalized => config == null || config.reloadTime <= 0f ? 0f : 1f - Mathf.Clamp01(reloadTimer / config.reloadTime);
         public float CurrentSpreadDegrees => currentSpread;
         public bool CombatEnabled => combatEnabled;
-        public bool IsVehicleWeapon => activeForm == CharacterForm.GroundVehicle;
-        public string WeaponModeLabel => IsVehicleWeapon ? "CAR BLASTERS" : "ROBOT CANNON";
+        public bool IsVehicleWeapon => activeForm == CharacterForm.GroundVehicle || activeForm == CharacterForm.AirVehicle;
+        public bool IsAirWeapon => activeForm == CharacterForm.AirVehicle;
+        public string WeaponModeLabel => IsVehicleWeapon
+            ? (string.IsNullOrEmpty(altWeaponLabel) ? (IsAirWeapon ? "JET BLASTERS" : "CAR BLASTERS") : altWeaponLabel)
+            : (string.IsNullOrEmpty(robotWeaponLabel) ? (IsAirCharacter ? "MARKSMAN RIFLE" : "ROBOT CANNON") : robotWeaponLabel);
+
+        public void BindCamera(Camera cam, ThirdPersonCameraRig rig)
+        {
+            if (cam != null)
+            {
+                aimCamera = cam;
+            }
+
+            if (rig != null)
+            {
+                cameraRig = rig;
+            }
+        }
 
         public void SetCombatEnabled(bool enabled)
         {
@@ -120,9 +167,9 @@ namespace TransformersUltimateBattle
             }
 
             robotConfig = config;
-            EnsureVehicleConfig();
+            EnsureAltConfig();
             robotState = CreateFreshState(robotConfig);
-            vehicleState = CreateFreshState(VehicleConfig);
+            vehicleState = CreateFreshState(AltWeaponConfig);
             ApplyState(robotState);
             config = robotConfig;
             activeForm = CharacterForm.Robot;
@@ -146,7 +193,7 @@ namespace TransformersUltimateBattle
                 form = GetComponent<CharacterFormController>();
             }
 
-            EnsureVehicleMuzzles();
+            EnsureAltMuzzles();
             SyncFormFromController();
         }
 
@@ -232,9 +279,10 @@ namespace TransformersUltimateBattle
             SaveActiveState();
             HidePresentation();
             activeForm = nextForm;
-            EnsureVehicleConfig();
-            config = nextForm == CharacterForm.GroundVehicle ? VehicleConfig : robotConfig;
-            FormAmmoState restored = nextForm == CharacterForm.GroundVehicle ? vehicleState : robotState;
+            EnsureAltConfig();
+            bool alt = nextForm != CharacterForm.Robot;
+            config = alt ? AltWeaponConfig : robotConfig;
+            FormAmmoState restored = alt ? vehicleState : robotState;
             if (!restored.initialized)
             {
                 restored = CreateFreshState(config);
@@ -274,7 +322,8 @@ namespace TransformersUltimateBattle
 
             Transform shotMuzzle = ResolveActiveMuzzle();
             Camera cam = aimCamera != null ? aimCamera : Camera.main;
-            Vector3 muzzleOrigin = shotMuzzle != null ? shotMuzzle.position : transform.position + Vector3.up * (IsVehicleWeapon ? 0.78f : 2.4f);
+            float fallbackHeight = IsAirWeapon ? 0.62f : (IsVehicleWeapon ? 0.78f : 2.4f);
+            Vector3 muzzleOrigin = shotMuzzle != null ? shotMuzzle.position : transform.position + Vector3.up * fallbackHeight;
             Vector3 aimPoint = muzzleOrigin + transform.forward * config.range;
             Vector3 shotDirection = transform.forward;
             RaycastHit hit = default;
@@ -331,7 +380,7 @@ namespace TransformersUltimateBattle
                 return muzzle;
             }
 
-            EnsureVehicleMuzzles();
+            EnsureAltMuzzles();
             Transform chosen = nextVehicleShotIsRight ? vehicleMuzzleRight : vehicleMuzzleLeft;
             if (chosen != null)
             {
@@ -339,6 +388,11 @@ namespace TransformersUltimateBattle
             }
 
             return vehicleMuzzleLeft != null ? vehicleMuzzleLeft : (vehicleMuzzleRight != null ? vehicleMuzzleRight : muzzle);
+        }
+
+        void EnsureAltMuzzles()
+        {
+            EnsureVehicleMuzzles();
         }
 
         void EnsureVehicleMuzzles()
@@ -367,6 +421,56 @@ namespace TransformersUltimateBattle
             {
                 vehicleMuzzleRight = FindDeepChild(transform, "VehicleMuzzle_R");
             }
+
+            if (vehicleMuzzleLeft == null)
+            {
+                vehicleMuzzleLeft = FindDeepChild(transform, "WingMuzzle_L");
+            }
+
+            if (vehicleMuzzleRight == null)
+            {
+                vehicleMuzzleRight = FindDeepChild(transform, "WingMuzzle_R");
+            }
+        }
+
+        void EnsureAltConfig()
+        {
+            if (IsAirCharacter)
+            {
+                EnsureAirConfig();
+                return;
+            }
+
+            EnsureVehicleConfig();
+        }
+
+        void EnsureAirConfig()
+        {
+            if (airConfig != null)
+            {
+                return;
+            }
+
+            if (runtimeAirConfig == null)
+            {
+                runtimeAirConfig = ScriptableObject.CreateInstance<WeaponConfig>();
+                runtimeAirConfig.name = "Weapon_Kestrel_Air_Runtime";
+                runtimeAirConfig.fireRate = 10f;
+                runtimeAirConfig.damage = 5f;
+                runtimeAirConfig.spreadDegrees = 2.4f;
+                runtimeAirConfig.maxSpreadDegrees = 6.8f;
+                runtimeAirConfig.spreadIncreasePerShot = 0.38f;
+                runtimeAirConfig.spreadRecoveryRate = 6.2f;
+                runtimeAirConfig.range = 60f;
+                runtimeAirConfig.magazineSize = 40;
+                runtimeAirConfig.reloadTime = 1.2f;
+                runtimeAirConfig.recoilPitchKick = 0.12f;
+                runtimeAirConfig.recoilYawJitter = 0.05f;
+                runtimeAirConfig.tracerDuration = 0.05f;
+                runtimeAirConfig.muzzleFlashDuration = 0.03f;
+            }
+
+            airConfig = runtimeAirConfig;
         }
 
         void EnsureVehicleConfig()
@@ -432,7 +536,7 @@ namespace TransformersUltimateBattle
                 initialized = true
             };
 
-            if (activeForm == CharacterForm.GroundVehicle)
+            if (activeForm != CharacterForm.Robot)
             {
                 vehicleState = state;
             }
@@ -569,8 +673,10 @@ namespace TransformersUltimateBattle
         void ApplyPresentationForForm()
         {
             bool vehicle = IsVehicleWeapon;
-            Color activeTracer = vehicle ? vehicleTracerColor : tracerColor;
-            Color activeFlash = vehicle ? vehicleMuzzleFlashColor : muzzleFlashColor;
+            Color robotTracer = IsAirCharacter ? new Color(0.45f, 0.95f, 1f, 1f) : tracerColor;
+            Color robotFlash = IsAirCharacter ? new Color(0.55f, 0.98f, 1f, 1f) : muzzleFlashColor;
+            Color activeTracer = vehicle ? vehicleTracerColor : robotTracer;
+            Color activeFlash = vehicle ? vehicleMuzzleFlashColor : robotFlash;
 
             if (tracer != null)
             {

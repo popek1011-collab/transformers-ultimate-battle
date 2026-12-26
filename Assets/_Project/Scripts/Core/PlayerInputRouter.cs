@@ -28,6 +28,7 @@ namespace TransformersUltimateBattle
         InputAction moveAction;
         InputAction lookAction;
         InputAction jumpAction;
+        InputAction descendAction;
         InputAction primaryFireAction;
         InputAction reloadAction;
         InputAction transformAction;
@@ -40,6 +41,7 @@ namespace TransformersUltimateBattle
         public bool JumpPressedThisFrame { get; private set; }
         public bool JumpReleasedThisFrame { get; private set; }
         public bool JumpHeld { get; private set; }
+        public bool DescendHeld { get; private set; }
         public bool PrimaryFireHeld { get; private set; }
         public bool ReloadPressedThisFrame { get; private set; }
         public ActiveInputDeviceKind ActiveDevice { get; private set; } = ActiveInputDeviceKind.KeyboardMouse;
@@ -65,6 +67,7 @@ namespace TransformersUltimateBattle
             moveAction = playerMap.FindAction("Move", throwIfNotFound: true);
             lookAction = playerMap.FindAction("Look", throwIfNotFound: true);
             jumpAction = playerMap.FindAction("Jump", throwIfNotFound: true);
+            descendAction = playerMap.FindAction("Descend", throwIfNotFound: false);
             primaryFireAction = playerMap.FindAction("PrimaryFire", throwIfNotFound: true);
             reloadAction = playerMap.FindAction("Reload", throwIfNotFound: true);
             transformAction = playerMap.FindAction("Transform", throwIfNotFound: true);
@@ -120,6 +123,12 @@ namespace TransformersUltimateBattle
             JumpPressedThisFrame = jumpAction.WasPressedThisFrame();
             JumpReleasedThisFrame = jumpAction.WasReleasedThisFrame();
             JumpHeld = jumpAction.IsPressed();
+            DescendHeld = descendAction != null && descendAction.IsPressed();
+            if (!DescendHeld)
+            {
+                DescendHeld = ReadFallbackDescend();
+            }
+
             PrimaryFireHeld = primaryFireAction.IsPressed();
             ReloadPressedThisFrame = reloadAction.WasPressedThisFrame();
             LookIsPointerDelta = IsPointerDelta(lookAction.activeControl);
@@ -187,6 +196,16 @@ namespace TransformersUltimateBattle
             }
 
             return control.device is Mouse || control is DeltaControl || control.parent is DeltaControl;
+        }
+
+        static bool ReadFallbackDescend()
+        {
+            if (Keyboard.current != null && (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.cKey.isPressed))
+            {
+                return true;
+            }
+
+            return Gamepad.current != null && Gamepad.current.buttonEast.isPressed;
         }
 
         static void SetCursorLocked(bool locked)

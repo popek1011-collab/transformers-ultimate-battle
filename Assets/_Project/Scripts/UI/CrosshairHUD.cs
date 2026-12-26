@@ -57,14 +57,14 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
-            if (weapon == null)
+            if (weapon == null || !weapon.isActiveAndEnabled)
             {
                 weapon = FindAnyObjectByType<RobotWeaponController>();
             }
 
-            if (form == null)
+            if (form == null || !form.isActiveAndEnabled)
             {
-                form = FindAnyObjectByType<CharacterFormController>();
+                form = weapon != null ? weapon.GetComponent<CharacterFormController>() : FindAnyObjectByType<CharacterFormController>();
             }
 
             UpdateCrosshair();
@@ -88,7 +88,7 @@ namespace TransformersUltimateBattle
         void UpdateCrosshair()
         {
             float spread = weapon != null ? weapon.SpreadNormalized : 0f;
-            bool vehicle = (form != null && form.IsVehicle) || (weapon != null && weapon.IsVehicleWeapon);
+            bool vehicle = (form != null && form.IsAltMode) || (weapon != null && weapon.IsVehicleWeapon);
             float gap = vehicle
                 ? 22f + 30f * spread
                 : baseGap + maxExtraGap * spread;
@@ -167,7 +167,7 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            bool vehicle = (form != null && form.IsVehicle) || weapon.IsVehicleWeapon;
+            bool vehicle = (form != null && form.IsAltMode) || weapon.IsVehicleWeapon;
             string mode = weapon.WeaponModeLabel;
             if (weaponModeLabel != null)
             {

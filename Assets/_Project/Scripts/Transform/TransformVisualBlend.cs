@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Procedural greybox transformation: robot parts tuck/fold, Muscle Interceptor Car unfolds,
-    /// with a short energy burst so the swap reads even without final art.
+    /// Procedural greybox transformation: robot parts tuck/fold, then either Torque's car
+    /// or Kestrel's recon jet unfolds, with a short energy burst so the swap reads without final art.
     /// </summary>
     [DefaultExecutionOrder(80)]
     public sealed class TransformVisualBlend : MonoBehaviour
@@ -37,10 +37,13 @@ namespace TransformersUltimateBattle
 
         [SerializeField] float burstDuration = 0.22f;
         [SerializeField] Color burstColor = new Color(0.45f, 0.92f, 1f, 1f);
+        [SerializeField] AltModeKind altMode = AltModeKind.GroundVehicle;
 
         readonly List<PartPose> robotParts = new List<PartPose>(16);
         readonly List<VehiclePart> vehicleParts = new List<VehiclePart>(16);
         readonly List<Transform> wheels = new List<Transform>(4);
+        readonly List<Transform> thrusters = new List<Transform>(2);
+        readonly List<Vector3> thrusterRestScales = new List<Vector3>(2);
 
         Transform vehicleRoot;
         Transform leanRoot;
@@ -54,38 +57,57 @@ namespace TransformersUltimateBattle
         Material burstMaterial;
         float burstTimer;
         float wheelSpin;
+        float thrusterPulse;
 
         public Transform VehicleLeanRoot => leanRoot;
         public Transform VehicleMuzzleLeft { get; private set; }
         public Transform VehicleMuzzleRight { get; private set; }
         public bool IsBlending => blending;
+        public AltModeKind AltMode => altMode;
 
         void Awake()
         {
-            EnsureVehicleRig();
+            EnsureAltRig();
             CacheRobotParts();
             SnapTo(CharacterForm.Robot);
         }
 
+        public void SetAltMode(AltModeKind mode)
+        {
+            altMode = mode;
+            if (mode == AltModeKind.AirVehicle)
+            {
+                burstColor = new Color(0.35f, 0.95f, 1f, 1f);
+            }
+        }
+
         public void Bind(GroundVehicleController vehicle)
         {
-            EnsureVehicleRig();
+            altMode = AltModeKind.GroundVehicle;
+            EnsureAltRig();
+        }
+
+        public void BindAir(AirVehicleController airVehicle)
+        {
+            altMode = AltModeKind.AirVehicle;
+            burstColor = new Color(0.35f, 0.95f, 1f, 1f);
+            EnsureAltRig();
         }
 
         public void SnapTo(CharacterForm form)
         {
-            EnsureVehicleRig();
+            EnsureAltRig();
             CacheRobotParts();
             displayedForm = form;
             targetForm = form;
             blending = false;
-            blend = form == CharacterForm.GroundVehicle ? 1f : 0f;
+            blend = IsAltForm(form) ? 1f : 0f;
             ApplyBlend(blend);
         }
 
         public void PlayTo(CharacterForm form, float duration)
         {
-            EnsureVehicleRig();
+            EnsureAltRig();
             CacheRobotParts();
             targetForm = form;
             blendDuration = Mathf.Clamp(duration, 0.32f, 0.42f);
@@ -118,7 +140,7 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            float target = targetForm == CharacterForm.GroundVehicle ? 1f : 0f;
+            float target = IsAltForm(targetForm) ? 1f : 0f;
             float step = blendDuration <= 0.0001f ? 1f : Time.deltaTime / blendDuration;
             blend = Mathf.MoveTowards(blend, target, step);
             ApplyBlend(Ease(blend));
@@ -190,10 +212,33 @@ namespace TransformersUltimateBattle
             return t * t * (3f - 2f * t);
         }
 
+        static bool IsAltForm(CharacterForm form)
+        {
+            return form == CharacterForm.GroundVehicle || form == CharacterForm.AirVehicle;
+        }
+
+        void EnsureAltRig()
+        {
+            if (altMode == AltModeKind.AirVehicle)
+            {
+                EnsureAirRig();
+            }
+            else
+            {
+                EnsureVehicleRig();
+            }
+        }
+
         void CacheRobotParts()
         {
             if (robotParts.Count > 0)
             {
+                return;
+            }
+
+            if (altMode == AltModeKind.AirVehicle)
+            {
+                CacheAirRobotParts();
                 return;
             }
 
@@ -302,6 +347,12 @@ namespace TransformersUltimateBattle
 
         public void EnsureHoodMuzzles()
         {
+            if (altMode == AltModeKind.AirVehicle)
+            {
+                EnsureWingMuzzles();
+                return;
+            }
+
             EnsureVehicleRig();
             if (leanRoot == null)
             {
@@ -352,10 +403,137 @@ namespace TransformersUltimateBattle
             return muzzleObject.transform;
         }
 
+        public void PulseThrusters(float speed, float deltaTime)
+        {
+            if (altMode != AltModeKind.AirVehicle)
+            {
+                return;
+            }
+
+            thrusterPulse += deltaTime * (8f + speed * 0.35f);
+            float glow = 1f + Mathf.Sin(thrusterPulse) * 0.12f + Mathf.Clamp01(speed / 20f) * 0.28f;
+            for (int i = 0; i < thrusters.Count; i++)
+            {
+                if (thrusters[i] == null)
+                {
+                    continue;
+                }
+
+                Vector3 rest = i < thrusterRestScales.Count ? thrusterRestScales[i] : thrusters[i].localScale;
+                thrusters[i].localScale = new Vector3(rest.x * glow, rest.y * glow, rest.z * (0.9f + glow * 0.25f));
+            }
+        }
+
+        void CacheAirRobotParts()
+        {
+            CacheRobotPart("Pelvis", new Vector3(0f, 0.62f, 0.08f), Quaternion.Euler(82f, 0f, 0f), new Vector3(0.95f, 0.22f, 1.7f));
+            CacheRobotPart("Torso", new Vector3(0f, 0.78f, 0.22f), Quaternion.Euler(86f, 0f, 0f), new Vector3(1.05f, 0.24f, 1.85f));
+            CacheRobotPart("Head", new Vector3(0f, 0.7f, 0.95f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.32f, 0.14f, 0.38f));
+            CacheRobotPart("Visor", new Vector3(0f, 0.72f, 1.15f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.4f, 0.06f, 0.1f));
+            CacheRobotPart("Shoulder_L", new Vector3(-0.85f, 0.68f, 0.05f), Quaternion.Euler(0f, 18f, 82f), new Vector3(1.15f, 0.08f, 0.42f));
+            CacheRobotPart("Shoulder_R", new Vector3(0.85f, 0.68f, 0.05f), Quaternion.Euler(0f, -18f, -82f), new Vector3(1.15f, 0.08f, 0.42f));
+            CacheRobotPart("Arm_L", new Vector3(-0.42f, 0.52f, 0.12f), Quaternion.Euler(90f, 0f, 12f), new Vector3(0.16f, 0.55f, 0.16f));
+            CacheRobotPart("Arm_R", new Vector3(0.42f, 0.52f, 0.12f), Quaternion.Euler(90f, 0f, -12f), new Vector3(0.16f, 0.55f, 0.16f));
+            CacheRobotPart("Leg_L", new Vector3(-0.22f, 0.42f, -0.55f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.22f, 0.55f, 0.22f));
+            CacheRobotPart("Leg_R", new Vector3(0.22f, 0.42f, -0.55f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.22f, 0.55f, 0.22f));
+            CacheRobotPart("Weapon_R", new Vector3(0.28f, 0.58f, 0.55f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.1f, 0.1f, 0.7f));
+        }
+
+        void EnsureAirRig()
+        {
+            if (vehicleRoot != null)
+            {
+                EnsureWingMuzzles();
+                return;
+            }
+
+            Transform existing = transform.Find("AirRig");
+            if (existing != null)
+            {
+                vehicleRoot = existing;
+                leanRoot = existing.Find("LeanRoot");
+                if (leanRoot == null)
+                {
+                    leanRoot = existing;
+                }
+
+                CollectExistingVehicleParts();
+                EnsureWingMuzzles();
+                if (vehicleParts.Count > 0)
+                {
+                    vehicleRoot.gameObject.SetActive(false);
+                    return;
+                }
+            }
+
+            Material body = FindMaterial("Kestrel_Body", new Color(0.42f, 0.48f, 0.56f));
+            Material accent = FindMaterial("Kestrel_Accent", new Color(0.18f, 0.82f, 0.95f));
+            Material white = FindMaterial("Kestrel_White", new Color(0.92f, 0.95f, 0.98f));
+            Material visor = FindMaterial("Kestrel_Visor", new Color(0.25f, 0.9f, 1f));
+            Material thruster = FindMaterial("Kestrel_Thruster", new Color(0.35f, 0.95f, 1f));
+            Material dark = FindMaterial("Kestrel_Dark", new Color(0.12f, 0.14f, 0.18f));
+
+            if (vehicleRoot == null)
+            {
+                var rigObject = new GameObject("AirRig");
+                vehicleRoot = rigObject.transform;
+                vehicleRoot.SetParent(transform, false);
+            }
+
+            if (leanRoot == null)
+            {
+                var leanObject = new GameObject("LeanRoot");
+                leanRoot = leanObject.transform;
+                leanRoot.SetParent(vehicleRoot, false);
+            }
+
+            AddVehiclePart("Fuselage", PrimitiveType.Cube, new Vector3(0f, 0.62f, 0.05f), Quaternion.identity, new Vector3(0.85f, 0.42f, 3.15f), body, false);
+            AddVehiclePart("Nose", PrimitiveType.Cube, new Vector3(0f, 0.58f, 1.72f), Quaternion.identity, new Vector3(0.48f, 0.28f, 0.7f), white, false);
+            AddVehiclePart("Cockpit", PrimitiveType.Cube, new Vector3(0f, 0.88f, 0.55f), Quaternion.identity, new Vector3(0.52f, 0.28f, 0.85f), visor, false);
+            AddVehiclePart("Wing_L", PrimitiveType.Cube, new Vector3(-1.35f, 0.58f, -0.05f), Quaternion.Euler(0f, 18f, 0f), new Vector3(1.85f, 0.08f, 0.72f), accent, false);
+            AddVehiclePart("Wing_R", PrimitiveType.Cube, new Vector3(1.35f, 0.58f, -0.05f), Quaternion.Euler(0f, -18f, 0f), new Vector3(1.85f, 0.08f, 0.72f), accent, false);
+            AddVehiclePart("Tail", PrimitiveType.Cube, new Vector3(0f, 0.7f, -1.55f), Quaternion.identity, new Vector3(0.7f, 0.1f, 0.42f), white, false);
+            AddVehiclePart("Fin", PrimitiveType.Cube, new Vector3(0f, 1.05f, -1.48f), Quaternion.identity, new Vector3(0.08f, 0.62f, 0.38f), accent, false);
+            AddVehiclePart("Thruster_L", PrimitiveType.Cube, new Vector3(-0.28f, 0.58f, -1.72f), Quaternion.identity, new Vector3(0.28f, 0.28f, 0.42f), thruster, false);
+            AddVehiclePart("Thruster_R", PrimitiveType.Cube, new Vector3(0.28f, 0.58f, -1.72f), Quaternion.identity, new Vector3(0.28f, 0.28f, 0.42f), thruster, false);
+            AddVehiclePart("WingBlaster_L", PrimitiveType.Cube, new Vector3(-2.15f, 0.58f, 0.22f), Quaternion.identity, new Vector3(0.18f, 0.12f, 0.48f), dark, false);
+            AddVehiclePart("WingBlaster_R", PrimitiveType.Cube, new Vector3(2.15f, 0.58f, 0.22f), Quaternion.identity, new Vector3(0.18f, 0.12f, 0.48f), dark, false);
+            EnsureWingMuzzles();
+            vehicleRoot.gameObject.SetActive(false);
+        }
+
+        public void EnsureWingMuzzles()
+        {
+            if (altMode != AltModeKind.AirVehicle)
+            {
+                return;
+            }
+
+            if (vehicleRoot == null)
+            {
+                Transform existing = transform.Find("AirRig");
+                if (existing != null)
+                {
+                    vehicleRoot = existing;
+                    leanRoot = existing.Find("LeanRoot") ?? existing;
+                }
+            }
+
+            if (leanRoot == null)
+            {
+                return;
+            }
+
+            VehicleMuzzleLeft = EnsureMuzzle("WingMuzzle_L", new Vector3(-2.15f, 0.58f, 0.5f));
+            VehicleMuzzleRight = EnsureMuzzle("WingMuzzle_R", new Vector3(2.15f, 0.58f, 0.5f));
+        }
+
         void CollectExistingVehicleParts()
         {
             vehicleParts.Clear();
             wheels.Clear();
+            thrusters.Clear();
+            thrusterRestScales.Clear();
             if (leanRoot == null)
             {
                 return;
@@ -364,12 +542,13 @@ namespace TransformersUltimateBattle
             for (int i = 0; i < leanRoot.childCount; i++)
             {
                 Transform child = leanRoot.GetChild(i);
-                if (child.name.StartsWith("VehicleMuzzle_"))
+                if (child.name.StartsWith("VehicleMuzzle_") || child.name.StartsWith("WingMuzzle_"))
                 {
                     continue;
                 }
 
                 bool wheel = child.name.StartsWith("Wheel_");
+                bool thruster = child.name.StartsWith("Thruster_");
                 vehicleParts.Add(new VehiclePart
                 {
                     transform = child,
@@ -385,6 +564,12 @@ namespace TransformersUltimateBattle
                 if (wheel)
                 {
                     wheels.Add(child);
+                }
+
+                if (thruster)
+                {
+                    thrusters.Add(child);
+                    thrusterRestScales.Add(child.localScale);
                 }
             }
         }
@@ -426,6 +611,12 @@ namespace TransformersUltimateBattle
             {
                 wheels.Add(part.transform);
             }
+
+            if (name.StartsWith("Thruster_"))
+            {
+                thrusters.Add(part.transform);
+                thrusterRestScales.Add(scale);
+            }
         }
 
         Material FindMaterial(string materialName, Color fallback)
@@ -458,7 +649,7 @@ namespace TransformersUltimateBattle
                 material.SetColor("_Color", fallback);
             }
 
-            if (material.HasProperty("_EmissionColor") && (materialName.Contains("Headlight") || materialName.Contains("Taillight") || materialName.Contains("Visor")))
+            if (material.HasProperty("_EmissionColor") && (materialName.Contains("Headlight") || materialName.Contains("Taillight") || materialName.Contains("Visor") || materialName.Contains("Thruster")))
             {
                 material.EnableKeyword("_EMISSION");
                 material.SetColor("_EmissionColor", fallback * 1.8f);
