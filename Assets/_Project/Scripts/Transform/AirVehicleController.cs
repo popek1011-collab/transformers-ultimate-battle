@@ -282,14 +282,17 @@ namespace TransformersUltimateBattle
         void ApplyBounds()
         {
             Vector3 position = transform.position;
-            float ceiling = config.softCeiling;
-            if (position.y > ceiling - config.ceilingSoftness && velocity.y > 0f)
+            float hardCeiling = ResolveHardCeiling();
+            float cushion = Mathf.Max(0.2f, config.ceilingSoftness);
+            float dampStart = hardCeiling - cushion;
+            if (position.y > dampStart && velocity.y > 0f)
             {
-                float t = Mathf.InverseLerp(ceiling - config.ceilingSoftness, ceiling, position.y);
-                velocity.y *= 1f - Mathf.Clamp01(t);
+                float t = Mathf.InverseLerp(dampStart, hardCeiling, position.y);
+                float damp = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+                velocity.y *= damp;
             }
 
-            if (position.y > ceiling)
+            if (position.y >= hardCeiling)
             {
                 velocity.y = Mathf.Min(velocity.y, 0f);
             }
@@ -297,6 +300,12 @@ namespace TransformersUltimateBattle
             float limit = config.arenaHalfExtent;
             SoftAxis(ref position.x, ref velocity.x, limit, config.wallSoftness);
             SoftAxis(ref position.z, ref velocity.z, limit, config.wallSoftness);
+        }
+
+        float ResolveHardCeiling()
+        {
+            float hardCeiling = config.hardCeiling > 0.1f ? config.hardCeiling : config.softCeiling + 0.5f;
+            return Mathf.Max(hardCeiling, config.softCeiling);
         }
 
         static void SoftAxis(ref float position, ref float axisVelocity, float limit, float softness)
@@ -337,12 +346,16 @@ namespace TransformersUltimateBattle
             Vector3 clamped = transform.position;
             clamped.x = Mathf.Clamp(clamped.x, -limit, limit);
             clamped.z = Mathf.Clamp(clamped.z, -limit, limit);
-            clamped.y = Mathf.Min(clamped.y, config.softCeiling);
+            clamped.y = Mathf.Min(clamped.y, ResolveHardCeiling());
             if ((clamped - transform.position).sqrMagnitude > 0.0001f)
             {
                 controller.enabled = false;
                 transform.position = clamped;
                 controller.enabled = true;
+                if (velocity.y > 0f)
+                {
+                    velocity.y = 0f;
+                }
             }
         }
 

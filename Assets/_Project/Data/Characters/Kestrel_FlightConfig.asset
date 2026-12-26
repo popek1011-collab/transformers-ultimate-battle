@@ -25,9 +25,10 @@ MonoBehaviour:
   pitchTiltDegrees: 16
   leanResponse: 12
   minGroundClearance: 1.2
-  softCeiling: 28
+  softCeiling: 11
+  hardCeiling: 11.5
   arenaHalfExtent: 22.4
-  ceilingSoftness: 3.2
+  ceilingSoftness: 1.5
   wallSoftness: 1.4
   wallSlideRetain: 0.9
   colliderHeight: 1.35

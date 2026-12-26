@@ -326,9 +326,10 @@ namespace TransformersUltimateBattle.Editor
             config.pitchTiltDegrees = 16f;
             config.leanResponse = 12f;
             config.minGroundClearance = 1.2f;
-            config.softCeiling = 28f;
+            config.softCeiling = 11f;
+            config.hardCeiling = 11.5f;
             config.arenaHalfExtent = 22.4f;
-            config.ceilingSoftness = 3.2f;
+            config.ceilingSoftness = 1.5f;
             config.wallSoftness = 1.4f;
             config.wallSlideRetain = 0.9f;
             config.colliderHeight = 1.35f;

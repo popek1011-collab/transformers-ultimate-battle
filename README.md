@@ -57,7 +57,7 @@ Checklist:
 - As Kestrel, confirm the slimmer cyan/white marksman robot and `MARKSMAN RIFLE` label. Three solid hits should break a 60 HP dummy.
 - Transform Kestrel to the Recon Jet on the ground, mid-jump, or later mid-flight. Confirm wing-fold choreography, cyan thruster burst, and FOV punch toward ~74°.
 - Fly with Left Stick / WASD toward the camera aim: look up and push forward to climb, look down to dive. Use Space / A to ascend and Left Ctrl, C, or B to descend. Neutral stick should hover instead of stalling into the floor.
-- Confirm the jet is clearly faster than Robot Mode, banks when steering, stays inside the courtyard, respects the soft ceiling, and never clips through the ground.
+- Confirm the jet is clearly faster than Robot Mode, banks when steering, stays inside the courtyard, respects the ~11 m combat ceiling, and never clips through the ground.
 - In Air Mode, confirm `JET BLASTERS`, a wider amber reticle, alternating wingtip shots, and weaker/looser fire than the Marksman Rifle.
 - Transform Jet -> Robot mid-air and confirm Kestrel drops with gravity into grounded Robot Mode.
 - Mash Transform 10+ times mid-air and near the ground. Confirm colliders stay valid and input never locks.

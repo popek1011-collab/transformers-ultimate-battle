@@ -26,9 +26,10 @@ namespace TransformersUltimateBattle
 
         [Header("Bounds")]
         [Min(0.4f)] public float minGroundClearance = 1.2f;
-        [Min(8f)] public float softCeiling = 28f;
+        [Min(4f)] public float softCeiling = 11f;
+        [Min(4f)] public float hardCeiling = 11.5f;
         [Min(4f)] public float arenaHalfExtent = 22.4f;
-        [Min(0.2f)] public float ceilingSoftness = 3.2f;
+        [Min(0.2f)] public float ceilingSoftness = 1.5f;
         [Min(0.2f)] public float wallSoftness = 1.4f;
 
         [Header("Collision")]
