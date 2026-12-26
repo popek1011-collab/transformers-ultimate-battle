@@ -5,7 +5,9 @@ namespace TransformersUltimateBattle
     /// <summary>
     /// Grounded CharacterController locomotion for a heavy mech: snappy starts/stops,
     /// committed air control, punchy jump, and decisive gravity.
+    /// Robot Mode faces camera yaw so Torque can backpedal and strafe while shooting forward.
     /// </summary>
+    [DefaultExecutionOrder(60)]
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(PlayerInputRouter))]
     public sealed class BasicLocomotion : MonoBehaviour
@@ -17,6 +19,8 @@ namespace TransformersUltimateBattle
         [Header("Ground Movement")]
         [SerializeField] float walkSpeed = 7.5f;
         [SerializeField] float turnSpeedDegrees = 900f;
+        [SerializeField] bool faceCameraForward = true;
+        [SerializeField] float facingSnapDegrees = 0.08f;
         [SerializeField] float groundAcceleration = 95f;
         [SerializeField] float groundDeceleration = 140f;
         [SerializeField] float moveDeadzone = 0.12f;
@@ -72,13 +76,13 @@ namespace TransformersUltimateBattle
             UpdatePlanarVelocity(wish, grounded);
             UpdateVerticalVelocity(grounded);
 
-            if (wish.sqrMagnitude > 0.0001f)
+            if (faceCameraForward)
             {
-                Quaternion targetRotation = Quaternion.LookRotation(wish, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(
-                    transform.rotation,
-                    targetRotation,
-                    turnSpeedDegrees * Time.deltaTime);
+                AlignToCameraNow();
+            }
+            else if (wish.sqrMagnitude > 0.0001f)
+            {
+                RotateToward(wish);
             }
 
             Vector3 motion = planarVelocity;
@@ -96,6 +100,60 @@ namespace TransformersUltimateBattle
                 verticalVelocity = 0f;
                 jumpCutAvailable = false;
             }
+        }
+
+        void LateUpdate()
+        {
+            AlignToCameraNow();
+        }
+
+        public void AlignToCameraNow()
+        {
+            if (!faceCameraForward)
+            {
+                return;
+            }
+
+            Transform cam = ResolveCamera();
+            if (cam == null)
+            {
+                return;
+            }
+
+            Vector3 cameraForward = cam.forward;
+            cameraForward.y = 0f;
+            if (cameraForward.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            RotateToward(cameraForward);
+        }
+
+        void RotateToward(Vector3 planarForward)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(planarForward.normalized, Vector3.up);
+            float angle = Quaternion.Angle(transform.rotation, targetRotation);
+            if (angle <= facingSnapDegrees)
+            {
+                transform.rotation = targetRotation;
+                return;
+            }
+
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation,
+                targetRotation,
+                turnSpeedDegrees * Time.deltaTime);
+        }
+
+        Transform ResolveCamera()
+        {
+            if (cameraTransform != null)
+            {
+                return cameraTransform;
+            }
+
+            return Camera.main != null ? Camera.main.transform : null;
         }
 
         Vector2 ReadMoveInput()
@@ -176,7 +234,7 @@ namespace TransformersUltimateBattle
             Vector3 forward = Vector3.forward;
             Vector3 right = Vector3.right;
 
-            Transform cam = cameraTransform != null ? cameraTransform : (Camera.main != null ? Camera.main.transform : null);
+            Transform cam = ResolveCamera();
             if (cam != null)
             {
                 forward = cam.forward;

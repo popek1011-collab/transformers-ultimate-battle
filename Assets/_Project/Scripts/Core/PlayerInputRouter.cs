@@ -14,7 +14,7 @@ namespace TransformersUltimateBattle
 
     /// <summary>
     /// Unified Controller + Keyboard/Mouse reader for Prototype v1.
-    /// Combat, transform, and ability actions are stubbed events for later slices.
+    /// Primary fire and reload drive robot shooting; transform and abilities stay stubbed.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class PlayerInputRouter : MonoBehaviour
@@ -29,6 +29,7 @@ namespace TransformersUltimateBattle
         InputAction lookAction;
         InputAction jumpAction;
         InputAction primaryFireAction;
+        InputAction reloadAction;
         InputAction transformAction;
         InputAction ability1Action;
         InputAction ability2Action;
@@ -39,6 +40,8 @@ namespace TransformersUltimateBattle
         public bool JumpPressedThisFrame { get; private set; }
         public bool JumpReleasedThisFrame { get; private set; }
         public bool JumpHeld { get; private set; }
+        public bool PrimaryFireHeld { get; private set; }
+        public bool ReloadPressedThisFrame { get; private set; }
         public ActiveInputDeviceKind ActiveDevice { get; private set; } = ActiveInputDeviceKind.KeyboardMouse;
         public bool IsGamepadActive => ActiveDevice == ActiveInputDeviceKind.Gamepad;
         public bool LookIsPointerDelta { get; private set; } = true;
@@ -63,6 +66,7 @@ namespace TransformersUltimateBattle
             lookAction = playerMap.FindAction("Look", throwIfNotFound: true);
             jumpAction = playerMap.FindAction("Jump", throwIfNotFound: true);
             primaryFireAction = playerMap.FindAction("PrimaryFire", throwIfNotFound: true);
+            reloadAction = playerMap.FindAction("Reload", throwIfNotFound: true);
             transformAction = playerMap.FindAction("Transform", throwIfNotFound: true);
             ability1Action = playerMap.FindAction("Ability1", throwIfNotFound: true);
             ability2Action = playerMap.FindAction("Ability2", throwIfNotFound: true);
@@ -116,6 +120,8 @@ namespace TransformersUltimateBattle
             JumpPressedThisFrame = jumpAction.WasPressedThisFrame();
             JumpReleasedThisFrame = jumpAction.WasReleasedThisFrame();
             JumpHeld = jumpAction.IsPressed();
+            PrimaryFireHeld = primaryFireAction.IsPressed();
+            ReloadPressedThisFrame = reloadAction.WasPressedThisFrame();
             LookIsPointerDelta = IsPointerDelta(lookAction.activeControl);
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
