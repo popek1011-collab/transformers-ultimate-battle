@@ -14,25 +14,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxSpeed: 17
   reverseSpeed: 5.5
-  acceleration: 38
-  brakeDeceleration: 52
-  coastDeceleration: 22
+  acceleration: 46
+  brakeDeceleration: 86
+  coastDeceleration: 38
+  brakeInputDeceleration: 98
   moveDeadzone: 0.12
-  turnSpeedDegrees: 210
-  highSpeedTurnScale: 0.62
-  steerAlignDegrees: 8
+  turnSpeedDegrees: 268
+  highSpeedTurnScale: 0.74
+  steerAlignDegrees: 6
   reverseEngageAngle: 128
   reverseEngageSpeed: 3.2
-  gravity: -38
-  groundedStickForce: -16
-  slopeSlideSpeed: 6
-  wallSlideRetain: 0.92
+  gravity: -56
+  groundedStickForce: -32
+  downforce: 28
+  groundProbeDistance: 0.42
+  slopeSlideSpeed: 3.5
+  lateralGrip: 48
+  airControl: 0.16
+  wallSlideRetain: 0.78
   colliderHeight: 1.48
   colliderRadius: 0.92
-  bodyRollDegrees: 11
-  bodyPitchDegrees: 6.5
-  leanRecover: 10
-  leanResponse: 14
+  bodyRollDegrees: 10
+  bodyPitchDegrees: 6
+  leanRecover: 12
+  leanResponse: 16
   robotColliderHeight: 4.8
   robotColliderRadius: 0.85
   robotColliderCenter: {x: 0, y: 2.4, z: 0}

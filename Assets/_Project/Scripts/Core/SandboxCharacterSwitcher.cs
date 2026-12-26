@@ -41,7 +41,7 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
-            if (swapLocked)
+            if (swapLocked || GamePauseState.IsPaused)
             {
                 return;
             }

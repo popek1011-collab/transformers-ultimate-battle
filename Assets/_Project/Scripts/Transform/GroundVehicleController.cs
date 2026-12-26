@@ -3,7 +3,8 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Family-friendly arcade car: camera-guided steering, fast top speed, wall sliding, planted gravity.
+    /// Family-friendly arcade car: camera-guided steering, planted road grip, crisp brakes,
+    /// fast top speed, wall sliding, and strong downward stick so Car Mode stays weighty.
     /// </summary>
     [DefaultExecutionOrder(60)]
     [RequireComponent(typeof(CharacterController))]
@@ -28,7 +29,7 @@ namespace TransformersUltimateBattle
         public Vector3 PlanarVelocity => planarVelocity;
         public float VerticalVelocity => verticalVelocity;
         public float CurrentSpeed => currentSpeed;
-        public bool IsGrounded => controller != null && controller.isGrounded;
+        public bool IsGrounded => controller != null && (controller.isGrounded || ProbeRoad());
         public bool SimulationEnabled => simulationEnabled;
 
         void Awake()
@@ -111,7 +112,7 @@ namespace TransformersUltimateBattle
             }
 
             Vector2 moveInput = ReadMoveInput();
-            bool grounded = controller.isGrounded;
+            bool grounded = controller.isGrounded || ProbeRoad();
             SteerAndDrive(moveInput, grounded);
             UpdateVerticalVelocity(grounded);
 
@@ -131,10 +132,11 @@ namespace TransformersUltimateBattle
                 Vector3 actual = delta / Time.deltaTime;
                 if (actual.sqrMagnitude + 0.01f < planarVelocity.sqrMagnitude)
                 {
-                    planarVelocity = Vector3.Lerp(planarVelocity, actual, 0.35f);
+                    planarVelocity = Vector3.Lerp(planarVelocity, actual, 0.55f);
                 }
             }
 
+            ApplyLateralGrip(grounded || (flags & CollisionFlags.Below) != 0);
             currentSpeed = Vector3.Dot(planarVelocity, Flatten(transform.forward));
 
             if ((flags & CollisionFlags.Below) != 0 && verticalVelocity < 0f)
@@ -171,12 +173,14 @@ namespace TransformersUltimateBattle
             Vector3 forward = Flatten(transform.forward);
             float throttle = 0f;
             bool reversing = false;
+            bool braking = false;
 
             if (wish.sqrMagnitude > 0.0001f)
             {
                 float headingError = Vector3.SignedAngle(forward, wish, Vector3.up);
                 float absError = Mathf.Abs(headingError);
                 reversing = moveInput.y < -0.35f && absError >= config.reverseEngageAngle && Mathf.Abs(currentSpeed) <= config.reverseEngageSpeed;
+                braking = !reversing && moveInput.y < -0.35f && currentSpeed > config.reverseEngageSpeed;
 
                 if (!reversing)
                 {
@@ -191,7 +195,7 @@ namespace TransformersUltimateBattle
 
                     transform.Rotate(0f, step, 0f, Space.World);
                     forward = Flatten(transform.forward);
-                    throttle = Mathf.Clamp01(wish.magnitude);
+                    throttle = braking ? 0f : Mathf.Clamp01(wish.magnitude);
                 }
                 else
                 {
@@ -201,7 +205,12 @@ namespace TransformersUltimateBattle
 
             float targetSpeed;
             float accel;
-            if (Mathf.Abs(throttle) > 0.01f)
+            if (braking)
+            {
+                targetSpeed = 0f;
+                accel = grounded ? config.brakeInputDeceleration : config.brakeInputDeceleration * 0.45f;
+            }
+            else if (Mathf.Abs(throttle) > 0.01f)
             {
                 if (throttle >= 0f)
                 {
@@ -211,17 +220,17 @@ namespace TransformersUltimateBattle
                 else
                 {
                     targetSpeed = -config.reverseSpeed * Mathf.Abs(throttle);
-                    accel = config.acceleration * 0.7f;
+                    accel = config.acceleration * 0.75f;
                 }
             }
             else
             {
                 targetSpeed = 0f;
-                accel = grounded ? config.coastDeceleration : config.coastDeceleration * 0.35f;
+                accel = grounded ? config.coastDeceleration : config.coastDeceleration * 0.4f;
             }
 
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, accel * Time.deltaTime);
-            if (grounded && Mathf.Abs(throttle) < 0.01f && Mathf.Abs(currentSpeed) < 0.08f)
+            if (grounded && Mathf.Abs(throttle) < 0.01f && !braking && Mathf.Abs(currentSpeed) < 0.08f)
             {
                 currentSpeed = 0f;
             }
@@ -229,12 +238,43 @@ namespace TransformersUltimateBattle
             Vector3 drive = Flatten(transform.forward) * currentSpeed;
             if (!grounded)
             {
-                planarVelocity = Vector3.MoveTowards(planarVelocity, drive, config.acceleration * 0.35f * Time.deltaTime);
+                float airAccel = config.acceleration * Mathf.Clamp01(config.airControl);
+                planarVelocity = Vector3.MoveTowards(planarVelocity, drive, airAccel * Time.deltaTime);
             }
             else
             {
-                planarVelocity = drive;
+                Vector3 right = Vector3.Cross(Vector3.up, Flatten(transform.forward));
+                if (right.sqrMagnitude < 0.0001f)
+                {
+                    right = transform.right;
+                }
+
+                right.Normalize();
+                float lateral = Vector3.Dot(planarVelocity, right);
+                lateral = Mathf.MoveTowards(lateral, 0f, config.lateralGrip * Time.deltaTime);
+                planarVelocity = drive + right * lateral;
             }
+        }
+
+        void ApplyLateralGrip(bool grounded)
+        {
+            if (!grounded || config == null)
+            {
+                return;
+            }
+
+            Vector3 forward = Flatten(transform.forward);
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            if (right.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            right.Normalize();
+            float forwardSpeed = Vector3.Dot(planarVelocity, forward);
+            float lateral = Vector3.Dot(planarVelocity, right);
+            lateral = Mathf.MoveTowards(lateral, 0f, config.lateralGrip * Time.deltaTime);
+            planarVelocity = forward * forwardSpeed + right * lateral;
         }
 
         void UpdateVerticalVelocity(bool grounded)
@@ -245,6 +285,32 @@ namespace TransformersUltimateBattle
             }
 
             verticalVelocity += config.gravity * Time.deltaTime;
+            if (!grounded)
+            {
+                verticalVelocity -= Mathf.Abs(config.downforce) * Time.deltaTime;
+            }
+            else
+            {
+                verticalVelocity -= Mathf.Abs(config.downforce) * 0.35f * Time.deltaTime;
+            }
+        }
+
+        bool ProbeRoad()
+        {
+            if (controller == null || config == null)
+            {
+                return false;
+            }
+
+            float probe = Mathf.Max(0.08f, config.groundProbeDistance);
+            Vector3 origin = transform.position + Vector3.up * (controller.radius + 0.08f);
+            float radius = Mathf.Max(0.12f, controller.radius * 0.55f);
+            if (!Physics.SphereCast(origin, radius, Vector3.down, out RaycastHit hit, probe + controller.radius, ~0, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            return hit.collider != null && hit.transform != transform && !hit.transform.IsChildOf(transform);
         }
 
         void SlideAlongWalls(Vector3 actualPlanarDelta)
@@ -261,6 +327,7 @@ namespace TransformersUltimateBattle
                     Vector3 slide = Vector3.ProjectOnPlane(remaining, hit.normal);
                     slide.y = 0f;
                     planarVelocity = slide * config.wallSlideRetain;
+                    ApplyLateralGrip(true);
                     currentSpeed = Vector3.Dot(planarVelocity, Flatten(transform.forward));
                     return;
                 }
@@ -269,6 +336,7 @@ namespace TransformersUltimateBattle
             if (Time.deltaTime > 0.0001f)
             {
                 planarVelocity = (actualPlanarDelta / Time.deltaTime) * config.wallSlideRetain;
+                ApplyLateralGrip(true);
                 currentSpeed = Vector3.Dot(planarVelocity, Flatten(transform.forward));
             }
         }

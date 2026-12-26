@@ -12,7 +12,7 @@ Prototype v1 combat sandbox for Unity 6 LTS (`6000.7.1f1`, Universal 3D / URP). 
 
 If the greybox scene or player prefabs ever need a refresh, use **Transformers Ultimate Battle > Rebuild Sandbox Arena**.
 
-## Playtest (Ryan)
+## Prototype v1 Controls
 
 Use both a gamepad and keyboard/mouse. The corner HUD should show the active character, form, weapon, and input device. It should swap between `Input: Gamepad` and `Input: Keyboard & Mouse` as soon as you use the other device.
 
@@ -20,19 +20,47 @@ Each hero has Robot Mode plus **one** alt-mode:
 - **Torque** = Robot <-> Ground Muscle Interceptor Car
 - **Kestrel** = Robot <-> Air Recon Jet
 
-| Action | Gamepad | Keyboard / Mouse |
+| Action | Keyboard / Mouse | Gamepad |
 | --- | --- | --- |
-| Move | Left Stick | WASD |
-| Look | Right Stick | Mouse delta |
-| Jump / Ascend (Air) | A / Cross | Space |
-| Descend (Air) | B / Circle | Left Ctrl or C |
-| Primary Fire | Right Trigger | Left Click |
-| Reload | X / Square (West) | R |
-| Transform | Y / Triangle | Left Shift or E |
-| Switch Torque | D-Pad Left | 1 |
-| Switch Kestrel | D-Pad Right | 2 |
-| Ability 1 (stub) | RB | Q |
-| Ability 2 (stub) | LB | F |
+| Move | WASD | Left Stick |
+| Aim / Look | Mouse | Right Stick |
+| Jump / Jet Altitude | Space (jump / ascend), Left Ctrl or C (descend) | A / Cross (jump / ascend), B / Circle (descend) |
+| Fire | Left Click | Right Trigger |
+| Reload | R | X / Square |
+| Transform (Robot <-> Car/Jet) | Left Shift or E | Y / Triangle |
+| Swap Hero (Torque / Kestrel) | 1 / 2 | D-Pad Left / Right |
+| Pause / Controls | Esc | Start / Menu |
+
+During play, the bottom-right hint reads `ESC / START: Controls`.
+
+### Pause & Controls overlay
+
+Press **Esc** or **Start / Menu** to pause. The overlay freezes the arena, unlocks the mouse, and shows a two-column cheat sheet.
+
+- **Resume** returns to the fight and re-locks the cursor.
+- **Reset Arena** reloads `SandboxArena`.
+- **Quit Game** closes the standalone player, or stops Play Mode in the Editor.
+- Choose with Arrow keys / WASD or D-Pad, confirm with Enter or A / Cross.
+
+## Windows `.exe` export
+
+Ryan and Ben can play the polished sandbox outside Unity:
+
+1. Open the project in Unity **6000.7.1f1**.
+2. Confirm **File > Build Profiles** (or Build Settings) has `Assets/_Project/Scenes/SandboxArena.unity` enabled as Scene 0.
+3. Use **Transformers > Build Windows Prototype (.exe)**.
+4. The player is written to `Builds/Windows/TransformersUltimateBattle.exe`.
+5. Launch that `.exe`. The standalone window uses **Transformers Ultimate Battle** / **Popek Games** branding, Fullscreen Window, and a 1920x1080 fallback.
+
+Headless batchmode export:
+
+```
+Unity.exe -batchmode -nographics -quit -projectPath <project> -executeMethod TransformersUltimateBattle.Editor.PrototypeBuildTool.BuildWindowsCLI
+```
+
+`Builds/` is gitignored so compiled binaries stay out of the repo.
+
+## Playtest (Ryan)
 
 Checklist:
 
@@ -55,7 +83,7 @@ Checklist:
 - Swap Torque <-> Kestrel with `1` / `2` and confirm health stays shared.
 - On Gamepad only, sweep the reticle across a dummy or AI bot and confirm light aim slowdown / magnetism. Switch to Keyboard & Mouse and confirm assist turns off.
 - Press Transform (`Left Shift` / `E` or `Y` / `Triangle`) as Torque and confirm an instant Robot <-> Car swap with a short part-shift animation, spark burst, and FOV punch. HUD should read `Form: Vehicle` and `CAR BLASTERS` in car mode.
-- In Car Mode, confirm faster arcade driving, camera-guided steering, body lean, and wall sliding.
+- In Car Mode, confirm planted, weighty driving: the car stays stuck to the courtyard, steering feels crisp, braking stops cleanly, sideways drift stays minimal, and top speed is still about 17 m/s. Transform momentum should still carry through Robot <-> Car.
 - In Car Mode, hold Primary Fire and confirm twin hood blasters alternate left/right, thinner amber tracers converge on the crosshair, and camera kick stays gentle enough to keep driving smooth.
 - Confirm Car Mode fire is weaker and looser than Torque Robot Mode.
 - Transform mid-fire and mid-reload. Confirm shooting never jams, reload never sticks, and the new form can fire immediately if that form still has ammo.
@@ -70,7 +98,7 @@ Checklist:
 - Mash Transform 10+ times mid-air and near the ground. Confirm colliders stay valid and input never locks.
 - Swap characters while flying. Confirm the incoming hero appears safely grounded and the camera keeps its look direction.
 - Hot-swap controller and keyboard/mouse and confirm the HUD label updates.
-- Esc unlocks the mouse cursor; click the Game view to lock it again.
+- Press **Esc** or **Start / Menu**. Confirm the Pause & Controls overlay appears, the fight freezes, the cursor unlocks, and Resume / Reset Arena / Quit Game all work. Confirm the bottom-right `ESC / START: Controls` hint stays out of the way of HP, ammo, and KO.
 
 Torque Robot weapon tuning lives on `Assets/_Project/Data/Weapons/Weapon_Torque_Robot.asset`.
 Torque Car weapon tuning lives on `Assets/_Project/Data/Weapons/Weapon_Torque_Vehicle.asset`.
@@ -81,4 +109,4 @@ Kestrel flight tuning lives on `Assets/_Project/Data/Characters/Kestrel_FlightCo
 AI combat bot tuning lives on `Assets/_Project/Data/Combat/EnemyBotConfig.asset`.
 Player health defaults live on the `PlayerHealth` component in `SandboxArena`.
 
-Domination mode, Energon caches, multiplayer, hero special abilities, audio, and final art are out of scope for this slice.
+Domination mode, Energon caches, multiplayer, hero special abilities, audio, and final art are out of scope for Prototype v1.

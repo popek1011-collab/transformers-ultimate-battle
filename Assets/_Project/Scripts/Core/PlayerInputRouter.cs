@@ -134,11 +134,11 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            Look = lookAction.ReadValue<Vector2>();
             LookIsPointerDelta = IsPointerDelta(lookAction.activeControl);
 
-            if (!GameplayEnabled)
+            if (GamePauseState.IsPaused)
             {
+                Look = Vector2.zero;
                 Move = Vector2.zero;
                 JumpPressedThisFrame = false;
                 JumpReleasedThisFrame = false;
@@ -149,25 +149,36 @@ namespace TransformersUltimateBattle
             }
             else
             {
-                Move = moveAction.ReadValue<Vector2>();
-                JumpPressedThisFrame = jumpAction.WasPressedThisFrame();
-                JumpReleasedThisFrame = jumpAction.WasReleasedThisFrame();
-                JumpHeld = jumpAction.IsPressed();
-                DescendHeld = descendAction != null && descendAction.IsPressed();
-                if (!DescendHeld)
+                Look = lookAction.ReadValue<Vector2>();
+
+                if (!GameplayEnabled)
                 {
-                    DescendHeld = ReadFallbackDescend();
+                    Move = Vector2.zero;
+                    JumpPressedThisFrame = false;
+                    JumpReleasedThisFrame = false;
+                    JumpHeld = false;
+                    DescendHeld = false;
+                    PrimaryFireHeld = false;
+                    ReloadPressedThisFrame = false;
                 }
+                else
+                {
+                    Move = moveAction.ReadValue<Vector2>();
+                    JumpPressedThisFrame = jumpAction.WasPressedThisFrame();
+                    JumpReleasedThisFrame = jumpAction.WasReleasedThisFrame();
+                    JumpHeld = jumpAction.IsPressed();
+                    DescendHeld = descendAction != null && descendAction.IsPressed();
+                    if (!DescendHeld)
+                    {
+                        DescendHeld = ReadFallbackDescend();
+                    }
 
-                PrimaryFireHeld = primaryFireAction.IsPressed();
-                ReloadPressedThisFrame = reloadAction.WasPressedThisFrame();
+                    PrimaryFireHeld = primaryFireAction.IsPressed();
+                    ReloadPressedThisFrame = reloadAction.WasPressedThisFrame();
+                }
             }
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                SetCursorLocked(Cursor.lockState != CursorLockMode.Locked);
-            }
-            else if (lockCursorOnPlay && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+            if (!GamePauseState.IsPaused && lockCursorOnPlay && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
             {
                 SetCursorLocked(true);
             }
@@ -265,7 +276,7 @@ namespace TransformersUltimateBattle
             return Gamepad.current != null && Gamepad.current.buttonEast.isPressed;
         }
 
-        static void SetCursorLocked(bool locked)
+        public void SetCursorLocked(bool locked)
         {
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !locked;
