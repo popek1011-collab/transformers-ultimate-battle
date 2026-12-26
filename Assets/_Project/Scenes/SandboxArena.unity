@@ -523,11 +523,18 @@ MonoBehaviour:
   input: {fileID: 5004}
   cameraTransform: {fileID: 330585546}
   walkSpeed: 7.5
-  turnSpeedDegrees: 720
-  jumpHeight: 1.6
-  gravity: -28
-  groundedStickForce: -4
+  turnSpeedDegrees: 900
+  groundAcceleration: 95
+  groundDeceleration: 140
   moveDeadzone: 0.12
+  airControl: 0.38
+  jumpHeight: 4.25
+  gravity: -34
+  fallGravityMultiplier: 1.55
+  apexGravityMultiplier: 1.35
+  apexSpeedThreshold: 2.4
+  jumpCutMultiplier: 0.42
+  groundedStickForce: -12
 --- !u!1 &5006
 GameObject:
   m_ObjectHideFlags: 0

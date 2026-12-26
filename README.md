@@ -30,7 +30,7 @@ Checklist:
 
 - Walk the courtyard, low cover, high cover, both raised platforms, and the boundary walls.
 - Confirm the over-the-shoulder camera follows smoothly and pulls in when a wall is behind Torque.
-- Jump and land with no leftover slide after releasing move.
+- Jump and land with a heavy, snappy arc: hold Jump to clear both raised platforms, tap Jump for a short hop, and confirm there is no leftover slide after releasing move.
 - Hot-swap controller and keyboard/mouse and confirm the HUD label updates.
 - Esc unlocks the mouse cursor; click the Game view to lock it again.
 

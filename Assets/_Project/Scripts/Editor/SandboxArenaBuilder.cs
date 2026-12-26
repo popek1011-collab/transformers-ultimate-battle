@@ -144,6 +144,19 @@ namespace TransformersUltimateBattle.Editor
 
             SerializedObject locoSo = new SerializedObject(locomotion);
             locoSo.FindProperty("input").objectReferenceValue = input;
+            locoSo.FindProperty("walkSpeed").floatValue = 7.5f;
+            locoSo.FindProperty("turnSpeedDegrees").floatValue = 900f;
+            locoSo.FindProperty("groundAcceleration").floatValue = 95f;
+            locoSo.FindProperty("groundDeceleration").floatValue = 140f;
+            locoSo.FindProperty("moveDeadzone").floatValue = 0.12f;
+            locoSo.FindProperty("airControl").floatValue = 0.38f;
+            locoSo.FindProperty("jumpHeight").floatValue = 4.25f;
+            locoSo.FindProperty("gravity").floatValue = -34f;
+            locoSo.FindProperty("fallGravityMultiplier").floatValue = 1.55f;
+            locoSo.FindProperty("apexGravityMultiplier").floatValue = 1.35f;
+            locoSo.FindProperty("apexSpeedThreshold").floatValue = 2.4f;
+            locoSo.FindProperty("jumpCutMultiplier").floatValue = 0.42f;
+            locoSo.FindProperty("groundedStickForce").floatValue = -12f;
             locoSo.ApplyModifiedPropertiesWithoutUndo();
 
             CreateVisual(root.transform, "Pelvis", PrimitiveType.Cube, new Vector3(0f, 1.7f, 0f), new Vector3(1.5f, 0.7f, 0.9f), bodyMat);

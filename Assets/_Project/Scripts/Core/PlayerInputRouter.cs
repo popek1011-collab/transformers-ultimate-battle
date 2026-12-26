@@ -37,6 +37,8 @@ namespace TransformersUltimateBattle
         public Vector2 Move { get; private set; }
         public Vector2 Look { get; private set; }
         public bool JumpPressedThisFrame { get; private set; }
+        public bool JumpReleasedThisFrame { get; private set; }
+        public bool JumpHeld { get; private set; }
         public ActiveInputDeviceKind ActiveDevice { get; private set; } = ActiveInputDeviceKind.KeyboardMouse;
         public bool IsGamepadActive => ActiveDevice == ActiveInputDeviceKind.Gamepad;
         public bool LookIsPointerDelta { get; private set; } = true;
@@ -112,6 +114,8 @@ namespace TransformersUltimateBattle
             Move = moveAction.ReadValue<Vector2>();
             Look = lookAction.ReadValue<Vector2>();
             JumpPressedThisFrame = jumpAction.WasPressedThisFrame();
+            JumpReleasedThisFrame = jumpAction.WasReleasedThisFrame();
+            JumpHeld = jumpAction.IsPressed();
             LookIsPointerDelta = IsPointerDelta(lookAction.activeControl);
 
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
