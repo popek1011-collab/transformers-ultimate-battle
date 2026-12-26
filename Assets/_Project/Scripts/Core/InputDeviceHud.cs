@@ -9,6 +9,7 @@ namespace TransformersUltimateBattle
     public sealed class InputDeviceHud : MonoBehaviour
     {
         [SerializeField] PlayerInputRouter input = null;
+        [SerializeField] CharacterFormController form = null;
         [SerializeField] Text label = null;
 
         void Awake()
@@ -16,6 +17,16 @@ namespace TransformersUltimateBattle
             if (input == null)
             {
                 input = FindAnyObjectByType<PlayerInputRouter>();
+            }
+
+            if (form == null && input != null)
+            {
+                form = input.GetComponent<CharacterFormController>();
+            }
+
+            if (form == null)
+            {
+                form = FindAnyObjectByType<CharacterFormController>();
             }
 
             if (label == null)
@@ -59,8 +70,15 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            if (form == null)
+            {
+                form = FindAnyObjectByType<CharacterFormController>();
+            }
+
             bool gamepad = input != null && input.IsGamepadActive;
-            label.text = gamepad ? "Input: Gamepad" : "Input: Keyboard & Mouse";
+            string device = gamepad ? "Input: Gamepad" : "Input: Keyboard & Mouse";
+            string formLabel = form != null && form.IsVehicle ? "Form: Vehicle" : "Form: Robot";
+            label.text = device + "\n" + formLabel;
         }
 
         Text BuildCornerLabel()
@@ -84,7 +102,7 @@ namespace TransformersUltimateBattle
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(24f, -24f);
-            rect.sizeDelta = new Vector2(640f, 48f);
+            rect.sizeDelta = new Vector2(640f, 84f);
 
             Text text = textObject.GetComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

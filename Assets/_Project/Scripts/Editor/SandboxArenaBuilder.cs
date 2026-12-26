@@ -17,6 +17,7 @@ namespace TransformersUltimateBattle.Editor
         public const string DummyPrefabPath = "Assets/_Project/Prefabs/TargetDummy_Greybox.prefab";
         public const string ControlsPath = "Assets/_Project/Input/PlayerControls.inputactions";
         public const string WeaponPath = "Assets/_Project/Data/Weapons/Weapon_Torque_Robot.asset";
+        public const string VehicleConfigPath = "Assets/_Project/Data/Characters/Torque_VehicleConfig.asset";
 
         [MenuItem("Transformers Ultimate Battle/Rebuild Sandbox Arena")]
         public static void RebuildFromMenu()
@@ -37,12 +38,16 @@ namespace TransformersUltimateBattle.Editor
             Material bodyMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Body.mat", new Color(0.55f, 0.58f, 0.62f), 0.35f);
             Material accentMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Accent.mat", new Color(0.78f, 0.16f, 0.16f), 0.4f);
             Material visorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Visor.mat", new Color(0.20f, 0.75f, 0.95f), 0.7f);
+            Material wheelMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Wheel.mat", new Color(0.12f, 0.12f, 0.14f), 0.2f);
+            Material headlightMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Headlight.mat", new Color(0.75f, 0.95f, 1f), 0.85f);
+            Material taillightMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Torque_Taillight.mat", new Color(1f, 0.18f, 0.12f), 0.7f);
             Material dummyBodyMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Body.mat", new Color(0.86f, 0.28f, 0.22f), 0.25f);
             Material dummyAccentMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Accent.mat", new Color(0.18f, 0.18f, 0.20f), 0.3f);
             Material dummyVisorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Visor.mat", new Color(0.95f, 0.82f, 0.22f), 0.7f);
             WeaponConfig weapon = GetOrCreateWeaponConfig();
+            VehicleMovementConfig vehicleConfig = GetOrCreateVehicleConfig();
 
-            GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, weapon);
+            GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat, weapon, vehicleConfig);
             PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
             Object.DestroyImmediate(prefabRoot);
 
@@ -77,8 +82,10 @@ namespace TransformersUltimateBattle.Editor
             CreateFolder("Assets/_Project/Scripts/Combat");
             CreateFolder("Assets/_Project/Scripts/UI");
             CreateFolder("Assets/_Project/Scripts/Editor");
+            CreateFolder("Assets/_Project/Scripts/Transform");
             CreateFolder("Assets/_Project/Data");
             CreateFolder("Assets/_Project/Data/Weapons");
+            CreateFolder("Assets/_Project/Data/Characters");
             CreateFolder("Assets/Settings/Build Profiles");
         }
 
@@ -163,7 +170,44 @@ namespace TransformersUltimateBattle.Editor
             return weapon;
         }
 
-        static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat, WeaponConfig weapon)
+        static VehicleMovementConfig GetOrCreateVehicleConfig()
+        {
+            VehicleMovementConfig config = AssetDatabase.LoadAssetAtPath<VehicleMovementConfig>(VehicleConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<VehicleMovementConfig>();
+                AssetDatabase.CreateAsset(config, VehicleConfigPath);
+            }
+
+            config.maxSpeed = 17f;
+            config.reverseSpeed = 5.5f;
+            config.acceleration = 38f;
+            config.brakeDeceleration = 52f;
+            config.coastDeceleration = 22f;
+            config.moveDeadzone = 0.12f;
+            config.turnSpeedDegrees = 210f;
+            config.highSpeedTurnScale = 0.62f;
+            config.steerAlignDegrees = 8f;
+            config.reverseEngageAngle = 128f;
+            config.reverseEngageSpeed = 3.2f;
+            config.gravity = -38f;
+            config.groundedStickForce = -16f;
+            config.slopeSlideSpeed = 6f;
+            config.wallSlideRetain = 0.92f;
+            config.colliderHeight = 1.48f;
+            config.colliderRadius = 0.92f;
+            config.bodyRollDegrees = 11f;
+            config.bodyPitchDegrees = 6.5f;
+            config.leanRecover = 10f;
+            config.leanResponse = 14f;
+            config.robotColliderHeight = 4.8f;
+            config.robotColliderRadius = 0.85f;
+            config.robotColliderCenter = new Vector3(0f, 2.4f, 0f);
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat, Material wheelMat, Material headlightMat, Material taillightMat, WeaponConfig weapon, VehicleMovementConfig vehicleConfig)
         {
             var root = new GameObject("Player_Torque_Greybox");
             root.tag = "Player";
@@ -180,6 +224,9 @@ namespace TransformersUltimateBattle.Editor
             PlayerInputRouter input = root.AddComponent<PlayerInputRouter>();
             BasicLocomotion locomotion = root.AddComponent<BasicLocomotion>();
             RobotWeaponController weaponController = root.AddComponent<RobotWeaponController>();
+            GroundVehicleController vehicle = root.AddComponent<GroundVehicleController>();
+            TransformVisualBlend visualBlend = root.AddComponent<TransformVisualBlend>();
+            CharacterFormController form = root.AddComponent<CharacterFormController>();
 
             SerializedObject inputSo = new SerializedObject(input);
             inputSo.FindProperty("controls").objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>(ControlsPath);
@@ -226,7 +273,61 @@ namespace TransformersUltimateBattle.Editor
             weaponSo.FindProperty("muzzle").objectReferenceValue = muzzle.transform;
             weaponSo.ApplyModifiedPropertiesWithoutUndo();
 
+            BuildVehicleRig(root.transform, bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat);
+
+            SerializedObject vehicleSo = new SerializedObject(vehicle);
+            vehicleSo.FindProperty("input").objectReferenceValue = input;
+            vehicleSo.FindProperty("config").objectReferenceValue = vehicleConfig;
+            vehicleSo.FindProperty("visualBlend").objectReferenceValue = visualBlend;
+            vehicleSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject formSo = new SerializedObject(form);
+            formSo.FindProperty("input").objectReferenceValue = input;
+            formSo.FindProperty("locomotion").objectReferenceValue = locomotion;
+            formSo.FindProperty("vehicle").objectReferenceValue = vehicle;
+            formSo.FindProperty("weapon").objectReferenceValue = weaponController;
+            formSo.FindProperty("visualBlend").objectReferenceValue = visualBlend;
+            formSo.FindProperty("vehicleConfig").objectReferenceValue = vehicleConfig;
+            formSo.FindProperty("transformDuration").floatValue = 0.36f;
+            formSo.ApplyModifiedPropertiesWithoutUndo();
+
             return root;
+        }
+
+        static void BuildVehicleRig(Transform parent, Material bodyMat, Material accentMat, Material visorMat, Material wheelMat, Material headlightMat, Material taillightMat)
+        {
+            var rig = new GameObject("VehicleRig");
+            rig.transform.SetParent(parent, false);
+            var lean = new GameObject("LeanRoot");
+            lean.transform.SetParent(rig.transform, false);
+
+            CreateVisual(lean.transform, "Chassis", PrimitiveType.Cube, new Vector3(0f, 0.52f, 0.05f), new Vector3(1.85f, 0.42f, 3.35f), bodyMat);
+            CreateVisual(lean.transform, "Hood", PrimitiveType.Cube, new Vector3(0f, 0.7f, 1.05f), new Vector3(1.55f, 0.22f, 1.15f), accentMat);
+            CreateVisual(lean.transform, "Cabin", PrimitiveType.Cube, new Vector3(0f, 0.92f, -0.15f), new Vector3(1.35f, 0.38f, 1.15f), bodyMat);
+            CreateVisual(lean.transform, "Spoiler", PrimitiveType.Cube, new Vector3(0f, 1.05f, -1.55f), new Vector3(1.7f, 0.1f, 0.38f), accentMat);
+            CreateVisual(lean.transform, "Thruster_L", PrimitiveType.Cube, new Vector3(-0.48f, 0.58f, -1.72f), new Vector3(0.32f, 0.28f, 0.42f), visorMat);
+            CreateVisual(lean.transform, "Thruster_R", PrimitiveType.Cube, new Vector3(0.48f, 0.58f, -1.72f), new Vector3(0.32f, 0.28f, 0.42f), visorMat);
+            CreateWheel(lean.transform, "Wheel_FL", new Vector3(-0.92f, 0.38f, 1.05f), new Vector3(0.72f, 0.18f, 0.72f), wheelMat);
+            CreateWheel(lean.transform, "Wheel_FR", new Vector3(0.92f, 0.38f, 1.05f), new Vector3(0.72f, 0.18f, 0.72f), wheelMat);
+            CreateWheel(lean.transform, "Wheel_RL", new Vector3(-0.92f, 0.38f, -1.12f), new Vector3(0.76f, 0.2f, 0.76f), wheelMat);
+            CreateWheel(lean.transform, "Wheel_RR", new Vector3(0.92f, 0.38f, -1.12f), new Vector3(0.76f, 0.2f, 0.76f), wheelMat);
+            CreateVisual(lean.transform, "Headlight_L", PrimitiveType.Cube, new Vector3(-0.52f, 0.62f, 1.68f), new Vector3(0.32f, 0.14f, 0.1f), headlightMat);
+            CreateVisual(lean.transform, "Headlight_R", PrimitiveType.Cube, new Vector3(0.52f, 0.62f, 1.68f), new Vector3(0.32f, 0.14f, 0.1f), headlightMat);
+            CreateVisual(lean.transform, "Taillight_L", PrimitiveType.Cube, new Vector3(-0.58f, 0.62f, -1.64f), new Vector3(0.3f, 0.12f, 0.08f), taillightMat);
+            CreateVisual(lean.transform, "Taillight_R", PrimitiveType.Cube, new Vector3(0.58f, 0.62f, -1.64f), new Vector3(0.3f, 0.12f, 0.08f), taillightMat);
+            rig.SetActive(false);
+        }
+
+        static void CreateWheel(Transform parent, string name, Vector3 localPosition, Vector3 localScale, Material material)
+        {
+            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            visual.name = name;
+            visual.transform.SetParent(parent, false);
+            visual.transform.localPosition = localPosition;
+            visual.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            visual.transform.localScale = localScale;
+            Object.DestroyImmediate(visual.GetComponent<Collider>());
+            visual.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         static GameObject BuildDummyPrefab(Material bodyMat, Material accentMat, Material visorMat)
@@ -330,6 +431,18 @@ namespace TransformersUltimateBattle.Editor
             rigSo.FindProperty("followTarget").objectReferenceValue = player.transform;
             rigSo.FindProperty("input").objectReferenceValue = player.GetComponent<PlayerInputRouter>();
             rigSo.FindProperty("aimAssist").objectReferenceValue = aimAssist;
+            rigSo.FindProperty("pivotOffset").vector3Value = new Vector3(0f, 4.65f, 0f);
+            rigSo.FindProperty("shoulderOffset").vector3Value = new Vector3(0.7f, 0.95f, -6.4f);
+            rigSo.FindProperty("defaultPitch").floatValue = 22f;
+            rigSo.FindProperty("minPitch").floatValue = -42f;
+            rigSo.FindProperty("maxPitch").floatValue = 72f;
+            rigSo.FindProperty("vehiclePivotOffset").vector3Value = new Vector3(0f, 3.45f, 0f);
+            rigSo.FindProperty("vehicleShoulderOffset").vector3Value = new Vector3(0f, 1.35f, -8.8f);
+            rigSo.FindProperty("vehiclePitchBias").floatValue = 7f;
+            rigSo.FindProperty("robotFov").floatValue = 60f;
+            rigSo.FindProperty("vehicleFov").floatValue = 70f;
+            rigSo.FindProperty("framingSmoothTime").floatValue = 0.18f;
+            rigSo.FindProperty("fovPunchRecover").floatValue = 10f;
             rigSo.ApplyModifiedPropertiesWithoutUndo();
             rig.SetFollowTarget(player.transform);
 
@@ -346,6 +459,22 @@ namespace TransformersUltimateBattle.Editor
             SerializedObject locoSo = new SerializedObject(locomotion);
             locoSo.FindProperty("cameraTransform").objectReferenceValue = camera.transform;
             locoSo.ApplyModifiedPropertiesWithoutUndo();
+
+            GroundVehicleController vehicle = player.GetComponent<GroundVehicleController>();
+            if (vehicle != null)
+            {
+                SerializedObject vehicleSo = new SerializedObject(vehicle);
+                vehicleSo.FindProperty("cameraTransform").objectReferenceValue = camera.transform;
+                vehicleSo.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            CharacterFormController form = player.GetComponent<CharacterFormController>();
+            if (form != null)
+            {
+                SerializedObject formSo = new SerializedObject(form);
+                formSo.FindProperty("cameraRig").objectReferenceValue = rig;
+                formSo.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         static void CreateHud()

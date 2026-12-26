@@ -41,9 +41,12 @@ namespace TransformersUltimateBattle
         float verticalVelocity;
         Vector3 planarVelocity;
         bool jumpCutAvailable;
+        bool simulationEnabled = true;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
         public Vector3 PlanarVelocity => planarVelocity;
+        public float VerticalVelocity => verticalVelocity;
+        public bool SimulationEnabled => simulationEnabled;
 
         void Awake()
         {
@@ -51,6 +54,11 @@ namespace TransformersUltimateBattle
             if (input == null)
             {
                 input = GetComponent<PlayerInputRouter>();
+            }
+
+            if (GetComponent<CharacterFormController>() == null)
+            {
+                gameObject.AddComponent<CharacterFormController>();
             }
         }
 
@@ -62,9 +70,25 @@ namespace TransformersUltimateBattle
             }
         }
 
+        public void SetSimulationEnabled(bool enabled)
+        {
+            simulationEnabled = enabled;
+        }
+
+        public void SetPlanarVelocity(Vector3 velocity)
+        {
+            velocity.y = 0f;
+            planarVelocity = velocity;
+        }
+
+        public void SetVerticalVelocity(float velocity)
+        {
+            verticalVelocity = velocity;
+        }
+
         void Update()
         {
-            if (controller == null || input == null)
+            if (!simulationEnabled || controller == null || input == null)
             {
                 return;
             }
@@ -104,12 +128,17 @@ namespace TransformersUltimateBattle
 
         void LateUpdate()
         {
+            if (!simulationEnabled)
+            {
+                return;
+            }
+
             AlignToCameraNow();
         }
 
         public void AlignToCameraNow()
         {
-            if (!faceCameraForward)
+            if (!simulationEnabled || !faceCameraForward)
             {
                 return;
             }

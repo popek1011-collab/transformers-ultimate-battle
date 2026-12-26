@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000019, type: 3}
+  m_Name: Torque_VehicleConfig
+  m_EditorClassIdentifier: 
+  maxSpeed: 17
+  reverseSpeed: 5.5
+  acceleration: 38
+  brakeDeceleration: 52
+  coastDeceleration: 22
+  moveDeadzone: 0.12
+  turnSpeedDegrees: 210
+  highSpeedTurnScale: 0.62
+  steerAlignDegrees: 8
+  reverseEngageAngle: 128
+  reverseEngageSpeed: 3.2
+  gravity: -38
+  groundedStickForce: -16
+  slopeSlideSpeed: 6
+  wallSlideRetain: 0.92
+  colliderHeight: 1.48
+  colliderRadius: 0.92
+  bodyRollDegrees: 11
+  bodyPitchDegrees: 6.5
+  leanRecover: 10
+  leanResponse: 14
+  robotColliderHeight: 4.8
+  robotColliderRadius: 0.85
+  robotColliderCenter: {x: 0, y: 2.4, z: 0}

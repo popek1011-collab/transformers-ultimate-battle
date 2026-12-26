@@ -3,20 +3,23 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Over-the-shoulder third-person camera with smooth follow and wall-collision pullback.
+    /// Elevated over-the-shoulder third-person camera with smooth follow and wall-collision pullback.
     /// Uses transforms and raycasts only — no Cinemachine dependency.
+    /// Robot Mode sits high and pitched down so Torque's torso never blocks Target Dummies.
+    /// Car Mode pulls into a higher chase vantage for courtyard sightlines.
     /// </summary>
     [DefaultExecutionOrder(50)]
     public sealed class ThirdPersonCameraRig : MonoBehaviour
     {
         [SerializeField] Transform followTarget = null;
         [SerializeField] PlayerInputRouter input = null;
-        [SerializeField] Vector3 pivotOffset = new Vector3(0f, 3.35f, 0f);
-        [SerializeField] Vector3 shoulderOffset = new Vector3(0.85f, 0.35f, -5.4f);
+        [SerializeField] Vector3 pivotOffset = new Vector3(0f, 4.65f, 0f);
+        [SerializeField] Vector3 shoulderOffset = new Vector3(0.7f, 0.95f, -6.4f);
         [SerializeField] float mouseSensitivity = 0.12f;
         [SerializeField] float gamepadSensitivity = 140f;
-        [SerializeField] float minPitch = -35f;
-        [SerializeField] float maxPitch = 65f;
+        [SerializeField] float defaultPitch = 22f;
+        [SerializeField] float minPitch = -42f;
+        [SerializeField] float maxPitch = 72f;
         [SerializeField] float followSmoothTime = 0.06f;
         [SerializeField] float collisionRadius = 0.22f;
         [SerializeField] float collisionBuffer = 0.18f;
@@ -26,13 +29,25 @@ namespace TransformersUltimateBattle
         [SerializeField] ControllerAimAssist aimAssist = null;
         [SerializeField] float recoilRecoverSpeed = 9.5f;
         [SerializeField] float recoilMaxPitch = 4.5f;
+        [SerializeField] Vector3 vehiclePivotOffset = new Vector3(0f, 3.45f, 0f);
+        [SerializeField] Vector3 vehicleShoulderOffset = new Vector3(0f, 1.35f, -8.8f);
+        [SerializeField] float vehiclePitchBias = 7f;
+        [SerializeField] float robotFov = 60f;
+        [SerializeField] float vehicleFov = 70f;
+        [SerializeField] float framingSmoothTime = 0.18f;
+        [SerializeField] float fovPunchRecover = 10f;
 
         float yaw;
-        float pitch = 12f;
+        float pitch = 22f;
         float recoilPitch;
         float recoilYaw;
         Vector3 followVelocity;
         Vector3 currentPivot;
+        Camera rigCamera;
+        float vehicleFraming;
+        float vehicleFramingVelocity;
+        bool vehicleFramingTarget;
+        float fovPunch;
 
         public Transform FollowTarget => followTarget;
 
@@ -57,6 +72,14 @@ namespace TransformersUltimateBattle
                 aimAssist = GetComponent<ControllerAimAssist>();
             }
 
+            rigCamera = GetComponent<Camera>();
+            if (rigCamera != null)
+            {
+                robotFov = rigCamera.fieldOfView;
+            }
+
+            pitch = defaultPitch;
+
             if (followTarget != null)
             {
                 yaw = followTarget.eulerAngles.y;
@@ -73,16 +96,20 @@ namespace TransformersUltimateBattle
 
             ApplyLook();
             RecoverRecoil();
+            TickFraming();
 
-            Vector3 desiredPivot = followTarget.position + pivotOffset;
+            Vector3 activePivotOffset = Vector3.Lerp(pivotOffset, vehiclePivotOffset, vehicleFraming);
+            Vector3 activeShoulder = Vector3.Lerp(shoulderOffset, vehicleShoulderOffset, vehicleFraming);
+            Vector3 desiredPivot = followTarget.position + activePivotOffset;
             currentPivot = Vector3.SmoothDamp(currentPivot, desiredPivot, ref followVelocity, followSmoothTime);
 
-            Quaternion orbit = Quaternion.Euler(pitch + recoilPitch, yaw + recoilYaw, 0f);
-            Vector3 desiredPosition = currentPivot + orbit * shoulderOffset;
+            float framedPitch = pitch + recoilPitch + Mathf.Lerp(0f, vehiclePitchBias, vehicleFraming);
+            Quaternion orbit = Quaternion.Euler(framedPitch, yaw + recoilYaw, 0f);
+            Vector3 desiredPosition = currentPivot + orbit * activeShoulder;
             Vector3 resolvedPosition = ResolveCollision(currentPivot, desiredPosition);
 
             transform.position = resolvedPosition;
-            transform.rotation = Quaternion.LookRotation((currentPivot + orbit * new Vector3(shoulderOffset.x, shoulderOffset.y, 0f)) - resolvedPosition, Vector3.up);
+            transform.rotation = Quaternion.LookRotation((currentPivot + orbit * new Vector3(activeShoulder.x, activeShoulder.y, 0f)) - resolvedPosition, Vector3.up);
         }
 
         void ApplyLook()
@@ -123,6 +150,32 @@ namespace TransformersUltimateBattle
         {
             recoilPitch = Mathf.Min(recoilMaxPitch, recoilPitch + Mathf.Max(0f, pitchKick));
             recoilYaw += Random.Range(-Mathf.Abs(yawJitter), Mathf.Abs(yawJitter));
+        }
+
+        public void SetVehicleFraming(bool vehicle)
+        {
+            vehicleFramingTarget = vehicle;
+        }
+
+        public void AddFovPunch(float amount)
+        {
+            fovPunch = Mathf.Max(fovPunch, Mathf.Abs(amount));
+        }
+
+        void TickFraming()
+        {
+            float target = vehicleFramingTarget ? 1f : 0f;
+            vehicleFraming = Mathf.SmoothDamp(vehicleFraming, target, ref vehicleFramingVelocity, framingSmoothTime);
+            fovPunch = Mathf.MoveTowards(fovPunch, 0f, fovPunchRecover * Time.deltaTime);
+            if (rigCamera == null)
+            {
+                rigCamera = GetComponent<Camera>();
+            }
+
+            if (rigCamera != null)
+            {
+                rigCamera.fieldOfView = Mathf.Lerp(robotFov, vehicleFov, vehicleFraming) + fovPunch;
+            }
         }
 
         void RecoverRecoil()
