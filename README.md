@@ -38,15 +38,22 @@ Checklist:
 
 - Walk the courtyard, low cover, high cover, both raised platforms, and the boundary walls.
 - Confirm the over-the-shoulder camera follows smoothly and pulls in when a wall is behind the hero.
-- Confirm Robot Mode sits high and pitched down so the torso/shoulders do not block close, mid-range, or elevated Target Dummies.
+- Confirm Robot Mode sits high and pitched down so the torso/shoulders do not block close, mid-range, or elevated targets.
 - Confirm Torque Car Mode uses an even higher chase camera so the courtyard stays readable while driving fast.
 - Jump and land with a heavy, snappy arc: hold Jump to clear both raised platforms, tap Jump for a short hop, and confirm there is no leftover slide after releasing move.
 - Confirm Robot Mode faces camera aim: `W` / Left Stick up runs forward, `S` / Left Stick down backpedals, and `A`/`D` / Left Stick left-right strafes, all while the right-arm muzzle stays pointed at the reticle.
 - Hold Primary Fire in Torque Robot Mode and confirm instant shot response, muzzle flash, glowing tracers, camera kick, and that tracers converge on the center crosshair.
-- Watch the Robot crosshair stay tight and bright, bloom while firing, and recover when you stop. Confirm the hitmarker flashes on dummy hits and a distinct flash on elimination.
+- Watch the Robot crosshair stay tight and bright, bloom while firing, and recover when you stop. Confirm the hitmarker flashes on dummy and AI bot hits and a distinct flash on elimination.
 - Empty the magazine or press Reload and confirm the ammo readout shows `RELOADING`, then a full magazine.
-- Shoot the 4 stationary dummies and 2 strafing dummies. Confirm world-space health bars, hit flash, punch scale, break at 0 HP, and respawn after 3 seconds.
-- On Gamepad only, sweep the reticle across a dummy and confirm light aim slowdown / magnetism. Switch to Keyboard & Mouse and confirm assist turns off.
+- Shoot the remaining Target Dummies on the courtyard. Confirm world-space health bars, hit flash, punch scale, break at 0 HP, and respawn after 3 seconds.
+- Confirm 3 purple/slate Ground Troopers patrol the far/mid courtyard, strafe near cover, turn toward you when they see you, telegraph, then fire short bursts of glowing magenta/crimson bolts at about 28 m/s.
+- Confirm 1 Hovering Air Skirmisher cruises at about 5–8 m so both Kestrel in Jet Mode and Torque from the ground can fight it.
+- Confirm AI bots show world-space HP bars, hit flash, punch, break pop at 0 HP, and respawn after 5 seconds. `KO: 0` at top-right should increment on each bot elimination.
+- Confirm the bottom-left Player HP bar starts at `120 / 120`. Taking fire should flash a red screen-edge vignette.
+- Stop taking damage and confirm health regenerates after 4 seconds at 18 HP/sec.
+- Let a bot knock you out in Robot, Car, and Air Mode. Confirm input/weapons disable, `RESPAWNING IN 3...` appears, then you return in Robot Mode at the Hero Spawn with full HP and full magazines.
+- Swap Torque <-> Kestrel with `1` / `2` and confirm health stays shared.
+- On Gamepad only, sweep the reticle across a dummy or AI bot and confirm light aim slowdown / magnetism. Switch to Keyboard & Mouse and confirm assist turns off.
 - Press Transform (`Left Shift` / `E` or `Y` / `Triangle`) as Torque and confirm an instant Robot <-> Car swap with a short part-shift animation, spark burst, and FOV punch. HUD should read `Form: Vehicle` and `CAR BLASTERS` in car mode.
 - In Car Mode, confirm faster arcade driving, camera-guided steering, body lean, and wall sliding.
 - In Car Mode, hold Primary Fire and confirm twin hood blasters alternate left/right, thinner amber tracers converge on the crosshair, and camera kick stays gentle enough to keep driving smooth.
@@ -71,5 +78,7 @@ Torque driving tuning lives on `Assets/_Project/Data/Characters/Torque_VehicleCo
 Kestrel Marksman Rifle tuning lives on `Assets/_Project/Data/Weapons/Weapon_Kestrel_Robot.asset`.
 Kestrel Jet Blaster tuning lives on `Assets/_Project/Data/Weapons/Weapon_Kestrel_Air.asset`.
 Kestrel flight tuning lives on `Assets/_Project/Data/Characters/Kestrel_FlightConfig.asset`.
+AI combat bot tuning lives on `Assets/_Project/Data/Combat/EnemyBotConfig.asset`.
+Player health defaults live on the `PlayerHealth` component in `SandboxArena`.
 
-AI enemies, special hero abilities, audio, and final art are out of scope for this slice.
+Domination mode, Energon caches, multiplayer, hero special abilities, audio, and final art are out of scope for this slice.

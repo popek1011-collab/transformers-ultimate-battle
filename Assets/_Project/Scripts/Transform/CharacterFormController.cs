@@ -126,6 +126,11 @@ namespace TransformersUltimateBattle
 
         void OnTransformPerformed()
         {
+            if (input != null && !input.GameplayEnabled)
+            {
+                return;
+            }
+
             ToggleForm();
         }
 

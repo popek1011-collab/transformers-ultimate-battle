@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000023, type: 3}
+  m_Name: EnemyBotConfig
+  m_EditorClassIdentifier: 
+  groundMaxHealth: 84
+  airMaxHealth: 72
+  respawnDelay: 5
+  sightRange: 42
+  fireRange: 34
+  loseSightGrace: 0.55
+  groundMoveSpeed: 4.2
+  groundTurnSpeed: 240
+  strafeDistance: 3.4
+  strafeInterval: 1.35
+  waypointArriveDistance: 1.15
+  airCruiseSpeed: 6.4
+  airTurnSpeed: 160
+  airMinAltitude: 5
+  airMaxAltitude: 8
+  airArenaHalfExtent: 18.5
+  airBobAmplitude: 0.35
+  airBobSpeed: 1.15
+  projectileSpeed: 28
+  projectileLifetime: 2.8
+  projectileRadius: 0.16
+  groundDamage: 9
+  airDamage: 7
+  groundBurstCount: 3
+  airBurstCount: 4
+  burstShotInterval: 0.18
+  telegraphDuration: 0.38
+  burstPause: 1.15
+  aimErrorDegrees: 2.4

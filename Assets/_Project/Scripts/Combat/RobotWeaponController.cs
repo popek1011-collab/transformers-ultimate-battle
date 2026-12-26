@@ -124,6 +124,22 @@ namespace TransformersUltimateBattle
             }
         }
 
+        public void RefillMagazines()
+        {
+            if (robotConfig == null)
+            {
+                robotConfig = config;
+            }
+
+            EnsureAltConfig();
+            robotState = CreateFreshState(robotConfig);
+            vehicleState = CreateFreshState(AltWeaponConfig);
+            bool alt = activeForm != CharacterForm.Robot;
+            config = alt ? AltWeaponConfig : robotConfig;
+            ApplyState(alt ? vehicleState : robotState);
+            HidePresentation();
+        }
+
         public void HandleFormChanged(CharacterForm nextForm)
         {
             if (robotConfig == null)
@@ -346,10 +362,10 @@ namespace TransformersUltimateBattle
 
             if (didHit)
             {
-                TargetDummy dummy = hit.collider != null ? hit.collider.GetComponentInParent<TargetDummy>() : null;
-                if (dummy != null)
+                IDamageableTarget target = hit.collider != null ? hit.collider.GetComponentInParent<IDamageableTarget>() : null;
+                if (target != null)
                 {
-                    dummy.ApplyDamage(config.damage);
+                    target.ApplyDamage(config.damage);
                 }
             }
 
