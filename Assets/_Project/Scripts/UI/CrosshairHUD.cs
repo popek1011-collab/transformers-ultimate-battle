@@ -5,6 +5,7 @@ namespace TransformersUltimateBattle
 {
     /// <summary>
     /// Center crosshair that blooms with weapon spread, plus hitmarkers and a compact ammo readout.
+    /// Robot Mode stays tight and bright; Car Mode opens into a wider amber reticle.
     /// Leaves the existing corner input-device HUD untouched.
     /// </summary>
     public sealed class CrosshairHUD : MonoBehaviour
@@ -19,10 +20,13 @@ namespace TransformersUltimateBattle
         RectTransform[] arms;
         Image[] armImages;
         Image[] hitmarkerImages;
+        Image centerPip;
         Text ammoLabel;
+        Text weaponModeLabel;
         float hitmarkerTimer;
         float killmarkerTimer;
         Color idleColor = new Color(0.95f, 0.97f, 1f, 0.92f);
+        Color vehicleColor = new Color(1f, 0.7f, 0.28f, 0.7f);
         Color hitColor = new Color(1f, 0.92f, 0.35f, 1f);
         Color killColor = new Color(1f, 0.28f, 0.22f, 1f);
 
@@ -84,29 +88,39 @@ namespace TransformersUltimateBattle
         void UpdateCrosshair()
         {
             float spread = weapon != null ? weapon.SpreadNormalized : 0f;
-            float gap = baseGap + maxExtraGap * spread;
+            bool vehicle = (form != null && form.IsVehicle) || (weapon != null && weapon.IsVehicleWeapon);
+            float gap = vehicle
+                ? 22f + 30f * spread
+                : baseGap + maxExtraGap * spread;
             if (arms == null)
             {
                 return;
             }
 
-            bool vehicle = form != null && form.IsVehicle;
-            Color color = idleColor;
-            if (vehicle)
-            {
-                color.a = 0.18f;
-            }
+            Color color = vehicle ? vehicleColor : idleColor;
+            Vector2 verticalSize = vehicle ? new Vector2(5f, 16f) : new Vector2(3f, 12f);
+            Vector2 horizontalSize = vehicle ? new Vector2(16f, 5f) : new Vector2(12f, 3f);
 
             for (int i = 0; i < 4; i++)
             {
-                armImages[i].enabled = !vehicle || color.a > 0.01f;
+                armImages[i].enabled = true;
                 armImages[i].color = color;
             }
 
+            arms[0].sizeDelta = verticalSize;
+            arms[1].sizeDelta = verticalSize;
+            arms[2].sizeDelta = horizontalSize;
+            arms[3].sizeDelta = horizontalSize;
             arms[0].anchoredPosition = new Vector2(0f, gap);
             arms[1].anchoredPosition = new Vector2(0f, -gap);
             arms[2].anchoredPosition = new Vector2(-gap, 0f);
             arms[3].anchoredPosition = new Vector2(gap, 0f);
+
+            if (centerPip != null)
+            {
+                centerPip.enabled = !vehicle;
+                centerPip.color = idleColor;
+            }
         }
 
         void UpdateHitmarker()
@@ -153,10 +167,14 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            if (form != null && form.IsVehicle)
+            bool vehicle = (form != null && form.IsVehicle) || weapon.IsVehicleWeapon;
+            string mode = weapon.WeaponModeLabel;
+            if (weaponModeLabel != null)
             {
-                ammoLabel.text = string.Empty;
-                return;
+                weaponModeLabel.text = mode;
+                weaponModeLabel.color = vehicle
+                    ? new Color(1f, 0.72f, 0.32f, 0.95f)
+                    : new Color(0.92f, 0.96f, 1f, 0.95f);
             }
 
             if (weapon.IsReloading)
@@ -166,7 +184,7 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            ammoLabel.color = Color.white;
+            ammoLabel.color = vehicle ? new Color(1f, 0.86f, 0.62f, 1f) : Color.white;
             ammoLabel.text = weapon.Ammo + "  /  " + weapon.MagazineSize;
         }
 
@@ -208,6 +226,40 @@ namespace TransformersUltimateBattle
             hitmarkerImages[1] = CreateHitTick(root.transform, "Hit_NW", new Vector2(-10f, 10f), -45f);
             hitmarkerImages[2] = CreateHitTick(root.transform, "Hit_SE", new Vector2(10f, -10f), -45f);
             hitmarkerImages[3] = CreateHitTick(root.transform, "Hit_SW", new Vector2(-10f, -10f), 45f);
+
+            var pipObject = new GameObject("CenterPip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            pipObject.transform.SetParent(root.transform, false);
+            RectTransform pipRect = pipObject.GetComponent<RectTransform>();
+            pipRect.anchorMin = new Vector2(0.5f, 0.5f);
+            pipRect.anchorMax = new Vector2(0.5f, 0.5f);
+            pipRect.pivot = new Vector2(0.5f, 0.5f);
+            pipRect.sizeDelta = new Vector2(3f, 3f);
+            centerPip = pipObject.GetComponent<Image>();
+            centerPip.color = idleColor;
+            centerPip.raycastTarget = false;
+
+            var modeObject = new GameObject("WeaponModeLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            modeObject.transform.SetParent(canvasObject.transform, false);
+            RectTransform modeRect = modeObject.GetComponent<RectTransform>();
+            modeRect.anchorMin = new Vector2(0.5f, 0f);
+            modeRect.anchorMax = new Vector2(0.5f, 0f);
+            modeRect.pivot = new Vector2(0.5f, 0f);
+            modeRect.anchoredPosition = new Vector2(0f, 72f);
+            modeRect.sizeDelta = new Vector2(420f, 28f);
+            weaponModeLabel = modeObject.GetComponent<Text>();
+            weaponModeLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (weaponModeLabel.font == null)
+            {
+                weaponModeLabel.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            }
+
+            weaponModeLabel.fontSize = 20;
+            weaponModeLabel.alignment = TextAnchor.MiddleCenter;
+            weaponModeLabel.color = Color.white;
+            weaponModeLabel.raycastTarget = false;
+            var modeOutline = modeObject.AddComponent<Outline>();
+            modeOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            modeOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
             var ammoObject = new GameObject("AmmoLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
             ammoObject.transform.SetParent(canvasObject.transform, false);

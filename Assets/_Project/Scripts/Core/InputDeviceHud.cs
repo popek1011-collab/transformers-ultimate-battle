@@ -10,6 +10,7 @@ namespace TransformersUltimateBattle
     {
         [SerializeField] PlayerInputRouter input = null;
         [SerializeField] CharacterFormController form = null;
+        [SerializeField] RobotWeaponController weapon = null;
         [SerializeField] Text label = null;
 
         void Awake()
@@ -27,6 +28,16 @@ namespace TransformersUltimateBattle
             if (form == null)
             {
                 form = FindAnyObjectByType<CharacterFormController>();
+            }
+
+            if (weapon == null && input != null)
+            {
+                weapon = input.GetComponent<RobotWeaponController>();
+            }
+
+            if (weapon == null)
+            {
+                weapon = FindAnyObjectByType<RobotWeaponController>();
             }
 
             if (label == null)
@@ -75,10 +86,16 @@ namespace TransformersUltimateBattle
                 form = FindAnyObjectByType<CharacterFormController>();
             }
 
+            if (weapon == null)
+            {
+                weapon = FindAnyObjectByType<RobotWeaponController>();
+            }
+
             bool gamepad = input != null && input.IsGamepadActive;
             string device = gamepad ? "Input: Gamepad" : "Input: Keyboard & Mouse";
             string formLabel = form != null && form.IsVehicle ? "Form: Vehicle" : "Form: Robot";
-            label.text = device + "\n" + formLabel;
+            string weaponLabel = weapon != null ? weapon.WeaponModeLabel : (form != null && form.IsVehicle ? "CAR BLASTERS" : "ROBOT CANNON");
+            label.text = device + "\n" + formLabel + "\n" + weaponLabel;
         }
 
         Text BuildCornerLabel()
@@ -102,7 +119,7 @@ namespace TransformersUltimateBattle
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(24f, -24f);
-            rect.sizeDelta = new Vector2(640f, 84f);
+            rect.sizeDelta = new Vector2(640f, 112f);
 
             Text text = textObject.GetComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

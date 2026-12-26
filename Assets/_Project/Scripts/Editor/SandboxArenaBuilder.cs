@@ -17,6 +17,7 @@ namespace TransformersUltimateBattle.Editor
         public const string DummyPrefabPath = "Assets/_Project/Prefabs/TargetDummy_Greybox.prefab";
         public const string ControlsPath = "Assets/_Project/Input/PlayerControls.inputactions";
         public const string WeaponPath = "Assets/_Project/Data/Weapons/Weapon_Torque_Robot.asset";
+        public const string VehicleWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Torque_Vehicle.asset";
         public const string VehicleConfigPath = "Assets/_Project/Data/Characters/Torque_VehicleConfig.asset";
 
         [MenuItem("Transformers Ultimate Battle/Rebuild Sandbox Arena")]
@@ -45,9 +46,10 @@ namespace TransformersUltimateBattle.Editor
             Material dummyAccentMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Accent.mat", new Color(0.18f, 0.18f, 0.20f), 0.3f);
             Material dummyVisorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Visor.mat", new Color(0.95f, 0.82f, 0.22f), 0.7f);
             WeaponConfig weapon = GetOrCreateWeaponConfig();
+            WeaponConfig vehicleWeapon = GetOrCreateVehicleWeaponConfig();
             VehicleMovementConfig vehicleConfig = GetOrCreateVehicleConfig();
 
-            GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat, weapon, vehicleConfig);
+            GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat, weapon, vehicleWeapon, vehicleConfig);
             PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
             Object.DestroyImmediate(prefabRoot);
 
@@ -170,6 +172,32 @@ namespace TransformersUltimateBattle.Editor
             return weapon;
         }
 
+        static WeaponConfig GetOrCreateVehicleWeaponConfig()
+        {
+            WeaponConfig weapon = AssetDatabase.LoadAssetAtPath<WeaponConfig>(VehicleWeaponPath);
+            if (weapon == null)
+            {
+                weapon = ScriptableObject.CreateInstance<WeaponConfig>();
+                AssetDatabase.CreateAsset(weapon, VehicleWeaponPath);
+            }
+
+            weapon.fireRate = 9f;
+            weapon.damage = 5f;
+            weapon.spreadDegrees = 2.2f;
+            weapon.maxSpreadDegrees = 6.5f;
+            weapon.spreadIncreasePerShot = 0.42f;
+            weapon.spreadRecoveryRate = 6.5f;
+            weapon.range = 55f;
+            weapon.magazineSize = 36;
+            weapon.reloadTime = 1.35f;
+            weapon.recoilPitchKick = 0.16f;
+            weapon.recoilYawJitter = 0.06f;
+            weapon.tracerDuration = 0.055f;
+            weapon.muzzleFlashDuration = 0.035f;
+            EditorUtility.SetDirty(weapon);
+            return weapon;
+        }
+
         static VehicleMovementConfig GetOrCreateVehicleConfig()
         {
             VehicleMovementConfig config = AssetDatabase.LoadAssetAtPath<VehicleMovementConfig>(VehicleConfigPath);
@@ -207,7 +235,7 @@ namespace TransformersUltimateBattle.Editor
             return config;
         }
 
-        static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat, Material wheelMat, Material headlightMat, Material taillightMat, WeaponConfig weapon, VehicleMovementConfig vehicleConfig)
+        static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat, Material wheelMat, Material headlightMat, Material taillightMat, WeaponConfig weapon, WeaponConfig vehicleWeapon, VehicleMovementConfig vehicleConfig)
         {
             var root = new GameObject("Player_Torque_Greybox");
             root.tag = "Player";
@@ -267,13 +295,19 @@ namespace TransformersUltimateBattle.Editor
             muzzle.transform.SetParent(root.transform, false);
             muzzle.transform.localPosition = new Vector3(1.25f, 2.55f, 0.72f);
 
+            BuildVehicleRig(root.transform, bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat);
+            Transform vehicleMuzzleLeft = root.transform.Find("VehicleRig/LeanRoot/VehicleMuzzle_L");
+            Transform vehicleMuzzleRight = root.transform.Find("VehicleRig/LeanRoot/VehicleMuzzle_R");
+
             SerializedObject weaponSo = new SerializedObject(weaponController);
             weaponSo.FindProperty("config").objectReferenceValue = weapon;
+            weaponSo.FindProperty("vehicleConfig").objectReferenceValue = vehicleWeapon;
             weaponSo.FindProperty("input").objectReferenceValue = input;
+            weaponSo.FindProperty("form").objectReferenceValue = form;
             weaponSo.FindProperty("muzzle").objectReferenceValue = muzzle.transform;
+            weaponSo.FindProperty("vehicleMuzzleLeft").objectReferenceValue = vehicleMuzzleLeft;
+            weaponSo.FindProperty("vehicleMuzzleRight").objectReferenceValue = vehicleMuzzleRight;
             weaponSo.ApplyModifiedPropertiesWithoutUndo();
-
-            BuildVehicleRig(root.transform, bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat);
 
             SerializedObject vehicleSo = new SerializedObject(vehicle);
             vehicleSo.FindProperty("input").objectReferenceValue = input;
@@ -315,7 +349,19 @@ namespace TransformersUltimateBattle.Editor
             CreateVisual(lean.transform, "Headlight_R", PrimitiveType.Cube, new Vector3(0.52f, 0.62f, 1.68f), new Vector3(0.32f, 0.14f, 0.1f), headlightMat);
             CreateVisual(lean.transform, "Taillight_L", PrimitiveType.Cube, new Vector3(-0.58f, 0.62f, -1.64f), new Vector3(0.3f, 0.12f, 0.08f), taillightMat);
             CreateVisual(lean.transform, "Taillight_R", PrimitiveType.Cube, new Vector3(0.58f, 0.62f, -1.64f), new Vector3(0.3f, 0.12f, 0.08f), taillightMat);
+            CreateVisual(lean.transform, "HoodBlaster_L", PrimitiveType.Cube, new Vector3(-0.42f, 0.78f, 1.52f), new Vector3(0.16f, 0.1f, 0.38f), accentMat);
+            CreateVisual(lean.transform, "HoodBlaster_R", PrimitiveType.Cube, new Vector3(0.42f, 0.78f, 1.52f), new Vector3(0.16f, 0.1f, 0.38f), accentMat);
+            CreateMuzzle(lean.transform, "VehicleMuzzle_L", new Vector3(-0.42f, 0.78f, 1.74f));
+            CreateMuzzle(lean.transform, "VehicleMuzzle_R", new Vector3(0.42f, 0.78f, 1.74f));
             rig.SetActive(false);
+        }
+
+        static void CreateMuzzle(Transform parent, string name, Vector3 localPosition)
+        {
+            var muzzle = new GameObject(name);
+            muzzle.transform.SetParent(parent, false);
+            muzzle.transform.localPosition = localPosition;
+            muzzle.transform.localRotation = Quaternion.identity;
         }
 
         static void CreateWheel(Transform parent, string name, Vector3 localPosition, Vector3 localScale, Material material)
@@ -452,6 +498,8 @@ namespace TransformersUltimateBattle.Editor
                 SerializedObject weaponSo = new SerializedObject(weapon);
                 weaponSo.FindProperty("aimCamera").objectReferenceValue = camera;
                 weaponSo.FindProperty("cameraRig").objectReferenceValue = rig;
+                weaponSo.FindProperty("form").objectReferenceValue = player.GetComponent<CharacterFormController>();
+                weaponSo.FindProperty("vehicleConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<WeaponConfig>(VehicleWeaponPath);
                 weaponSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -484,6 +532,8 @@ namespace TransformersUltimateBattle.Editor
             PlayerInputRouter input = Object.FindAnyObjectByType<PlayerInputRouter>();
             SerializedObject so = new SerializedObject(hudComponent);
             so.FindProperty("input").objectReferenceValue = input;
+            so.FindProperty("form").objectReferenceValue = input != null ? input.GetComponent<CharacterFormController>() : null;
+            so.FindProperty("weapon").objectReferenceValue = input != null ? input.GetComponent<RobotWeaponController>() : null;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -494,6 +544,7 @@ namespace TransformersUltimateBattle.Editor
             RobotWeaponController weapon = Object.FindAnyObjectByType<RobotWeaponController>();
             SerializedObject so = new SerializedObject(hudComponent);
             so.FindProperty("weapon").objectReferenceValue = weapon;
+            so.FindProperty("form").objectReferenceValue = weapon != null ? weapon.GetComponent<CharacterFormController>() : null;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

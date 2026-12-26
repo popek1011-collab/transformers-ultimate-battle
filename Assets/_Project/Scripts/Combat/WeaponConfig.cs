@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Data-driven robot weapon tuning. Designers iterate on the asset without touching code.
+    /// Data-driven weapon tuning for Robot and Vehicle forms. Designers iterate on the asset without touching code.
     /// </summary>
     [CreateAssetMenu(fileName = "WeaponConfig", menuName = "Transformers Ultimate Battle/Weapon Config")]
     public sealed class WeaponConfig : ScriptableObject

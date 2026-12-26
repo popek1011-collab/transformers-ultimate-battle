@@ -56,6 +56,8 @@ namespace TransformersUltimateBattle
         float wheelSpin;
 
         public Transform VehicleLeanRoot => leanRoot;
+        public Transform VehicleMuzzleLeft { get; private set; }
+        public Transform VehicleMuzzleRight { get; private set; }
         public bool IsBlending => blending;
 
         void Awake()
@@ -233,6 +235,7 @@ namespace TransformersUltimateBattle
         {
             if (vehicleRoot != null)
             {
+                EnsureHoodBlasters();
                 return;
             }
 
@@ -247,6 +250,8 @@ namespace TransformersUltimateBattle
                 }
 
                 CollectExistingVehicleParts();
+                EnsureHoodBlasters();
+                EnsureHoodMuzzles();
                 if (vehicleParts.Count > 0)
                 {
                     vehicleRoot.gameObject.SetActive(false);
@@ -289,7 +294,62 @@ namespace TransformersUltimateBattle
             AddVehiclePart("Headlight_R", PrimitiveType.Cube, new Vector3(0.52f, 0.62f, 1.68f), Quaternion.identity, new Vector3(0.32f, 0.14f, 0.1f), headlight, false);
             AddVehiclePart("Taillight_L", PrimitiveType.Cube, new Vector3(-0.58f, 0.62f, -1.64f), Quaternion.identity, new Vector3(0.3f, 0.12f, 0.08f), taillight, false);
             AddVehiclePart("Taillight_R", PrimitiveType.Cube, new Vector3(0.58f, 0.62f, -1.64f), Quaternion.identity, new Vector3(0.3f, 0.12f, 0.08f), taillight, false);
+            AddVehiclePart("HoodBlaster_L", PrimitiveType.Cube, new Vector3(-0.42f, 0.78f, 1.52f), Quaternion.identity, new Vector3(0.16f, 0.1f, 0.38f), accent, false);
+            AddVehiclePart("HoodBlaster_R", PrimitiveType.Cube, new Vector3(0.42f, 0.78f, 1.52f), Quaternion.identity, new Vector3(0.16f, 0.1f, 0.38f), accent, false);
+            EnsureHoodMuzzles();
             vehicleRoot.gameObject.SetActive(false);
+        }
+
+        public void EnsureHoodMuzzles()
+        {
+            EnsureVehicleRig();
+            if (leanRoot == null)
+            {
+                return;
+            }
+
+            EnsureHoodBlasters();
+            VehicleMuzzleLeft = EnsureMuzzle("VehicleMuzzle_L", new Vector3(-0.42f, 0.78f, 1.74f));
+            VehicleMuzzleRight = EnsureMuzzle("VehicleMuzzle_R", new Vector3(0.42f, 0.78f, 1.74f));
+        }
+
+        void EnsureHoodBlasters()
+        {
+            if (leanRoot == null)
+            {
+                return;
+            }
+
+            Material accent = FindMaterial("Torque_Accent", new Color(0.78f, 0.16f, 0.16f));
+            EnsureHoodBlaster("HoodBlaster_L", new Vector3(-0.42f, 0.78f, 1.52f), accent);
+            EnsureHoodBlaster("HoodBlaster_R", new Vector3(0.42f, 0.78f, 1.52f), accent);
+        }
+
+        void EnsureHoodBlaster(string name, Vector3 localPosition, Material material)
+        {
+            if (leanRoot.Find(name) != null)
+            {
+                return;
+            }
+
+            AddVehiclePart(name, PrimitiveType.Cube, localPosition, Quaternion.identity, new Vector3(0.16f, 0.1f, 0.38f), material, false);
+        }
+
+        Transform EnsureMuzzle(string name, Vector3 localPosition)
+        {
+            Transform existing = leanRoot.Find(name);
+            if (existing != null)
+            {
+                existing.localPosition = localPosition;
+                existing.localRotation = Quaternion.identity;
+                return existing;
+            }
+
+            var muzzleObject = new GameObject(name);
+            muzzleObject.transform.SetParent(leanRoot, false);
+            muzzleObject.transform.localPosition = localPosition;
+            muzzleObject.transform.localRotation = Quaternion.identity;
+            return muzzleObject.transform;
         }
 
         void CollectExistingVehicleParts()
@@ -304,6 +364,11 @@ namespace TransformersUltimateBattle
             for (int i = 0; i < leanRoot.childCount; i++)
             {
                 Transform child = leanRoot.GetChild(i);
+                if (child.name.StartsWith("VehicleMuzzle_"))
+                {
+                    continue;
+                }
+
                 bool wheel = child.name.StartsWith("Wheel_");
                 vehicleParts.Add(new VehiclePart
                 {
