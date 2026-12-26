@@ -14,17 +14,21 @@ namespace TransformersUltimateBattle.Editor
     {
         public const string ScenePath = "Assets/_Project/Scenes/SandboxArena.unity";
         public const string PrefabPath = "Assets/_Project/Prefabs/Player_Torque_Greybox.prefab";
+        public const string KestrelPrefabPath = "Assets/_Project/Prefabs/Player_Kestrel_Greybox.prefab";
         public const string DummyPrefabPath = "Assets/_Project/Prefabs/TargetDummy_Greybox.prefab";
         public const string ControlsPath = "Assets/_Project/Input/PlayerControls.inputactions";
         public const string WeaponPath = "Assets/_Project/Data/Weapons/Weapon_Torque_Robot.asset";
         public const string VehicleWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Torque_Vehicle.asset";
         public const string VehicleConfigPath = "Assets/_Project/Data/Characters/Torque_VehicleConfig.asset";
+        public const string KestrelRobotWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Kestrel_Robot.asset";
+        public const string KestrelAirWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Kestrel_Air.asset";
+        public const string FlightConfigPath = "Assets/_Project/Data/Characters/Kestrel_FlightConfig.asset";
 
         [MenuItem("Transformers Ultimate Battle/Rebuild Sandbox Arena")]
         public static void RebuildFromMenu()
         {
             BuildAll();
-            EditorUtility.DisplayDialog("Sandbox Arena", "SandboxArena, Torque prefab, and build scene list are ready.", "OK");
+            EditorUtility.DisplayDialog("Sandbox Arena", "SandboxArena, Torque/Kestrel prefabs, and build scene list are ready.", "OK");
         }
 
         public static void BuildAll()
@@ -45,13 +49,26 @@ namespace TransformersUltimateBattle.Editor
             Material dummyBodyMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Body.mat", new Color(0.86f, 0.28f, 0.22f), 0.25f);
             Material dummyAccentMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Accent.mat", new Color(0.18f, 0.18f, 0.20f), 0.3f);
             Material dummyVisorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Dummy_Visor.mat", new Color(0.95f, 0.82f, 0.22f), 0.7f);
+            Material kestrelBodyMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_Body.mat", new Color(0.42f, 0.48f, 0.56f), 0.42f);
+            Material kestrelAccentMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_Accent.mat", new Color(0.18f, 0.82f, 0.95f), 0.55f);
+            Material kestrelWhiteMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_White.mat", new Color(0.92f, 0.95f, 0.98f), 0.5f);
+            Material kestrelVisorMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_Visor.mat", new Color(0.25f, 0.9f, 1f), 0.75f);
+            Material kestrelThrusterMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_Thruster.mat", new Color(0.35f, 0.95f, 1f), 0.85f);
+            Material kestrelDarkMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Kestrel_Dark.mat", new Color(0.12f, 0.14f, 0.18f), 0.25f);
             WeaponConfig weapon = GetOrCreateWeaponConfig();
             WeaponConfig vehicleWeapon = GetOrCreateVehicleWeaponConfig();
             VehicleMovementConfig vehicleConfig = GetOrCreateVehicleConfig();
+            WeaponConfig kestrelRobotWeapon = GetOrCreateKestrelRobotWeaponConfig();
+            WeaponConfig kestrelAirWeapon = GetOrCreateKestrelAirWeaponConfig();
+            AirFlightConfig flightConfig = GetOrCreateFlightConfig();
 
             GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat, weapon, vehicleWeapon, vehicleConfig);
             PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
             Object.DestroyImmediate(prefabRoot);
+
+            GameObject kestrelRoot = BuildKestrelPrefab(kestrelBodyMat, kestrelAccentMat, kestrelWhiteMat, kestrelVisorMat, kestrelThrusterMat, kestrelDarkMat, kestrelRobotWeapon, kestrelAirWeapon, flightConfig);
+            PrefabUtility.SaveAsPrefabAsset(kestrelRoot, KestrelPrefabPath);
+            Object.DestroyImmediate(kestrelRoot);
 
             GameObject dummyRoot = BuildDummyPrefab(dummyBodyMat, dummyAccentMat, dummyVisorMat);
             PrefabUtility.SaveAsPrefabAsset(dummyRoot, DummyPrefabPath);
@@ -235,6 +252,94 @@ namespace TransformersUltimateBattle.Editor
             return config;
         }
 
+        static WeaponConfig GetOrCreateKestrelRobotWeaponConfig()
+        {
+            WeaponConfig weapon = AssetDatabase.LoadAssetAtPath<WeaponConfig>(KestrelRobotWeaponPath);
+            if (weapon == null)
+            {
+                weapon = ScriptableObject.CreateInstance<WeaponConfig>();
+                AssetDatabase.CreateAsset(weapon, KestrelRobotWeaponPath);
+            }
+
+            weapon.fireRate = 4.5f;
+            weapon.damage = 24f;
+            weapon.spreadDegrees = 0.15f;
+            weapon.maxSpreadDegrees = 1.2f;
+            weapon.spreadIncreasePerShot = 0.12f;
+            weapon.spreadRecoveryRate = 9.5f;
+            weapon.range = 95f;
+            weapon.magazineSize = 18;
+            weapon.reloadTime = 1.55f;
+            weapon.recoilPitchKick = 0.72f;
+            weapon.recoilYawJitter = 0.08f;
+            weapon.tracerDuration = 0.08f;
+            weapon.muzzleFlashDuration = 0.04f;
+            EditorUtility.SetDirty(weapon);
+            return weapon;
+        }
+
+        static WeaponConfig GetOrCreateKestrelAirWeaponConfig()
+        {
+            WeaponConfig weapon = AssetDatabase.LoadAssetAtPath<WeaponConfig>(KestrelAirWeaponPath);
+            if (weapon == null)
+            {
+                weapon = ScriptableObject.CreateInstance<WeaponConfig>();
+                AssetDatabase.CreateAsset(weapon, KestrelAirWeaponPath);
+            }
+
+            weapon.fireRate = 10f;
+            weapon.damage = 5f;
+            weapon.spreadDegrees = 2.4f;
+            weapon.maxSpreadDegrees = 6.8f;
+            weapon.spreadIncreasePerShot = 0.38f;
+            weapon.spreadRecoveryRate = 6.2f;
+            weapon.range = 60f;
+            weapon.magazineSize = 40;
+            weapon.reloadTime = 1.2f;
+            weapon.recoilPitchKick = 0.12f;
+            weapon.recoilYawJitter = 0.05f;
+            weapon.tracerDuration = 0.05f;
+            weapon.muzzleFlashDuration = 0.03f;
+            EditorUtility.SetDirty(weapon);
+            return weapon;
+        }
+
+        static AirFlightConfig GetOrCreateFlightConfig()
+        {
+            AirFlightConfig config = AssetDatabase.LoadAssetAtPath<AirFlightConfig>(FlightConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<AirFlightConfig>();
+                AssetDatabase.CreateAsset(config, FlightConfigPath);
+            }
+
+            config.maxSpeed = 20f;
+            config.reverseSpeed = 8.5f;
+            config.strafeSpeed = 14f;
+            config.acceleration = 46f;
+            config.hoverDamping = 9.5f;
+            config.verticalSpeed = 12.5f;
+            config.moveDeadzone = 0.12f;
+            config.yawTurnSpeed = 220f;
+            config.cameraAimWeight = 1f;
+            config.bankRollDegrees = 28f;
+            config.pitchTiltDegrees = 16f;
+            config.leanResponse = 12f;
+            config.minGroundClearance = 1.2f;
+            config.softCeiling = 28f;
+            config.arenaHalfExtent = 22.4f;
+            config.ceilingSoftness = 3.2f;
+            config.wallSoftness = 1.4f;
+            config.wallSlideRetain = 0.9f;
+            config.colliderHeight = 1.35f;
+            config.colliderRadius = 1.05f;
+            config.robotColliderHeight = 4.4f;
+            config.robotColliderRadius = 0.68f;
+            config.robotColliderCenter = new Vector3(0f, 2.2f, 0f);
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
         static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat, Material wheelMat, Material headlightMat, Material taillightMat, WeaponConfig weapon, WeaponConfig vehicleWeapon, VehicleMovementConfig vehicleConfig)
         {
             var root = new GameObject("Player_Torque_Greybox");
@@ -322,10 +427,144 @@ namespace TransformersUltimateBattle.Editor
             formSo.FindProperty("weapon").objectReferenceValue = weaponController;
             formSo.FindProperty("visualBlend").objectReferenceValue = visualBlend;
             formSo.FindProperty("vehicleConfig").objectReferenceValue = vehicleConfig;
+            formSo.FindProperty("allowedAltMode").enumValueIndex = (int)AltModeKind.GroundVehicle;
+            formSo.FindProperty("characterDisplayName").stringValue = "Torque";
+            formSo.FindProperty("characterRoleLabel").stringValue = "Ground";
+            formSo.FindProperty("transformDuration").floatValue = 0.36f;
+            formSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject blendSo = new SerializedObject(visualBlend);
+            blendSo.FindProperty("altMode").enumValueIndex = (int)AltModeKind.GroundVehicle;
+            blendSo.ApplyModifiedPropertiesWithoutUndo();
+
+            return root;
+        }
+
+        static GameObject BuildKestrelPrefab(Material bodyMat, Material accentMat, Material whiteMat, Material visorMat, Material thrusterMat, Material darkMat, WeaponConfig robotWeapon, WeaponConfig airWeapon, AirFlightConfig flightConfig)
+        {
+            var root = new GameObject("Player_Kestrel_Greybox");
+            root.tag = "Player";
+
+            CharacterController controller = root.AddComponent<CharacterController>();
+            controller.height = 4.4f;
+            controller.radius = 0.68f;
+            controller.center = new Vector3(0f, 2.2f, 0f);
+            controller.slopeLimit = 45f;
+            controller.stepOffset = 0.4f;
+            controller.skinWidth = 0.08f;
+            controller.minMoveDistance = 0f;
+
+            PlayerInputRouter input = root.AddComponent<PlayerInputRouter>();
+            BasicLocomotion locomotion = root.AddComponent<BasicLocomotion>();
+            RobotWeaponController weaponController = root.AddComponent<RobotWeaponController>();
+            AirVehicleController air = root.AddComponent<AirVehicleController>();
+            TransformVisualBlend visualBlend = root.AddComponent<TransformVisualBlend>();
+            CharacterFormController form = root.AddComponent<CharacterFormController>();
+
+            SerializedObject inputSo = new SerializedObject(input);
+            inputSo.FindProperty("controls").objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>(ControlsPath);
+            inputSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject locoSo = new SerializedObject(locomotion);
+            locoSo.FindProperty("input").objectReferenceValue = input;
+            locoSo.FindProperty("walkSpeed").floatValue = 7.5f;
+            locoSo.FindProperty("turnSpeedDegrees").floatValue = 980f;
+            locoSo.FindProperty("faceCameraForward").boolValue = true;
+            locoSo.FindProperty("jumpHeight").floatValue = 4.05f;
+            locoSo.ApplyModifiedPropertiesWithoutUndo();
+
+            CreateVisual(root.transform, "Pelvis", PrimitiveType.Cube, new Vector3(0f, 1.62f, 0f), new Vector3(1.05f, 0.58f, 0.72f), bodyMat);
+            CreateVisual(root.transform, "Torso", PrimitiveType.Cube, new Vector3(0f, 2.52f, 0f), new Vector3(1.22f, 1.22f, 0.78f), accentMat);
+            CreateVisual(root.transform, "Head", PrimitiveType.Cube, new Vector3(0f, 3.52f, 0.04f), new Vector3(0.62f, 0.58f, 0.62f), whiteMat);
+            CreateVisual(root.transform, "Visor", PrimitiveType.Cube, new Vector3(0f, 3.56f, 0.34f), new Vector3(0.52f, 0.16f, 0.1f), visorMat);
+            CreateVisual(root.transform, "Shoulder_L", PrimitiveType.Cube, new Vector3(-0.86f, 2.95f, 0f), new Vector3(0.48f, 0.38f, 0.58f), bodyMat);
+            CreateVisual(root.transform, "Shoulder_R", PrimitiveType.Cube, new Vector3(0.86f, 2.95f, 0f), new Vector3(0.48f, 0.38f, 0.58f), bodyMat);
+            CreateVisual(root.transform, "Arm_L", PrimitiveType.Cube, new Vector3(-0.9f, 2.05f, 0f), new Vector3(0.28f, 1.35f, 0.28f), bodyMat);
+            CreateVisual(root.transform, "Arm_R", PrimitiveType.Cube, new Vector3(0.9f, 2.05f, 0f), new Vector3(0.28f, 1.35f, 0.28f), bodyMat);
+            CreateVisual(root.transform, "Leg_L", PrimitiveType.Cube, new Vector3(-0.28f, 0.72f, 0f), new Vector3(0.34f, 1.44f, 0.4f), bodyMat);
+            CreateVisual(root.transform, "Leg_R", PrimitiveType.Cube, new Vector3(0.28f, 0.72f, 0f), new Vector3(0.34f, 1.44f, 0.4f), bodyMat);
+            CreateVisual(root.transform, "Weapon_R", PrimitiveType.Cube, new Vector3(0.9f, 2.28f, 0.48f), new Vector3(0.16f, 0.16f, 1.25f), whiteMat);
+
+            var muzzle = new GameObject("Muzzle");
+            muzzle.transform.SetParent(root.transform, false);
+            muzzle.transform.localPosition = new Vector3(0.9f, 2.4f, 1.12f);
+
+            BuildAirRig(root.transform, bodyMat, accentMat, whiteMat, visorMat, thrusterMat, darkMat);
+            Transform wingMuzzleLeft = root.transform.Find("AirRig/LeanRoot/WingMuzzle_L");
+            Transform wingMuzzleRight = root.transform.Find("AirRig/LeanRoot/WingMuzzle_R");
+
+            SerializedObject weaponSo = new SerializedObject(weaponController);
+            weaponSo.FindProperty("config").objectReferenceValue = robotWeapon;
+            weaponSo.FindProperty("airConfig").objectReferenceValue = airWeapon;
+            weaponSo.FindProperty("robotWeaponLabel").stringValue = "MARKSMAN RIFLE";
+            weaponSo.FindProperty("altWeaponLabel").stringValue = "JET BLASTERS";
+            weaponSo.FindProperty("input").objectReferenceValue = input;
+            weaponSo.FindProperty("form").objectReferenceValue = form;
+            weaponSo.FindProperty("muzzle").objectReferenceValue = muzzle.transform;
+            weaponSo.FindProperty("vehicleMuzzleLeft").objectReferenceValue = wingMuzzleLeft;
+            weaponSo.FindProperty("vehicleMuzzleRight").objectReferenceValue = wingMuzzleRight;
+            weaponSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject airSo = new SerializedObject(air);
+            airSo.FindProperty("input").objectReferenceValue = input;
+            airSo.FindProperty("config").objectReferenceValue = flightConfig;
+            airSo.FindProperty("visualBlend").objectReferenceValue = visualBlend;
+            airSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject blendSo = new SerializedObject(visualBlend);
+            blendSo.FindProperty("altMode").enumValueIndex = (int)AltModeKind.AirVehicle;
+            blendSo.FindProperty("burstColor").colorValue = new Color(0.35f, 0.95f, 1f, 1f);
+            blendSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject formSo = new SerializedObject(form);
+            formSo.FindProperty("input").objectReferenceValue = input;
+            formSo.FindProperty("locomotion").objectReferenceValue = locomotion;
+            formSo.FindProperty("airVehicle").objectReferenceValue = air;
+            formSo.FindProperty("weapon").objectReferenceValue = weaponController;
+            formSo.FindProperty("visualBlend").objectReferenceValue = visualBlend;
+            formSo.FindProperty("flightConfig").objectReferenceValue = flightConfig;
+            formSo.FindProperty("allowedAltMode").enumValueIndex = (int)AltModeKind.AirVehicle;
+            formSo.FindProperty("characterDisplayName").stringValue = "Kestrel";
+            formSo.FindProperty("characterRoleLabel").stringValue = "Air";
             formSo.FindProperty("transformDuration").floatValue = 0.36f;
             formSo.ApplyModifiedPropertiesWithoutUndo();
 
             return root;
+        }
+
+        static void BuildAirRig(Transform parent, Material bodyMat, Material accentMat, Material whiteMat, Material visorMat, Material thrusterMat, Material darkMat)
+        {
+            var rig = new GameObject("AirRig");
+            rig.transform.SetParent(parent, false);
+            var lean = new GameObject("LeanRoot");
+            lean.transform.SetParent(rig.transform, false);
+
+            CreateVisual(lean.transform, "Fuselage", PrimitiveType.Cube, new Vector3(0f, 0.62f, 0.05f), new Vector3(0.85f, 0.42f, 3.15f), bodyMat);
+            CreateVisual(lean.transform, "Nose", PrimitiveType.Cube, new Vector3(0f, 0.58f, 1.72f), new Vector3(0.48f, 0.28f, 0.7f), whiteMat);
+            CreateVisual(lean.transform, "Cockpit", PrimitiveType.Cube, new Vector3(0f, 0.88f, 0.55f), new Vector3(0.52f, 0.28f, 0.85f), visorMat);
+            CreateVisualRotated(lean.transform, "Wing_L", PrimitiveType.Cube, new Vector3(-1.35f, 0.58f, -0.05f), Quaternion.Euler(0f, 18f, 0f), new Vector3(1.85f, 0.08f, 0.72f), accentMat);
+            CreateVisualRotated(lean.transform, "Wing_R", PrimitiveType.Cube, new Vector3(1.35f, 0.58f, -0.05f), Quaternion.Euler(0f, -18f, 0f), new Vector3(1.85f, 0.08f, 0.72f), accentMat);
+            CreateVisual(lean.transform, "Tail", PrimitiveType.Cube, new Vector3(0f, 0.7f, -1.55f), new Vector3(0.7f, 0.1f, 0.42f), whiteMat);
+            CreateVisual(lean.transform, "Fin", PrimitiveType.Cube, new Vector3(0f, 1.05f, -1.48f), new Vector3(0.08f, 0.62f, 0.38f), accentMat);
+            CreateVisual(lean.transform, "Thruster_L", PrimitiveType.Cube, new Vector3(-0.28f, 0.58f, -1.72f), new Vector3(0.28f, 0.28f, 0.42f), thrusterMat);
+            CreateVisual(lean.transform, "Thruster_R", PrimitiveType.Cube, new Vector3(0.28f, 0.58f, -1.72f), new Vector3(0.28f, 0.28f, 0.42f), thrusterMat);
+            CreateVisual(lean.transform, "WingBlaster_L", PrimitiveType.Cube, new Vector3(-2.15f, 0.58f, 0.22f), new Vector3(0.18f, 0.12f, 0.48f), darkMat);
+            CreateVisual(lean.transform, "WingBlaster_R", PrimitiveType.Cube, new Vector3(2.15f, 0.58f, 0.22f), new Vector3(0.18f, 0.12f, 0.48f), darkMat);
+            CreateMuzzle(lean.transform, "WingMuzzle_L", new Vector3(-2.15f, 0.58f, 0.5f));
+            CreateMuzzle(lean.transform, "WingMuzzle_R", new Vector3(2.15f, 0.58f, 0.5f));
+            rig.SetActive(false);
+        }
+
+        static void CreateVisualRotated(Transform parent, string name, PrimitiveType type, Vector3 localPosition, Quaternion localRotation, Vector3 localScale, Material material)
+        {
+            GameObject visual = GameObject.CreatePrimitive(type);
+            visual.name = name;
+            visual.transform.SetParent(parent, false);
+            visual.transform.localPosition = localPosition;
+            visual.transform.localRotation = localRotation;
+            visual.transform.localScale = localScale;
+            Object.DestroyImmediate(visual.GetComponent<Collider>());
+            visual.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         static void BuildVehicleRig(Transform parent, Material bodyMat, Material accentMat, Material visorMat, Material wheelMat, Material headlightMat, Material taillightMat)
@@ -421,10 +660,10 @@ namespace TransformersUltimateBattle.Editor
             CreateBox(arena.transform, "Platform_Low", new Vector3(-14f, 1.1f, 12f), new Vector3(8f, 2.2f, 8f), platformMat);
             CreateBox(arena.transform, "Platform_High", new Vector3(14f, 2.0f, -12f), new Vector3(8f, 4.0f, 8f), platformMat);
 
-            CreateBox(arena.transform, "Wall_North", new Vector3(0f, 4f, 24.5f), new Vector3(50f, 8f, 1f), wallMat);
-            CreateBox(arena.transform, "Wall_South", new Vector3(0f, 4f, -24.5f), new Vector3(50f, 8f, 1f), wallMat);
-            CreateBox(arena.transform, "Wall_East", new Vector3(24.5f, 4f, 0f), new Vector3(1f, 8f, 50f), wallMat);
-            CreateBox(arena.transform, "Wall_West", new Vector3(-24.5f, 4f, 0f), new Vector3(1f, 8f, 50f), wallMat);
+            CreateBox(arena.transform, "Wall_North", new Vector3(0f, 16f, 24.5f), new Vector3(50f, 32f, 1f), wallMat);
+            CreateBox(arena.transform, "Wall_South", new Vector3(0f, 16f, -24.5f), new Vector3(50f, 32f, 1f), wallMat);
+            CreateBox(arena.transform, "Wall_East", new Vector3(24.5f, 16f, 0f), new Vector3(1f, 32f, 50f), wallMat);
+            CreateBox(arena.transform, "Wall_West", new Vector3(-24.5f, 16f, 0f), new Vector3(1f, 32f, 50f), wallMat);
         }
 
         static void CreateBox(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
@@ -444,6 +683,15 @@ namespace TransformersUltimateBattle.Editor
             GameObject player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             player.transform.position = new Vector3(0f, 0.05f, 0f);
             player.transform.rotation = Quaternion.identity;
+
+            GameObject kestrelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KestrelPrefabPath);
+            GameObject kestrel = kestrelPrefab != null ? (GameObject)PrefabUtility.InstantiatePrefab(kestrelPrefab) : null;
+            if (kestrel != null)
+            {
+                kestrel.transform.position = new Vector3(0f, 0.05f, 0f);
+                kestrel.transform.rotation = Quaternion.identity;
+                kestrel.SetActive(false);
+            }
 
             Camera camera = Camera.main;
             if (camera == null)
@@ -487,6 +735,10 @@ namespace TransformersUltimateBattle.Editor
             rigSo.FindProperty("vehiclePitchBias").floatValue = 7f;
             rigSo.FindProperty("robotFov").floatValue = 60f;
             rigSo.FindProperty("vehicleFov").floatValue = 70f;
+            rigSo.FindProperty("airPivotOffset").vector3Value = new Vector3(0f, 2.85f, 0f);
+            rigSo.FindProperty("airShoulderOffset").vector3Value = new Vector3(0f, 1.55f, -9.6f);
+            rigSo.FindProperty("airPitchBias").floatValue = 4f;
+            rigSo.FindProperty("airFov").floatValue = 74f;
             rigSo.FindProperty("framingSmoothTime").floatValue = 0.18f;
             rigSo.FindProperty("fovPunchRecover").floatValue = 10f;
             rigSo.ApplyModifiedPropertiesWithoutUndo();
@@ -523,6 +775,53 @@ namespace TransformersUltimateBattle.Editor
                 formSo.FindProperty("cameraRig").objectReferenceValue = rig;
                 formSo.ApplyModifiedPropertiesWithoutUndo();
             }
+
+            if (kestrel != null)
+            {
+                RobotWeaponController kestrelWeapon = kestrel.GetComponent<RobotWeaponController>();
+                if (kestrelWeapon != null)
+                {
+                    SerializedObject kestrelWeaponSo = new SerializedObject(kestrelWeapon);
+                    kestrelWeaponSo.FindProperty("aimCamera").objectReferenceValue = camera;
+                    kestrelWeaponSo.FindProperty("cameraRig").objectReferenceValue = rig;
+                    kestrelWeaponSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                BasicLocomotion kestrelLoco = kestrel.GetComponent<BasicLocomotion>();
+                if (kestrelLoco != null)
+                {
+                    SerializedObject kestrelLocoSo = new SerializedObject(kestrelLoco);
+                    kestrelLocoSo.FindProperty("cameraTransform").objectReferenceValue = camera.transform;
+                    kestrelLocoSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                AirVehicleController kestrelAir = kestrel.GetComponent<AirVehicleController>();
+                if (kestrelAir != null)
+                {
+                    SerializedObject kestrelAirSo = new SerializedObject(kestrelAir);
+                    kestrelAirSo.FindProperty("cameraTransform").objectReferenceValue = camera.transform;
+                    kestrelAirSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                CharacterFormController kestrelForm = kestrel.GetComponent<CharacterFormController>();
+                if (kestrelForm != null)
+                {
+                    SerializedObject kestrelFormSo = new SerializedObject(kestrelForm);
+                    kestrelFormSo.FindProperty("cameraRig").objectReferenceValue = rig;
+                    kestrelFormSo.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            var switcherObject = new GameObject("SandboxCharacterSwitcher");
+            SandboxCharacterSwitcher switcher = switcherObject.AddComponent<SandboxCharacterSwitcher>();
+            SerializedObject switcherSo = new SerializedObject(switcher);
+            switcherSo.FindProperty("torquePlayer").objectReferenceValue = player;
+            switcherSo.FindProperty("kestrelPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(KestrelPrefabPath);
+            switcherSo.FindProperty("kestrelPlayer").objectReferenceValue = kestrel;
+            switcherSo.FindProperty("cameraRig").objectReferenceValue = rig;
+            switcherSo.FindProperty("aimCamera").objectReferenceValue = camera;
+            switcherSo.FindProperty("aimAssist").objectReferenceValue = aimAssist;
+            switcherSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void CreateHud()

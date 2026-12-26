@@ -5,8 +5,9 @@ namespace TransformersUltimateBattle
     /// <summary>
     /// Elevated over-the-shoulder third-person camera with smooth follow and wall-collision pullback.
     /// Uses transforms and raycasts only — no Cinemachine dependency.
-    /// Robot Mode sits high and pitched down so Torque's torso never blocks Target Dummies.
+    /// Robot Mode sits high and pitched down so the torso never blocks Target Dummies.
     /// Car Mode pulls into a higher chase vantage for courtyard sightlines.
+    /// Air Mode uses a wider centered chase so the jet, ground, and elevated dummies stay readable.
     /// </summary>
     [DefaultExecutionOrder(50)]
     public sealed class ThirdPersonCameraRig : MonoBehaviour
@@ -34,6 +35,10 @@ namespace TransformersUltimateBattle
         [SerializeField] float vehiclePitchBias = 7f;
         [SerializeField] float robotFov = 60f;
         [SerializeField] float vehicleFov = 70f;
+        [SerializeField] Vector3 airPivotOffset = new Vector3(0f, 2.85f, 0f);
+        [SerializeField] Vector3 airShoulderOffset = new Vector3(0f, 1.55f, -9.6f);
+        [SerializeField] float airPitchBias = 4f;
+        [SerializeField] float airFov = 74f;
         [SerializeField] float framingSmoothTime = 0.18f;
         [SerializeField] float fovPunchRecover = 10f;
 
@@ -47,6 +52,9 @@ namespace TransformersUltimateBattle
         float vehicleFraming;
         float vehicleFramingVelocity;
         bool vehicleFramingTarget;
+        float airFraming;
+        float airFramingVelocity;
+        bool airFramingTarget;
         float fovPunch;
 
         public Transform FollowTarget => followTarget;
@@ -98,12 +106,15 @@ namespace TransformersUltimateBattle
             RecoverRecoil();
             TickFraming();
 
-            Vector3 activePivotOffset = Vector3.Lerp(pivotOffset, vehiclePivotOffset, vehicleFraming);
-            Vector3 activeShoulder = Vector3.Lerp(shoulderOffset, vehicleShoulderOffset, vehicleFraming);
+            Vector3 groundPivot = Vector3.Lerp(pivotOffset, vehiclePivotOffset, vehicleFraming);
+            Vector3 groundShoulder = Vector3.Lerp(shoulderOffset, vehicleShoulderOffset, vehicleFraming);
+            Vector3 activePivotOffset = Vector3.Lerp(groundPivot, airPivotOffset, airFraming);
+            Vector3 activeShoulder = Vector3.Lerp(groundShoulder, airShoulderOffset, airFraming);
             Vector3 desiredPivot = followTarget.position + activePivotOffset;
             currentPivot = Vector3.SmoothDamp(currentPivot, desiredPivot, ref followVelocity, followSmoothTime);
 
-            float framedPitch = pitch + recoilPitch + Mathf.Lerp(0f, vehiclePitchBias, vehicleFraming);
+            float groundBias = Mathf.Lerp(0f, vehiclePitchBias, vehicleFraming);
+            float framedPitch = pitch + recoilPitch + Mathf.Lerp(groundBias, airPitchBias, airFraming);
             Quaternion orbit = Quaternion.Euler(framedPitch, yaw + recoilYaw, 0f);
             Vector3 desiredPosition = currentPivot + orbit * activeShoulder;
             Vector3 resolvedPosition = ResolveCollision(currentPivot, desiredPosition);
@@ -154,7 +165,13 @@ namespace TransformersUltimateBattle
 
         public void SetVehicleFraming(bool vehicle)
         {
-            vehicleFramingTarget = vehicle;
+            SetFormFraming(vehicle ? CharacterForm.GroundVehicle : CharacterForm.Robot);
+        }
+
+        public void SetFormFraming(CharacterForm form)
+        {
+            vehicleFramingTarget = form == CharacterForm.GroundVehicle;
+            airFramingTarget = form == CharacterForm.AirVehicle;
         }
 
         public void AddFovPunch(float amount)
@@ -164,8 +181,10 @@ namespace TransformersUltimateBattle
 
         void TickFraming()
         {
-            float target = vehicleFramingTarget ? 1f : 0f;
-            vehicleFraming = Mathf.SmoothDamp(vehicleFraming, target, ref vehicleFramingVelocity, framingSmoothTime);
+            float vehicleTarget = vehicleFramingTarget ? 1f : 0f;
+            float airTarget = airFramingTarget ? 1f : 0f;
+            vehicleFraming = Mathf.SmoothDamp(vehicleFraming, vehicleTarget, ref vehicleFramingVelocity, framingSmoothTime);
+            airFraming = Mathf.SmoothDamp(airFraming, airTarget, ref airFramingVelocity, framingSmoothTime);
             fovPunch = Mathf.MoveTowards(fovPunch, 0f, fovPunchRecover * Time.deltaTime);
             if (rigCamera == null)
             {
@@ -174,7 +193,8 @@ namespace TransformersUltimateBattle
 
             if (rigCamera != null)
             {
-                rigCamera.fieldOfView = Mathf.Lerp(robotFov, vehicleFov, vehicleFraming) + fovPunch;
+                float groundFov = Mathf.Lerp(robotFov, vehicleFov, vehicleFraming);
+                rigCamera.fieldOfView = Mathf.Lerp(groundFov, airFov, airFraming) + fovPunch;
             }
         }
 
@@ -233,8 +253,20 @@ namespace TransformersUltimateBattle
             if (target != null)
             {
                 input = target.GetComponent<PlayerInputRouter>();
-                currentPivot = target.position + pivotOffset;
+                currentPivot = target.position + Vector3.Lerp(pivotOffset, airPivotOffset, airFraming);
             }
+        }
+
+        public void GetLookAngles(out float currentYaw, out float currentPitch)
+        {
+            currentYaw = yaw;
+            currentPitch = pitch;
+        }
+
+        public void SetLookAngles(float currentYaw, float currentPitch)
+        {
+            yaw = currentYaw;
+            pitch = Mathf.Clamp(currentPitch, minPitch, maxPitch);
         }
     }
 }

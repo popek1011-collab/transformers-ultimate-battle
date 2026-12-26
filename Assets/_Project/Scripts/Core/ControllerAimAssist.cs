@@ -4,7 +4,7 @@ namespace TransformersUltimateBattle
 {
     /// <summary>
     /// Light gamepad-only aim slowdown and magnetism when the reticle is over a TargetDummy.
-    /// Active in Robot and Car Mode, slightly lighter while driving, and off on Mouse.
+    /// Active in Robot and alt-modes, slightly lighter while driving or flying, and off on Mouse.
     /// </summary>
     public sealed class ControllerAimAssist : MonoBehaviour
     {
@@ -31,14 +31,12 @@ namespace TransformersUltimateBattle
                 aimCamera = Camera.main;
             }
 
-            if (input == null)
-            {
-                input = FindAnyObjectByType<PlayerInputRouter>();
-            }
+            RefreshInput();
         }
 
         public float EvaluateLookScale()
         {
+            RefreshInput();
             RefreshTarget();
             if (!IsAssistActive() || !HasTarget)
             {
@@ -74,6 +72,16 @@ namespace TransformersUltimateBattle
             float step = magnet * Time.deltaTime;
             yaw = Mathf.MoveTowardsAngle(yaw, desiredYaw, step);
             pitch = Mathf.MoveTowards(pitch, desiredPitch, step);
+        }
+
+        void RefreshInput()
+        {
+            if (input != null && input.isActiveAndEnabled)
+            {
+                return;
+            }
+
+            input = FindAnyObjectByType<PlayerInputRouter>();
         }
 
         void RefreshTarget()
@@ -132,7 +140,7 @@ namespace TransformersUltimateBattle
             }
 
             CharacterFormController form = input.GetComponent<CharacterFormController>();
-            return form != null && form.IsVehicle;
+            return form != null && form.IsAltMode;
         }
     }
 }

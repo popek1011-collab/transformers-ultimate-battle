@@ -81,21 +81,27 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            if (form == null)
+            if (form == null || !form.isActiveAndEnabled)
             {
                 form = FindAnyObjectByType<CharacterFormController>();
             }
 
-            if (weapon == null)
+            if (weapon == null || !weapon.isActiveAndEnabled)
             {
                 weapon = FindAnyObjectByType<RobotWeaponController>();
             }
 
+            if (input == null || !input.isActiveAndEnabled)
+            {
+                input = form != null ? form.GetComponent<PlayerInputRouter>() : FindAnyObjectByType<PlayerInputRouter>();
+            }
+
             bool gamepad = input != null && input.IsGamepadActive;
             string device = gamepad ? "Input: Gamepad" : "Input: Keyboard & Mouse";
-            string formLabel = form != null && form.IsVehicle ? "Form: Vehicle" : "Form: Robot";
-            string weaponLabel = weapon != null ? weapon.WeaponModeLabel : (form != null && form.IsVehicle ? "CAR BLASTERS" : "ROBOT CANNON");
-            label.text = device + "\n" + formLabel + "\n" + weaponLabel;
+            string characterLabel = form != null ? form.CharacterHudLabel : "Character: Torque (Ground)";
+            string formLabel = form != null ? form.FormHudLabel : "Form: Robot";
+            string weaponLabel = weapon != null ? weapon.WeaponModeLabel : (form != null && form.IsAirVehicle ? "JET BLASTERS" : (form != null && form.IsVehicle ? "CAR BLASTERS" : "ROBOT CANNON"));
+            label.text = characterLabel + "\n" + formLabel + "\n" + weaponLabel + "\n" + device;
         }
 
         Text BuildCornerLabel()
@@ -119,7 +125,7 @@ namespace TransformersUltimateBattle
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(24f, -24f);
-            rect.sizeDelta = new Vector2(640f, 112f);
+            rect.sizeDelta = new Vector2(720f, 148f);
 
             Text text = textObject.GetComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
