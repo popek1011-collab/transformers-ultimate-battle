@@ -13,6 +13,9 @@ GameObject:
   - component: {fileID: 1004}
   - component: {fileID: 1005}
   - component: {fileID: 1052}
+  - component: {fileID: 1053}
+  - component: {fileID: 1054}
+  - component: {fileID: 1055}
   m_Layer: 0
   m_Name: Player_Torque_Greybox
   m_TagString: Player
@@ -1082,3 +1085,55 @@ MonoBehaviour:
     m_Bits: 4294967295
   tracerColor: {r: 1, g: 0.82, b: 0.28, a: 1}
   muzzleFlashColor: {r: 1, g: 0.72, b: 0.22, a: 1}
+--- !u!114 &1053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000018, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  input: {fileID: 1004}
+  config: {fileID: 11400000, guid: c0de0001a11e4000b100000000000052, type: 2}
+  cameraTransform: {fileID: 0}
+  visualBlend: {fileID: 1054}
+  leanRoot: {fileID: 0}
+--- !u!114 &1054
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000017, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  burstDuration: 0.22
+  burstColor: {r: 0.45, g: 0.92, b: 1, a: 1}
+--- !u!114 &1055
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b10000000000001a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  input: {fileID: 1004}
+  locomotion: {fileID: 1005}
+  vehicle: {fileID: 1053}
+  weapon: {fileID: 1052}
+  visualBlend: {fileID: 1054}
+  cameraRig: {fileID: 0}
+  vehicleConfig: {fileID: 11400000, guid: c0de0001a11e4000b100000000000052, type: 2}
+  transformDuration: 0.36
+

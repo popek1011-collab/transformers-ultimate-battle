@@ -438,6 +438,9 @@ GameObject:
   - component: {fileID: 5004}
   - component: {fileID: 5005}
   - component: {fileID: 5312}
+  - component: {fileID: 5313}
+  - component: {fileID: 5314}
+  - component: {fileID: 5315}
   m_Layer: 0
   m_Name: Player_Torque_Greybox
   m_TagString: Player
@@ -1385,12 +1388,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   followTarget: {fileID: 5002}
   input: {fileID: 5004}
-  pivotOffset: {x: 0, y: 3.35, z: 0}
-  shoulderOffset: {x: 0.85, y: 0.35, z: -5.4}
+  pivotOffset: {x: 0, y: 4.65, z: 0}
+  shoulderOffset: {x: 0.7, y: 0.95, z: -6.4}
   mouseSensitivity: 0.12
   gamepadSensitivity: 140
-  minPitch: -35
-  maxPitch: 65
+  defaultPitch: 22
+  minPitch: -42
+  maxPitch: 72
   followSmoothTime: 0.06
   collisionRadius: 0.22
   collisionBuffer: 0.18
@@ -1402,6 +1406,13 @@ MonoBehaviour:
   aimAssist: {fileID: 330585549}
   recoilRecoverSpeed: 9.5
   recoilMaxPitch: 4.5
+  vehiclePivotOffset: {x: 0, y: 3.45, z: 0}
+  vehicleShoulderOffset: {x: 0, y: 1.35, z: -8.8}
+  vehiclePitchBias: 7
+  robotFov: 60
+  vehicleFov: 70
+  framingSmoothTime: 0.18
+  fovPunchRecover: 10
 --- !u!114 &330585549
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6802,3 +6813,55 @@ SceneRoots:
   - {fileID: 6061}
   - {fileID: 6081}
   - {fileID: 6101}
+--- !u!114 &5313
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000018, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  input: {fileID: 5004}
+  config: {fileID: 11400000, guid: c0de0001a11e4000b100000000000052, type: 2}
+  cameraTransform: {fileID: 330585546}
+  visualBlend: {fileID: 5314}
+  leanRoot: {fileID: 0}
+--- !u!114 &5314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000017, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  burstDuration: 0.22
+  burstColor: {r: 0.45, g: 0.92, b: 1, a: 1}
+--- !u!114 &5315
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b10000000000001a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  input: {fileID: 5004}
+  locomotion: {fileID: 5005}
+  vehicle: {fileID: 5313}
+  weapon: {fileID: 5312}
+  visualBlend: {fileID: 5314}
+  cameraRig: {fileID: 330585548}
+  vehicleConfig: {fileID: 11400000, guid: c0de0001a11e4000b100000000000052, type: 2}
+  transformDuration: 0.36
+

@@ -14,7 +14,7 @@ namespace TransformersUltimateBattle
 
     /// <summary>
     /// Unified Controller + Keyboard/Mouse reader for Prototype v1.
-    /// Primary fire and reload drive robot shooting; transform and abilities stay stubbed.
+    /// Primary fire and reload drive robot shooting; transform toggles Robot/Car; abilities stay stubbed.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class PlayerInputRouter : MonoBehaviour

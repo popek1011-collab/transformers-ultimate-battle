@@ -10,6 +10,7 @@ namespace TransformersUltimateBattle
     public sealed class CrosshairHUD : MonoBehaviour
     {
         [SerializeField] RobotWeaponController weapon = null;
+        [SerializeField] CharacterFormController form = null;
         [SerializeField] float baseGap = 10f;
         [SerializeField] float maxExtraGap = 22f;
         [SerializeField] float hitmarkerDuration = 0.12f;
@@ -32,6 +33,11 @@ namespace TransformersUltimateBattle
                 weapon = FindAnyObjectByType<RobotWeaponController>();
             }
 
+            if (form == null && weapon != null)
+            {
+                form = weapon.GetComponent<CharacterFormController>();
+            }
+
             BuildHud();
         }
 
@@ -50,6 +56,11 @@ namespace TransformersUltimateBattle
             if (weapon == null)
             {
                 weapon = FindAnyObjectByType<RobotWeaponController>();
+            }
+
+            if (form == null)
+            {
+                form = FindAnyObjectByType<CharacterFormController>();
             }
 
             UpdateCrosshair();
@@ -77,6 +88,19 @@ namespace TransformersUltimateBattle
             if (arms == null)
             {
                 return;
+            }
+
+            bool vehicle = form != null && form.IsVehicle;
+            Color color = idleColor;
+            if (vehicle)
+            {
+                color.a = 0.18f;
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                armImages[i].enabled = !vehicle || color.a > 0.01f;
+                armImages[i].color = color;
             }
 
             arms[0].anchoredPosition = new Vector2(0f, gap);
@@ -124,6 +148,12 @@ namespace TransformersUltimateBattle
             }
 
             if (weapon == null)
+            {
+                ammoLabel.text = string.Empty;
+                return;
+            }
+
+            if (form != null && form.IsVehicle)
             {
                 ammoLabel.text = string.Empty;
                 return;

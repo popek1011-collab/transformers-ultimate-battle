@@ -30,6 +30,7 @@ namespace TransformersUltimateBattle
         float flashTimer;
         Material tracerMaterial;
         Material flashMaterial;
+        bool combatEnabled = true;
 
         public WeaponConfig Config => config;
         public int Ammo => ammo;
@@ -37,6 +38,25 @@ namespace TransformersUltimateBattle
         public bool IsReloading => reloading;
         public float ReloadNormalized => config == null || config.reloadTime <= 0f ? 0f : 1f - Mathf.Clamp01(reloadTimer / config.reloadTime);
         public float CurrentSpreadDegrees => currentSpread;
+        public bool CombatEnabled => combatEnabled;
+
+        public void SetCombatEnabled(bool enabled)
+        {
+            combatEnabled = enabled;
+            if (!enabled)
+            {
+                if (tracer != null)
+                {
+                    tracer.enabled = false;
+                }
+
+                if (muzzleFlashRenderer != null)
+                {
+                    muzzleFlashRenderer.enabled = false;
+                }
+            }
+        }
+
         public float SpreadNormalized
         {
             get
@@ -89,15 +109,20 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            RecoverSpread();
+            TickReload();
+            TickPresentation();
+
+            if (!combatEnabled)
+            {
+                return;
+            }
+
             BasicLocomotion locomotion = GetComponent<BasicLocomotion>();
             if (locomotion != null)
             {
                 locomotion.AlignToCameraNow();
             }
-
-            RecoverSpread();
-            TickReload();
-            TickPresentation();
 
             if (input.ReloadPressedThisFrame)
             {

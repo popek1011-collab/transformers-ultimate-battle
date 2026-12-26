@@ -113,7 +113,13 @@ namespace TransformersUltimateBattle
 
         bool IsAssistActive()
         {
-            return input != null && input.IsGamepadActive;
+            if (input == null || !input.IsGamepadActive)
+            {
+                return false;
+            }
+
+            CharacterFormController form = input.GetComponent<CharacterFormController>();
+            return form == null || form.IsRobot;
         }
     }
 }

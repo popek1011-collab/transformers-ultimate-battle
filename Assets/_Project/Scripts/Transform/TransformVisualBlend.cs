@@ -1,0 +1,488 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TransformersUltimateBattle
+{
+    /// <summary>
+    /// Procedural greybox transformation: robot parts tuck/fold, Muscle Interceptor Car unfolds,
+    /// with a short energy burst so the swap reads even without final art.
+    /// </summary>
+    [DefaultExecutionOrder(80)]
+    public sealed class TransformVisualBlend : MonoBehaviour
+    {
+        struct PartPose
+        {
+            public Transform transform;
+            public Vector3 robotPosition;
+            public Quaternion robotRotation;
+            public Vector3 robotScale;
+            public Vector3 tuckPosition;
+            public Quaternion tuckRotation;
+            public Vector3 tuckScale;
+            public Renderer renderer;
+        }
+
+        struct VehiclePart
+        {
+            public Transform transform;
+            public Vector3 restPosition;
+            public Quaternion restRotation;
+            public Vector3 restScale;
+            public Vector3 tuckPosition;
+            public Quaternion tuckRotation;
+            public Vector3 tuckScale;
+            public Renderer renderer;
+            public bool wheel;
+        }
+
+        [SerializeField] float burstDuration = 0.22f;
+        [SerializeField] Color burstColor = new Color(0.45f, 0.92f, 1f, 1f);
+
+        readonly List<PartPose> robotParts = new List<PartPose>(16);
+        readonly List<VehiclePart> vehicleParts = new List<VehiclePart>(16);
+        readonly List<Transform> wheels = new List<Transform>(4);
+
+        Transform vehicleRoot;
+        Transform leanRoot;
+        CharacterForm displayedForm = CharacterForm.Robot;
+        CharacterForm targetForm = CharacterForm.Robot;
+        float blend;
+        float blendDuration = 0.36f;
+        bool blending;
+        Transform burst;
+        Renderer burstRenderer;
+        Material burstMaterial;
+        float burstTimer;
+        float wheelSpin;
+
+        public Transform VehicleLeanRoot => leanRoot;
+        public bool IsBlending => blending;
+
+        void Awake()
+        {
+            EnsureVehicleRig();
+            CacheRobotParts();
+            SnapTo(CharacterForm.Robot);
+        }
+
+        public void Bind(GroundVehicleController vehicle)
+        {
+            EnsureVehicleRig();
+        }
+
+        public void SnapTo(CharacterForm form)
+        {
+            EnsureVehicleRig();
+            CacheRobotParts();
+            displayedForm = form;
+            targetForm = form;
+            blending = false;
+            blend = form == CharacterForm.GroundVehicle ? 1f : 0f;
+            ApplyBlend(blend);
+        }
+
+        public void PlayTo(CharacterForm form, float duration)
+        {
+            EnsureVehicleRig();
+            CacheRobotParts();
+            targetForm = form;
+            blendDuration = Mathf.Clamp(duration, 0.32f, 0.42f);
+            blending = true;
+            TriggerBurst();
+        }
+
+        public void SpinWheels(float speed, float deltaTime)
+        {
+            if (displayedForm != CharacterForm.GroundVehicle && targetForm != CharacterForm.GroundVehicle)
+            {
+                return;
+            }
+
+            wheelSpin += speed * deltaTime * 140f;
+            for (int i = 0; i < wheels.Count; i++)
+            {
+                if (wheels[i] != null)
+                {
+                    wheels[i].localRotation = Quaternion.Euler(wheelSpin, 0f, 90f);
+                }
+            }
+        }
+
+        void LateUpdate()
+        {
+            TickBurst();
+            if (!blending)
+            {
+                return;
+            }
+
+            float target = targetForm == CharacterForm.GroundVehicle ? 1f : 0f;
+            float step = blendDuration <= 0.0001f ? 1f : Time.deltaTime / blendDuration;
+            blend = Mathf.MoveTowards(blend, target, step);
+            ApplyBlend(Ease(blend));
+            if (Mathf.Abs(blend - target) <= 0.0001f)
+            {
+                blending = false;
+                displayedForm = targetForm;
+                ApplyBlend(target);
+            }
+        }
+
+        void ApplyBlend(float t)
+        {
+            float robotWeight = 1f - t;
+            float vehicleWeight = t;
+            float robotFold = FoldCurve(t);
+            float vehicleUnfold = UnfoldCurve(t);
+
+            for (int i = 0; i < robotParts.Count; i++)
+            {
+                PartPose part = robotParts[i];
+                if (part.transform == null)
+                {
+                    continue;
+                }
+
+                Vector3 tuckedPos = Vector3.Lerp(part.robotPosition, part.tuckPosition, robotFold);
+                Quaternion tuckedRot = Quaternion.Slerp(part.robotRotation, part.tuckRotation, robotFold);
+                Vector3 tuckedScale = Vector3.Lerp(part.robotScale, part.tuckScale, robotFold);
+                part.transform.localPosition = tuckedPos;
+                part.transform.localRotation = tuckedRot;
+                part.transform.localScale = tuckedScale;
+                SetVisible(part.renderer, robotWeight > 0.04f);
+            }
+
+            if (vehicleRoot != null)
+            {
+                vehicleRoot.gameObject.SetActive(vehicleWeight > 0.02f);
+            }
+
+            for (int i = 0; i < vehicleParts.Count; i++)
+            {
+                VehiclePart part = vehicleParts[i];
+                if (part.transform == null)
+                {
+                    continue;
+                }
+
+                part.transform.localPosition = Vector3.Lerp(part.tuckPosition, part.restPosition, vehicleUnfold);
+                part.transform.localRotation = Quaternion.Slerp(part.tuckRotation, part.restRotation, vehicleUnfold);
+                part.transform.localScale = Vector3.Lerp(part.tuckScale, part.restScale, vehicleUnfold);
+                SetVisible(part.renderer, vehicleWeight > 0.04f);
+            }
+        }
+
+        static float FoldCurve(float t)
+        {
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.55f));
+        }
+
+        static float UnfoldCurve(float t)
+        {
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.28f) / 0.72f));
+        }
+
+        static float Ease(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * (3f - 2f * t);
+        }
+
+        void CacheRobotParts()
+        {
+            if (robotParts.Count > 0)
+            {
+                return;
+            }
+
+            CacheRobotPart("Pelvis", new Vector3(0f, 0.72f, 0.05f), Quaternion.Euler(78f, 0f, 0f), new Vector3(1.35f, 0.28f, 1.55f));
+            CacheRobotPart("Torso", new Vector3(0f, 0.92f, 0.18f), Quaternion.Euler(82f, 0f, 0f), new Vector3(1.45f, 0.32f, 1.7f));
+            CacheRobotPart("Head", new Vector3(0f, 0.78f, 0.72f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.42f, 0.18f, 0.42f));
+            CacheRobotPart("Visor", new Vector3(0f, 0.8f, 0.95f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.5f, 0.08f, 0.12f));
+            CacheRobotPart("Shoulder_L", new Vector3(-0.72f, 0.7f, 0.05f), Quaternion.Euler(0f, 0f, 78f), new Vector3(0.28f, 0.22f, 0.7f));
+            CacheRobotPart("Shoulder_R", new Vector3(0.72f, 0.7f, 0.05f), Quaternion.Euler(0f, 0f, -78f), new Vector3(0.28f, 0.22f, 0.7f));
+            CacheRobotPart("Arm_L", new Vector3(-0.78f, 0.55f, 0.1f), Quaternion.Euler(90f, 0f, 18f), new Vector3(0.22f, 0.7f, 0.22f));
+            CacheRobotPart("Arm_R", new Vector3(0.78f, 0.55f, 0.1f), Quaternion.Euler(90f, 0f, -18f), new Vector3(0.22f, 0.7f, 0.22f));
+            CacheRobotPart("Leg_L", new Vector3(-0.55f, 0.38f, 0.15f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.42f, 0.42f, 0.42f));
+            CacheRobotPart("Leg_R", new Vector3(0.55f, 0.38f, 0.15f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.42f, 0.42f, 0.42f));
+            CacheRobotPart("Weapon_R", new Vector3(0.55f, 0.62f, 0.35f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.16f, 0.16f, 0.55f));
+        }
+
+        void CacheRobotPart(string name, Vector3 tuckPosition, Quaternion tuckRotation, Vector3 tuckScale)
+        {
+            Transform found = transform.Find(name);
+            if (found == null)
+            {
+                return;
+            }
+
+            robotParts.Add(new PartPose
+            {
+                transform = found,
+                robotPosition = found.localPosition,
+                robotRotation = found.localRotation,
+                robotScale = found.localScale,
+                tuckPosition = tuckPosition,
+                tuckRotation = tuckRotation,
+                tuckScale = tuckScale,
+                renderer = found.GetComponent<Renderer>()
+            });
+        }
+
+        void EnsureVehicleRig()
+        {
+            if (vehicleRoot != null)
+            {
+                return;
+            }
+
+            Transform existing = transform.Find("VehicleRig");
+            if (existing != null)
+            {
+                vehicleRoot = existing;
+                leanRoot = existing.Find("LeanRoot");
+                if (leanRoot == null)
+                {
+                    leanRoot = existing;
+                }
+
+                CollectExistingVehicleParts();
+                if (vehicleParts.Count > 0)
+                {
+                    vehicleRoot.gameObject.SetActive(false);
+                    return;
+                }
+            }
+
+            Material body = FindMaterial("Torque_Body", new Color(0.55f, 0.58f, 0.62f));
+            Material accent = FindMaterial("Torque_Accent", new Color(0.78f, 0.16f, 0.16f));
+            Material visor = FindMaterial("Torque_Visor", new Color(0.2f, 0.75f, 0.95f));
+            Material dark = FindMaterial("Torque_Wheel", new Color(0.12f, 0.12f, 0.14f));
+            Material headlight = FindMaterial("Torque_Headlight", new Color(0.75f, 0.95f, 1f));
+            Material taillight = FindMaterial("Torque_Taillight", new Color(1f, 0.18f, 0.12f));
+
+            if (vehicleRoot == null)
+            {
+                var rigObject = new GameObject("VehicleRig");
+                vehicleRoot = rigObject.transform;
+                vehicleRoot.SetParent(transform, false);
+            }
+
+            if (leanRoot == null)
+            {
+                var leanObject = new GameObject("LeanRoot");
+                leanRoot = leanObject.transform;
+                leanRoot.SetParent(vehicleRoot, false);
+            }
+
+            AddVehiclePart("Chassis", PrimitiveType.Cube, new Vector3(0f, 0.52f, 0.05f), Quaternion.identity, new Vector3(1.85f, 0.42f, 3.35f), body, false);
+            AddVehiclePart("Hood", PrimitiveType.Cube, new Vector3(0f, 0.7f, 1.05f), Quaternion.identity, new Vector3(1.55f, 0.22f, 1.15f), accent, false);
+            AddVehiclePart("Cabin", PrimitiveType.Cube, new Vector3(0f, 0.92f, -0.15f), Quaternion.identity, new Vector3(1.35f, 0.38f, 1.15f), body, false);
+            AddVehiclePart("Spoiler", PrimitiveType.Cube, new Vector3(0f, 1.05f, -1.55f), Quaternion.identity, new Vector3(1.7f, 0.1f, 0.38f), accent, false);
+            AddVehiclePart("Thruster_L", PrimitiveType.Cube, new Vector3(-0.48f, 0.58f, -1.72f), Quaternion.identity, new Vector3(0.32f, 0.28f, 0.42f), visor, false);
+            AddVehiclePart("Thruster_R", PrimitiveType.Cube, new Vector3(0.48f, 0.58f, -1.72f), Quaternion.identity, new Vector3(0.32f, 0.28f, 0.42f), visor, false);
+            AddVehiclePart("Wheel_FL", PrimitiveType.Cylinder, new Vector3(-0.92f, 0.38f, 1.05f), Quaternion.Euler(0f, 0f, 90f), new Vector3(0.72f, 0.18f, 0.72f), dark, true);
+            AddVehiclePart("Wheel_FR", PrimitiveType.Cylinder, new Vector3(0.92f, 0.38f, 1.05f), Quaternion.Euler(0f, 0f, 90f), new Vector3(0.72f, 0.18f, 0.72f), dark, true);
+            AddVehiclePart("Wheel_RL", PrimitiveType.Cylinder, new Vector3(-0.92f, 0.38f, -1.12f), Quaternion.Euler(0f, 0f, 90f), new Vector3(0.76f, 0.2f, 0.76f), dark, true);
+            AddVehiclePart("Wheel_RR", PrimitiveType.Cylinder, new Vector3(0.92f, 0.38f, -1.12f), Quaternion.Euler(0f, 0f, 90f), new Vector3(0.76f, 0.2f, 0.76f), dark, true);
+            AddVehiclePart("Headlight_L", PrimitiveType.Cube, new Vector3(-0.52f, 0.62f, 1.68f), Quaternion.identity, new Vector3(0.32f, 0.14f, 0.1f), headlight, false);
+            AddVehiclePart("Headlight_R", PrimitiveType.Cube, new Vector3(0.52f, 0.62f, 1.68f), Quaternion.identity, new Vector3(0.32f, 0.14f, 0.1f), headlight, false);
+            AddVehiclePart("Taillight_L", PrimitiveType.Cube, new Vector3(-0.58f, 0.62f, -1.64f), Quaternion.identity, new Vector3(0.3f, 0.12f, 0.08f), taillight, false);
+            AddVehiclePart("Taillight_R", PrimitiveType.Cube, new Vector3(0.58f, 0.62f, -1.64f), Quaternion.identity, new Vector3(0.3f, 0.12f, 0.08f), taillight, false);
+            vehicleRoot.gameObject.SetActive(false);
+        }
+
+        void CollectExistingVehicleParts()
+        {
+            vehicleParts.Clear();
+            wheels.Clear();
+            if (leanRoot == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < leanRoot.childCount; i++)
+            {
+                Transform child = leanRoot.GetChild(i);
+                bool wheel = child.name.StartsWith("Wheel_");
+                vehicleParts.Add(new VehiclePart
+                {
+                    transform = child,
+                    restPosition = child.localPosition,
+                    restRotation = child.localRotation,
+                    restScale = child.localScale,
+                    tuckPosition = Vector3.Lerp(child.localPosition, new Vector3(0f, 0.7f, 0f), 0.65f),
+                    tuckRotation = child.localRotation * Quaternion.Euler(wheel ? 0f : 25f, 0f, 0f),
+                    tuckScale = child.localScale * 0.18f,
+                    renderer = child.GetComponent<Renderer>(),
+                    wheel = wheel
+                });
+                if (wheel)
+                {
+                    wheels.Add(child);
+                }
+            }
+        }
+
+        void AddVehiclePart(string name, PrimitiveType type, Vector3 position, Quaternion rotation, Vector3 scale, Material material, bool wheel)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            part.name = name;
+            part.transform.SetParent(leanRoot, false);
+            part.transform.localPosition = position;
+            part.transform.localRotation = rotation;
+            part.transform.localScale = scale;
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null)
+            {
+                Destroy(collider);
+            }
+
+            Renderer renderer = part.GetComponent<Renderer>();
+            if (renderer != null && material != null)
+            {
+                renderer.sharedMaterial = material;
+            }
+
+            vehicleParts.Add(new VehiclePart
+            {
+                transform = part.transform,
+                restPosition = position,
+                restRotation = rotation,
+                restScale = scale,
+                tuckPosition = Vector3.Lerp(position, new Vector3(0f, 0.85f, 0f), 0.7f),
+                tuckRotation = rotation * Quaternion.Euler(wheel ? 0f : 35f, wheel ? 0f : 12f, 0f),
+                tuckScale = scale * 0.16f,
+                renderer = renderer,
+                wheel = wheel
+            });
+
+            if (wheel)
+            {
+                wheels.Add(part.transform);
+            }
+        }
+
+        Material FindMaterial(string materialName, Color fallback)
+        {
+            Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Material shared = renderers[i] != null ? renderers[i].sharedMaterial : null;
+                if (shared != null && shared.name.Contains(materialName))
+                {
+                    return shared;
+                }
+            }
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Standard");
+            }
+
+            var material = new Material(shader != null ? shader : Shader.Find("Sprites/Default"));
+            material.name = materialName;
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", fallback);
+            }
+
+            if (material.HasProperty("_Color"))
+            {
+                material.SetColor("_Color", fallback);
+            }
+
+            if (material.HasProperty("_EmissionColor") && (materialName.Contains("Headlight") || materialName.Contains("Taillight") || materialName.Contains("Visor")))
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", fallback * 1.8f);
+            }
+
+            return material;
+        }
+
+        void TriggerBurst()
+        {
+            if (burst == null)
+            {
+                GameObject sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                sphere.name = "TransformBurst";
+                Collider collider = sphere.GetComponent<Collider>();
+                if (collider != null)
+                {
+                    Destroy(collider);
+                }
+
+                burst = sphere.transform;
+                burst.SetParent(transform, false);
+                burst.localPosition = new Vector3(0f, 1.1f, 0f);
+                burstRenderer = sphere.GetComponent<Renderer>();
+                Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+                if (shader == null)
+                {
+                    shader = Shader.Find("Unlit/Color");
+                }
+
+                burstMaterial = new Material(shader != null ? shader : Shader.Find("Sprites/Default"));
+                if (burstMaterial.HasProperty("_BaseColor"))
+                {
+                    burstMaterial.SetColor("_BaseColor", burstColor);
+                }
+
+                if (burstMaterial.HasProperty("_Color"))
+                {
+                    burstMaterial.SetColor("_Color", burstColor);
+                }
+
+                burstRenderer.sharedMaterial = burstMaterial;
+            }
+
+            burst.gameObject.SetActive(true);
+            burst.localScale = Vector3.one * 0.4f;
+            burstTimer = burstDuration;
+        }
+
+        void TickBurst()
+        {
+            if (burst == null || burstTimer <= 0f)
+            {
+                return;
+            }
+
+            burstTimer -= Time.deltaTime;
+            float t = 1f - Mathf.Clamp01(burstTimer / Mathf.Max(0.01f, burstDuration));
+            burst.localScale = Vector3.one * Mathf.Lerp(0.45f, 3.4f, t);
+            if (burstRenderer != null)
+            {
+                Color color = burstColor;
+                color.a = 1f - t;
+                if (burstMaterial != null)
+                {
+                    if (burstMaterial.HasProperty("_BaseColor"))
+                    {
+                        burstMaterial.SetColor("_BaseColor", color);
+                    }
+
+                    if (burstMaterial.HasProperty("_Color"))
+                    {
+                        burstMaterial.SetColor("_Color", color);
+                    }
+                }
+            }
+
+            if (burstTimer <= 0f)
+            {
+                burst.gameObject.SetActive(false);
+            }
+        }
+
+        static void SetVisible(Renderer renderer, bool visible)
+        {
+            if (renderer != null)
+            {
+                renderer.enabled = visible;
+            }
+        }
+    }
+}
