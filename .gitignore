@@ -50,6 +50,8 @@ sysinfo.txt
 mono_crash.*
 
 # Builds
+Builds/
+/[Bb]uilds/
 /*_BackUpThisFolder_ButDontShipItWithYourGame/
 /*_BurstDebugInformation_DoNotShip/
 *.apk

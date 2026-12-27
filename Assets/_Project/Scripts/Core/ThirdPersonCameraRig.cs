@@ -125,7 +125,7 @@ namespace TransformersUltimateBattle
 
         void ApplyLook()
         {
-            if (input == null)
+            if (input == null || GamePauseState.IsPaused)
             {
                 return;
             }
