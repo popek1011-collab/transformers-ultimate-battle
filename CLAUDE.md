@@ -53,3 +53,11 @@ All 7 Prototype v1 slices are merged on `main`:
 - **Windows Build Tool:** Unity menu `Transformers > Build Windows Prototype (.exe)` or CLI method `TransformersUltimateBattle.Editor.PrototypeBuildTool.BuildWindowsCLI` -> outputs `Builds/Windows/TransformersUltimateBattle.exe`. *(Note: headless Unity CLI build requires Unity Editor to be closed first.)*
 - **Git on Windows PC:** If `git` is not on PATH, use `"C:\Program Files\Git\cmd\git.exe"`.
 - **PR Summary:** List exact files touched, new/updated ScriptableObject tuning knobs, and short manual playtest steps for both Controller and KBM.
+## Design Docs
+
+- `docs/GDD.md` — full pre-production design: gameplay, controls, art rules, IP guardrails, and design decisions.
+- `docs/ROADMAP.md` — completed and planned slices.
+- `docs/ROSTER.md` — characters and kits.
+- `docs/concept-art/` — approved concept sheets; see `docs/concept-art/README.md` for an index and pending art fixes.
+
+Slice briefs live at the repo root as `vX-YY-brief.md` (for example, `v1-08-brief.md`).
