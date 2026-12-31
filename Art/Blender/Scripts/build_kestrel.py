@@ -39,9 +39,9 @@ NECK = (0.0, 0.0, 2.15)
 WAIST = (0.0, 0.0, 1.51)
 WING_ROOT = (0.110, 0.215, 2.06)
 
-THRUSTER_FRONT = (0.98, -0.02, 0.86)   # pivots for tilting the lift pods
-THRUSTER_REAR = (1.68, 0.62, 0.86)
-THRUSTER_RADIUS = 0.240
+THRUSTER_FRONT = (1.10, -0.66, 0.98)   # pivots for tilting the lift pods, on the pod's centre line
+THRUSTER_REAR = (1.12, 0.84, 0.98)
+THRUSTER_RADIUS = 0.440
 
 ROBOT_POSE = {
     "Torso": (3, 0, 10), "Head": (0, 0, -8), "Arm_R": (-18, 12, -10), "Forearm_R": (-48, 0, 6), "Arm_L": (10, -14, 0), "Forearm_L": (-26, 0, 10),
@@ -283,22 +283,23 @@ def build_pistol(p):
 # ---------------------------------------------------------------- hover gunship
 
 def build_gunship(root, materials, collection):
-    """Compact hull, four big downward lift pods, no rear jet nozzles. Rests on the pods at z = 0."""
+    """Stubby, deep hull slung between four big lift pods. No rear jet nozzles. Rests on the pods at z = 0."""
     body = Part("Body", (0, 0, 0), root)
     build_hull(body)
-    canopy = Part("Canopy", (0, -0.35, 1.32), root)
+    canopy = Part("Canopy", (0, -0.35, 1.38), root)
     build_canopy(canopy)
-    cannon = Part("NoseCannon", (0, -1.36, 0.735), root)
+    cannon = Part("NoseCannon", (0, -1.12, 0.680), root)
     build_nose_cannon(cannon)
     parts = [body, canopy, cannon]
     for s, tag in ((1, "L"), (-1, "R")):
         build_gunship_wing(body, s)
-        gun = Part("WingCannon_" + tag, (s * 2.06, 0.46, 0.915), root)
+        gun = Part("WingCannon_" + tag, (s * 0.54, -0.86, 0.700), root)
         build_wing_cannon(gun)
         parts.append(gun)
         for name, pivot in (("Thruster_F", THRUSTER_FRONT), ("Thruster_R", THRUSTER_REAR)):
+            build_pod_arm(body, s, pivot)
             pod = Part(name + tag, (s * pivot[0], pivot[1], pivot[2]), root)
-            build_lift_pod(pod)
+            build_lift_pod(pod, s)
             parts.append(pod)
     kit.stand_on_ground(parts)
     for part in parts:
@@ -307,65 +308,77 @@ def build_gunship(root, materials, collection):
 
 def build_hull(p):
     belly = {k: S for k in (0, 1, 7)}
-    p.loft([((0, -1.72, 0.930), 0.20, 0.17, 0.04), ((0, -1.55, 0.935), 0.38, 0.32, 0.08), ((0, -1.05, 0.965), 0.66, 0.54, 0.14), ((0, -0.40, 0.985), 0.86, 0.66, 0.18),
-            ((0, 0.40, 1.000), 0.90, 0.66, 0.18), ((0, 1.05, 1.030), 0.70, 0.54, 0.14), ((0, 1.50, 1.060), 0.46, 0.36, 0.10), ((0, 1.62, 1.065), 0.34, 0.24, 0.07)], W, "y",
+    p.loft([((0, -1.42, 0.900), 0.40, 0.34, 0.09), ((0, -1.28, 0.920), 0.62, 0.52, 0.14), ((0, -0.90, 0.960), 0.86, 0.74, 0.19), ((0, -0.35, 0.990), 1.04, 0.86, 0.22),
+            ((0, 0.45, 1.010), 1.08, 0.88, 0.22), ((0, 1.00, 1.030), 0.94, 0.78, 0.20), ((0, 1.30, 1.040), 0.70, 0.58, 0.16), ((0, 1.38, 1.040), 0.56, 0.44, 0.12)], W, "y",
            paint={**belly, "end": S})
-    # Engine hump behind the canopy, with a crimson spine
-    p.loft([((0, -0.05, 1.300), 0.50, 0.20, 0.07), ((0, 0.20, 1.350), 0.56, 0.24, 0.08), ((0, 0.75, 1.320), 0.46, 0.20, 0.07), ((0, 1.35, 1.200), 0.24, 0.12, 0.04)], W, "y")
-    p.slab([(-0.055, 0.15, 1.460), (0.055, 0.15, 1.460), (0.050, 0.75, 1.410), (-0.050, 0.75, 1.410)], (0, 0.08, 1), 0.022, R, 0.008)
-    # Belly keel
-    p.loft([((0, -0.95, 0.700), 0.30, 0.10, 0.03), ((0, -0.60, 0.660), 0.44, 0.16, 0.04), ((0, 0.70, 0.670), 0.44, 0.16, 0.04), ((0, 1.10, 0.760), 0.28, 0.10, 0.03)], S, "y")
+    # Broad engine deck behind the canopy, with a crimson spine
+    p.loft([((0, -0.05, 1.400), 0.66, 0.24, 0.08), ((0, 0.18, 1.460), 0.74, 0.30, 0.09), ((0, 0.75, 1.450), 0.68, 0.28, 0.09), ((0, 1.18, 1.340), 0.44, 0.18, 0.06)], W, "y")
+    p.slab([(-0.075, 0.18, 1.602), (0.075, 0.18, 1.602), (0.070, 0.72, 1.582), (-0.070, 0.72, 1.582)], (0, 0.04, 1), 0.024, R, 0.008)
     for s in (1, -1):
-        # Crimson cheek intakes
-        p.loft([((s * 0.430, -0.86, 1.000), 0.16, 0.28, 0.04), ((s * 0.500, -0.78, 1.010), 0.26, 0.36, 0.05), ((s * 0.530, -0.10, 1.030), 0.30, 0.36, 0.06), ((s * 0.480, 0.45, 1.040), 0.20, 0.28, 0.05)], R, "y", paint={"start": S})
-        p.slab(mirror(s, [(0.630, -0.66, 1.135), (0.665, -0.18, 1.155), (0.665, -0.22, 0.945), (0.630, -0.58, 0.925)]), (s, 0, 0), 0.022, S, 0.008)
-        for k in range(3):
-            z = 1.095 - k * 0.055
-            p.slab(mirror(s, [(0.648, -0.58, z), (0.678, -0.25, z + 0.010), (0.678, -0.25, z - 0.016), (0.648, -0.58, z - 0.026)]), (s, 0, 0), 0.014, R, 0.003)
-        p.slab(mirror(s, [(0.130, -1.50, 1.075), (0.215, -1.10, 1.205), (0.290, -1.10, 1.170), (0.190, -1.50, 1.045)]), (s * 0.4, -0.15, 1), 0.022, R, 0.006)
-        p.slab(mirror(s, [(0.315, -1.12, 0.985), (0.375, -0.92, 0.995), (0.375, -0.92, 0.935), (0.315, -1.12, 0.925)]), (s, -0.2, 0), 0.020, S, 0.006)
-        # Canted tail fins with crimson tips
+        p.slab(mirror(s, [(0.150, 0.24, 1.598), (0.265, 0.24, 1.598), (0.250, 0.66, 1.582), (0.145, 0.66, 1.582)]), (0, 0.04, 1), 0.016, S, 0.005)
+    # Belly keel
+    p.loft([((0, -0.90, 0.600), 0.40, 0.12, 0.03), ((0, -0.55, 0.540), 0.58, 0.20, 0.05), ((0, 0.65, 0.550), 0.58, 0.20, 0.05), ((0, 1.02, 0.640), 0.38, 0.12, 0.03)], S, "y")
+    for s in (1, -1):
+        # Crimson cheek blocks with vents
+        p.loft([((s * 0.480, -0.88, 1.010), 0.14, 0.36, 0.05), ((s * 0.540, -0.78, 1.020), 0.24, 0.46, 0.06), ((s * 0.570, 0.10, 1.030), 0.28, 0.48, 0.07), ((s * 0.560, 0.98, 1.040), 0.20, 0.38, 0.06)], R, "y", paint={"start": S})
+        for y, sx in ((0.02, 0.700), (0.26, 0.698)):
+            p.slab(mirror(s, [(sx, y - 0.08, 1.150), (sx, y + 0.10, 1.150), (sx, y + 0.10, 0.930), (sx, y - 0.08, 0.930)]), (s, 0, 0), 0.020, S, 0.006)
+        p.slab(mirror(s, [(0.180, -1.27, 1.150), (0.300, -0.92, 1.300), (0.375, -0.92, 1.235), (0.255, -1.27, 1.090)]), (s * 0.5, -0.30, 1), 0.024, R, 0.006)
+        # Two short tail fins, splayed well out
         kit.build_wing(p, [
-            (Vector((s * 0.270, 0.72, 1.200)), Vector((s * 0.250, 1.46, 1.140)), Vector((0.060, 0, 0.0))),
-            (Vector((s * 0.400, 1.10, 1.520)), Vector((s * 0.390, 1.60, 1.500)), Vector((0.045, 0, 0.0))),
-            (Vector((s * 0.450, 1.28, 1.660)), Vector((s * 0.445, 1.62, 1.650)), Vector((0.032, 0, 0.0))),
+            (Vector((s * 0.300, 0.78, 1.370)), Vector((s * 0.300, 1.26, 1.250)), Vector((-s * 0.040, 0, 0.050))),
+            (Vector((s * 0.500, 0.98, 1.530)), Vector((s * 0.500, 1.36, 1.450)), Vector((-s * 0.032, 0, 0.040))),
+            (Vector((s * 0.590, 1.08, 1.600)), Vector((s * 0.590, 1.38, 1.535)), Vector((-s * 0.022, 0, 0.028))),
         ], [0.0, 0.22, 1.0], lambda band, row, outer: R if band == 1 else W)
         # Closed tail: sensor strips, not exhausts
-        p.slab(mirror(s, [(0.045, 1.608, 1.110), (0.130, 1.606, 1.110), (0.130, 1.606, 1.075), (0.045, 1.608, 1.075)]), (0, 1, 0), 0.018, C, 0.004)
+        p.slab(mirror(s, [(0.060, 1.378, 1.120), (0.190, 1.378, 1.120), (0.190, 1.378, 1.075), (0.060, 1.378, 1.075)]), (0, 1, 0), 0.018, C, 0.004)
 
 
 def build_canopy(p):
     """Glass bubble with white frames."""
-    profile = [(-1.36, 1.085, 0.20, 0.10, 0.03), (-1.10, 1.170, 0.36, 0.22, 0.08), (-0.70, 1.270, 0.50, 0.32, 0.12), (-0.30, 1.320, 0.54, 0.32, 0.12), (0.02, 1.325, 0.52, 0.26, 0.10)]
+    profile = [(-1.14, 1.180, 0.34, 0.12, 0.04), (-0.96, 1.250, 0.48, 0.26, 0.09), (-0.62, 1.350, 0.60, 0.38, 0.13), (-0.28, 1.410, 0.64, 0.38, 0.13), (0.02, 1.420, 0.62, 0.32, 0.11)]
     p.loft([((0, y, z), w, h, c) for y, z, w, h, c in profile], L, "y")
-    for k, y in ((2, -0.70), (4, 0.00)):
+    for k, y in ((2, -0.62), (4, 0.00)):
         _, z, w, h, c = profile[k]
-        p.loft([((0, y - 0.025, z), w + 0.022, h + 0.022, c), ((0, y + 0.025, z), w + 0.024, h + 0.024, c)], W, "y")
+        p.loft([((0, y - 0.028, z), w + 0.024, h + 0.024, c), ((0, y + 0.028, z), w + 0.026, h + 0.026, c)], W, "y")
 
 
 def build_gunship_wing(p, s):
+    """Stub wing between the pods. It is short and ends just past the pod centres."""
     def paint(band, row, outer):
-        return R if band in (1, 4) or row == 0 else W if outer else S
+        return R if band == 2 or row == 0 else W if outer else S
     kit.build_wing(p, [
-        (Vector((s * 0.400, -0.42, 1.115)), Vector((s * 0.360, 1.08, 1.100)), Vector((0, 0, 0.150))),
-        (Vector((s * 0.760, -0.26, 1.110)), Vector((s * 0.740, 1.10, 1.095)), Vector((0, 0, 0.130))),
-        (Vector((s * 0.900, -0.18, 1.105)), Vector((s * 0.880, 1.10, 1.090)), Vector((0, 0, 0.120))),
-        (Vector((s * 1.450, 0.14, 1.065)), Vector((s * 1.420, 1.06, 1.055)), Vector((0, 0, 0.092))),
-        (Vector((s * 2.120, 0.52, 1.015)), Vector((s * 2.100, 1.02, 1.010)), Vector((0, 0, 0.066))),
-        (Vector((s * 2.340, 0.70, 1.000)), Vector((s * 2.330, 1.00, 0.998)), Vector((0, 0, 0.044))),
-    ], [0.0, 0.14, 0.72, 1.0], paint)
-    # Raised panel over each lift pod
-    p.slab(mirror(s, [(1.00, 0.10, 1.150), (1.34, 0.28, 1.130), (1.34, 0.78, 1.120), (1.00, 0.78, 1.140)]), (s * 0.06, 0, 1), 0.024, W, 0.012)
+        (Vector((s * 0.480, -0.36, 1.120)), Vector((s * 0.480, 0.60, 1.110)), Vector((0, 0, 0.200))),
+        (Vector((s * 0.860, -0.25, 1.100)), Vector((s * 0.860, 0.50, 1.092)), Vector((0, 0, 0.170))),
+        (Vector((s * 1.200, -0.14, 1.070)), Vector((s * 1.200, 0.38, 1.064)), Vector((0, 0, 0.130))),
+        (Vector((s * 1.320, -0.06, 1.060)), Vector((s * 1.320, 0.32, 1.056)), Vector((0, 0, 0.090))),
+    ], [0.0, 0.16, 0.72, 1.0], paint)
 
 
-def build_lift_pod(p):
-    """Lift engine: pylon, fat white collar, slate bell, glowing nozzle facing the ground."""
+def build_pod_arm(p, s, pivot):
+    """Thick hinge arm from the hull to a lift pod."""
+    x, y, z = pivot
+    p.loft([((s * 0.40, y * 0.90, z + 0.02), 0.34, 0.24, 0.05), ((s * (x - THRUSTER_RADIUS * 0.80), y, z), 0.28, 0.20, 0.05)], S, "x")
+
+
+def build_lift_pod(p, s):
+    """Big ducted lift fan: domed intake, white collar with crimson band, slate skirt, wide glowing underside."""
     x, y, z = p.origin
     r = THRUSTER_RADIUS
-    p.loft([((x, y, z + 0.215), 0.13, 0.30, 0.03), ((x, y, z + 0.020), 0.16, 0.34, 0.04)], S)
-    p.tube((x, y, z + 0.085), (x, y, z - 0.450), [0.62 * r, 0.96 * r, r, r, 0.90 * r, 0.90 * r, 0.74 * r, 0.92 * r, 0.92 * r], 16, S,
-           stops=[0, 0.08, 0.16, 0.44, 0.50, 0.56, 0.64, 0.86, 1.0], paint={1: W, 2: W, 3: W, 4: R})
-    p.tube((x, y, z - 0.440), (x, y, z - 0.485), [0.78 * r, 0.66 * r], 16, C)
+    p.tube((x, y, z + 0.300), (x, y, z - 0.500), [0.80 * r, 0.93 * r, r, r, 0.93 * r, 0.93 * r, 0.86 * r, 0.98 * r, 0.98 * r, 0.88 * r], 20, S,
+           stops=[0, 0.05, 0.14, 0.56, 0.60, 0.68, 0.74, 0.88, 0.96, 1.0], paint={0: W, 1: W, 2: W, 3: W, 4: R})
+    # Slate intake with a hub on top
+    p.tube((x, y, z + 0.296), (x, y, z + 0.322), [0.70 * r, 0.66 * r], 20, S)
+    p.tube((x, y, z + 0.310), (x, y, z + 0.385), [0.26 * r, 0.24 * r, 0.12 * r], 10, W, stops=[0, 0.5, 1])
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        d, n = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+        c = Vector((x, y, z + 0.316))
+        p.slab([c + d * 0.20 * r + n * 0.030, c + d * 0.68 * r + n * 0.022, c + d * 0.68 * r - n * 0.022, c + d * 0.20 * r - n * 0.030], (0, 0, 1), 0.024, W, 0.006)
+    # Crimson guard plate on the outer side
+    p.slab([(x + s * r * c, y + r * q, z + h) for c, q, h in ((0.95, -0.28, 0.14), (0.95, 0.28, 0.14), (0.95, 0.22, -0.08), (0.95, -0.22, -0.08))], (s, 0, 0), 0.050, R, 0.012)
+    # The glow is a bright ring and core that reach below the skirt, so it reads from the side too
+    p.tube((x, y, z - 0.470), (x, y, z - 0.560), [0.86 * r, 0.84 * r, 0.66 * r], 20, C, stops=[0, 0.5, 1])
 
 
 def build_nose_cannon(p):
@@ -378,7 +391,7 @@ def build_nose_cannon(p):
 
 def build_wing_cannon(p):
     x, y, z = p.origin
-    p.block((x, y + 0.24, z + 0.050), (0.040, 0.200, 0.070), S, 0.006)
+    p.block((x, y + 0.14, z + 0.120), (0.060, 0.200, 0.240), S, 0.008)
     p.tube((x, y + 0.42, z), (x, y - 0.36, z), [0.030, 0.050, 0.050, 0.022, 0.022, 0.032, 0.032], 10, S, stops=[0, 0.08, 0.48, 0.54, 0.86, 0.88, 1], paint={1: W})
 
 
