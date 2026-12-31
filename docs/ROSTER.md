@@ -1,6 +1,18 @@
 # MetalShift: Ultimate Battle — Roster & Kit Spec
 
-Exported Dec 30, 2026 from the roster page. The Vanguard five are final; heroes they replaced are kept under [Cut / Bench](#cut--bench). On the Syndicate side, newer concepts from Ben's drawings are marked *pending*. Concept sheets are in `docs/concept-art/`. All robot art follows Kestrel's tall, lean, serious style.
+Exported Dec 30, 2026 from the roster page. Both teams are locked at five characters each; characters they replaced are kept under [Cut / Bench](#cut--bench). Concept sheets are in `docs/concept-art/`. All robot art follows Kestrel's tall, lean, serious style.
+
+## Team Mirror
+
+The teams mirror each other role for role. Each has 4 ground alt-modes and 1 air alt-mode.
+
+| Role | Vanguard | Alt-mode | Syndicate | Alt-mode |
+|---|---|---|---|---|
+| Tank | Mossback *(working name)* | Ground: battle tank | Dreadnought | Ground: siege tank |
+| Speedster | Flicker *(working name)* | Ground: sports car | Shredline *(working name)* | Ground: street bike |
+| Brawler | Torque | Ground: muscle car | Grindstone | Ground: wrecking rig |
+| Support | Clank | Ground: ambulance | Siphon | Ground: armored salvage tow truck |
+| Marksman | Kestrel | Air: hover gunship | Razorwing | Air: hover attack helicopter |
 
 ## Vanguard (Heroes)
 
@@ -103,19 +115,6 @@ Exported Dec 30, 2026 from the roster page. The Vanguard five are final; heroes 
 - *Note:* Shredline is a working name. Renamed from Razorwind, which was too close to Razorwing, the Syndicate Marksman.
 - *Note:* Alt-mode changed from an interceptor jet to a ground street bike. The weapon, ability and playstyle text was adapted to match.
 
-### Deadbolt
-- **Role:** Ranged Marksman
-- **Alt-mode:** Ground — Stealth Recon Rail-Car
-- **Look:** Charcoal & crimson low-slung wedge chassis with a folding spine railgun and crisp holographic targeting visor.
-- **Robot weapon:** Charged Lance Rifle (precision high-velocity beam shots with clean charge telegraph)
-- **Alt-mode weapon:** Twin Grille Pulse-Guns (light defensive fire while relocating between sniper lanes)
-- **Ability 1:** Tripwire Mine — Places a visible laser snare on flank routes that slows and pings intruders.
-- **Ability 2:** Phase Cloak — Short 2.5-second optical shimmer to slip across open ground without being spotted.
-- **Passive:** Zeroed In — Standing still in robot mode for 1 second tightens reticle sway and boosts charge speed.
-- **Playstyle:** Ground-based ambush sniper who locks down lanes with traps and punishes predictable peaks.
-- **Original slice plan:** v1-06 (5-Role Kit Pass)
-- *Note:* Razorwing is proposed as the new Syndicate Marksman in place of Deadbolt. Proposed, confirm with Ryan. Deadbolt remains listed until then.
-
 ### Grindstone
 - **Role:** Brawler / Bruiser
 - **Alt-mode:** Ground — Heavy Wrecking Rig
@@ -130,17 +129,18 @@ Exported Dec 30, 2026 from the roster page. The Vanguard five are final; heroes 
 
 ### Siphon
 - **Role:** Support / Healer
-- **Alt-mode:** Air — Jammer Gunship Chopper
-- **Look:** Slate-purple & electric-cyan twin-rotor frame with glowing energy coils and sleek comic-book silhouette.
+- **Alt-mode:** Ground — Armored Salvage Tow Truck
+- **Look:** Slate-purple & electric-cyan armored salvage truck with a rear tow boom and winch, glowing energy coils, and a sleek comic-book silhouette.
 - **Robot weapon:** Leech Beam Emitter (accurate mid-range beam that chips enemies and feeds repair charge)
-- **Alt-mode weapon:** Side-Pod Pulse Needles (light harassment fire while circling above the fight)
+- **Alt-mode weapon:** Winch-Beam (latches onto an enemy and drains them to heal allies while driving)
 - **Ability 1:** Nano-Repair Cloud — Launches a healing burst drone that restores health to allies in a target zone.
 - **Ability 2:** Static Disruptor — Fires an EMP orb that briefly weakens enemy shields and slows their fire rate.
 - **Passive:** Energy Harvest — Dealing damage with robot-mode weapons increases healing output for 3 seconds.
-- **Playstyle:** Aggressive combat support who sustains villains by draining enemy tempo from the air.
+- **Playstyle:** Aggressive combat support who sustains villains by draining enemies from the ground. The evil twin of Clank.
 - **Original slice plan:** v1-06 (5-Role Kit Pass)
+- *Note:* Alt-mode changed from a jammer gunship chopper to an armored salvage tow truck. The look, alt-mode weapon and playstyle text was adapted to match.
 
-### Razorwing *(pending)*
+### Razorwing
 - **Role:** Ranged Marksman
 - **Alt-mode:** Air — Attack Helicopter (Hover)
 - **Look:** Navy, burnt orange, charcoal, and magenta. Serious helmet with a magenta visor slit and mouthguard, and swept-back fins.
@@ -148,12 +148,12 @@ Exported Dec 30, 2026 from the roster page. The Vanguard five are final; heroes 
 - **Playstyle:** Villain counterpart to Kestrel.
 - **Melee:** Four-bladed spinning blade: the helicopter's tail rotor detaches onto a grip and is held in his hand.
 - *Note:* Designed by Ben. Approved with the blade in his right hand and the sniper rifle in his left.
-- *Note:* Replaces Deadbolt as the Syndicate Marksman: proposed, confirm with Ryan.
+- *Note:* Replaces Deadbolt as the Syndicate Marksman.
 - *Concept sheet:* see `docs/concept-art/`
 
 ## Cut / Bench
 
-Vanguard heroes that are no longer in the roster. Their kits are kept here for reference.
+Characters that are no longer in the roster: Bulwark, Sparkline and Liftwing from the Vanguard, and Deadbolt from the Syndicate. Their kits are kept here for reference.
 
 ### Bulwark
 - **Role:** Frontline Tank
@@ -194,12 +194,25 @@ Vanguard heroes that are no longer in the roster. Their kits are kept here for r
 - **Original slice plan:** v1-06 (5-Role Kit Pass)
 - *Note:* Benched. Replaced by Clank as the Vanguard Support.
 
+### Deadbolt
+- **Role:** Ranged Marksman
+- **Alt-mode:** Ground — Stealth Recon Rail-Car
+- **Look:** Charcoal & crimson low-slung wedge chassis with a folding spine railgun and crisp holographic targeting visor.
+- **Robot weapon:** Charged Lance Rifle (precision high-velocity beam shots with clean charge telegraph)
+- **Alt-mode weapon:** Twin Grille Pulse-Guns (light defensive fire while relocating between sniper lanes)
+- **Ability 1:** Tripwire Mine — Places a visible laser snare on flank routes that slows and pings intruders.
+- **Ability 2:** Phase Cloak — Short 2.5-second optical shimmer to slip across open ground without being spotted.
+- **Passive:** Zeroed In — Standing still in robot mode for 1 second tightens reticle sway and boosts charge speed.
+- **Playstyle:** Ground-based ambush sniper who locks down lanes with traps and punishes predictable peaks.
+- **Original slice plan:** v1-06 (5-Role Kit Pass)
+- *Note:* Benched. Replaced by Razorwing as the Syndicate Marksman.
+
 ## Open Questions
 
 - **Working names:** Confirm or change Flicker (fox scout), Mossback (green Vanguard heavy tank), and Shredline (Syndicate Speedster, formerly Razorwind) before release.
-- **Unfinished kits:** Mossback, Flicker and Clank have no abilities or passives yet, and Mossback has no weapons listed.
-- **Shredline concept art:** The street bike has no concept sheet yet.
-- **Razorwing replacing Deadbolt:** Proposed, confirm with Ryan.
+- **Unfinished kits:** Mossback, Flicker, Clank and Razorwing have no abilities or passives yet. Mossback has no weapons listed, and Razorwing has no alt-mode weapon listed (his sheet shows under-wing guns).
+- **Siphon's winch-beam:** Range, drain rate and heal rate are not set. How should it differ from his Leech Beam Emitter in robot mode?
+- **Missing concept art:** Shredline, Grindstone and Siphon have no concept sheets yet.
 - **Clank name check:** Overlaps with Sony's Ratchet & Clank; check before release.
 
 > Note for Claude Code: ability numbers and kits above are design intent, not implemented. Only Torque and Kestrel exist in the build as greybox characters. The in-game resource is **Flux Cores**; the name 'Energon' is off-limits.
