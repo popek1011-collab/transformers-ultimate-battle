@@ -32,7 +32,7 @@ COLORS = {  # sRGB, read off the palette swatches on the concept sheet
 }
 CYAN_GLOW = 1.0
 
-ROBOT_HEIGHT = 2.60        # sole to ear tip
+ROBOT_HEIGHT = 4.40        # sole to ear tip; close to the other heroes in the game
 ROBOT_TRI_BUDGET = 8000
 CAR_TRI_BUDGET = 6000
 
@@ -60,7 +60,7 @@ CANNON_BAY_HALF_WIDTH = 0.17
 CANNON_ARM = 0.34          # hinge to gun pivot
 CANNON_DEPLOY_DEGREES = 85.0
 
-BLEND_CAR_OFFSET = 2.6     # car stands beside the robot in the .blend only
+BLEND_CAR_OFFSET = 3.0     # car stands beside the robot in the .blend only
 
 BLEND_PATH = "Art/Blender/FoxScout/fox_scout.blend"
 FBX_DIR = "Assets/_Project/Art/Models/FoxScout"
@@ -1008,7 +1008,7 @@ def render_previews(robot, car, out_dir, samples):
     studio = Studio(samples)
     undo = pose(robot, ROBOT_PREVIEW_POSE | {"Foot_L": (0, 0, 0), "Foot_R": (0, 0, 0)})
     drop = plant_feet(robot)
-    studio.shoot(os.path.join(out_dir, "fox-scout-robot.png"), robot, car, (-0.55, -1, 0.14), (0, -0.05, 1.27), 7.0, (1200, 1500), 80, lift=drop)
+    studio.shoot(os.path.join(out_dir, "fox-scout-robot.png"), robot, car, (-0.55, -1, 0.14), (0, -0.02 * ROBOT_HEIGHT, 0.49 * ROBOT_HEIGHT), 2.7 * ROBOT_HEIGHT, (1200, 1500), 80, lift=drop)
     unpose(undo)
     studio.shoot(os.path.join(out_dir, "fox-scout-car.png"), car, robot, (-0.95, -1, 0.42), (0, 0, 0.50), 9.2, (1600, 1000), 75)
     undo = pose(car, CANNON_DEPLOYED)
@@ -1022,10 +1022,10 @@ def render_checks(robot, car, out_dir):
     studio = Studio(samples=10)
     views = {"front": (0, -1, 0), "side": (-1, 0, 0), "back": (0, 1, 0), "quarter_back": (0.8, 1, 0.45)}
     for name, d in views.items():
-        studio.shoot(os.path.join(out_dir, "robot_%s.png" % name), robot, car, d, (0, 0, 1.3), 8, (430, 640), ortho=2.9)
+        studio.shoot(os.path.join(out_dir, "robot_%s.png" % name), robot, car, d, (0, 0, ROBOT_HEIGHT / 2), 12, (430, 640), ortho=1.12 * ROBOT_HEIGHT)
         studio.shoot(os.path.join(out_dir, "car_%s.png" % name), car, robot, d, (0, 0, 0.6), 8, (800, 400), ortho=4.4)
     studio.shoot(os.path.join(out_dir, "car_top.png"), car, robot, (0, -0.001, 1), (0, 0, 0.6), 8, (300, 560), ortho=4.4)
-    studio.shoot(os.path.join(out_dir, "robot_head.png"), robot, car, (-0.5, -1, 0.12), (0, 0, 2.2), 6, (560, 560), ortho=1.2)
+    studio.shoot(os.path.join(out_dir, "robot_head.png"), robot, car, (-0.5, -1, 0.12), (0, 0, 0.85 * ROBOT_HEIGHT), 12, (560, 560), ortho=0.46 * ROBOT_HEIGHT)
     undo = pose(car, CANNON_DEPLOYED)
     bpy.context.view_layer.update()
     studio.shoot(os.path.join(out_dir, "car_deployed.png"), car, robot, (-0.95, -1, 0.42), (0, 0, 0.6), 9.2, (800, 500), 75)
