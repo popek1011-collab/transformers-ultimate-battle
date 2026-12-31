@@ -11,7 +11,7 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Robot weapon:** Twin Heavy Pulse Cannon (high impact, steady recoil, tight mid-range spread)
 - **Alt-mode weapon:** Roof-Mounted Suppression Repeater (lower DPS, wide arc while rolling forward)
 - **Ability 1:** Aegis Wall — Projects a wide directional energy barrier that blocks incoming fire while teammates shoot through.
-- **Ability 2:** Ram Charge — Brief armored surge that knocks back enemies contesting an Energon cache.
+- **Ability 2:** Ram Charge — Brief armored surge that knocks back enemies contesting a Flux Core cache.
 - **Passive:** Heavy Chassis — Reduced knockback and bonus armor plating for 2 seconds right after transforming to robot mode.
 - **Playstyle:** Anchors objectives, escorts the team across open lanes, and punishes anyone who overextends.
 - **Original slice plan:** v1-06 (5-Role Kit Pass)
@@ -33,7 +33,8 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Role:** Ranged Marksman
 - **Alt-mode:** Air — Hover Gunship (VTOL)
 - **Look:** White, crimson, slate, and cyan. Kestrel is the reference art style for every robot: tall, lean, serious mecha proportions, not chibi or cartoony.
-- **Robot weapon:** Energon Rail Rifle (pinpoint semi-auto precision shots with strong crit multiplier)
+- **Robot weapon (primary):** Marksman Rifle (pinpoint semi-auto precision shots with strong crit multiplier; in-game label "MARKSMAN RIFLE")
+- **Robot weapon (secondary):** Burst Sidearm Pistol (fast 3-round burst backup; added in v1-08)
 - **Alt-mode weapon:** Wing-Tip Pulse Strafe (light rapid shots for harassing while repositioning overhead)
 - **Ability 1:** Thermal Lock — Marks a target for 4 seconds, revealing them through cover for the whole team.
 - **Ability 2:** Thruster Backstep — Crisp vertical hop-back to gain high-ground sightlines or escape melee brawlers.
@@ -47,7 +48,8 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Role:** Frontline Tank
 - **Alt-mode:** Ground — Muscle Interceptor
 - **Look:** Cobalt blue, white, gunmetal, and amber. Transforms into a muscle interceptor car.
-- **Robot weapon:** Rotary Scatter-Cannon (punchy mid-close shotgun bursts with crisp stagger feedback)
+- **Robot weapon (primary):** existing greybox robot gun (`Weapon_Torque_Robot`); final name TBD
+- **Robot weapon (secondary):** Heavy Scatter Cannon (punchy short-range pellet spread with crisp stagger feedback; added in v1-08)
 - **Alt-mode weapon:** Bumper Autocannon (light forward spray while closing the distance)
 - **Ability 1:** Piston Slam — Leaps forward and slams the ground, dealing AoE damage and popping nearby foes upward.
 - **Ability 2:** Overdrive Core — Temporary fire-rate and reload speed boost for winning close-quarters duels.
@@ -65,7 +67,7 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Look:** Mint-teal & crisp-white rescue frame with twin glowing rotor halos that spin into twin repair rings on its back.
 - **Robot weapon:** Precision Repair/Pulse Carbine (accurate 3-round bursts against foes; heals allies on direct lock)
 - **Alt-mode weapon:** Chin-Turret Light Repeater (gentle suppressive fire while hovering to reach wounded allies)
-- **Ability 1:** Energon Beacon — Drops a glowing field generator that steadily heals nearby allies in its radius.
+- **Ability 1:** Repair Beacon — Drops a glowing field generator that steadily heals nearby allies in its radius.
 - **Ability 2:** Airlift Tether — Fires a speed-and-shield tether to one ally, helping them disengage or push in.
 - **Passive:** First Responder — Moves faster in chopper mode when flying toward a low-health teammate.
 - **Playstyle:** Mobile team enabler who swoops between lanes to keep frontline fighters alive and top off flankers.
@@ -194,4 +196,4 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Razorwing replacing Deadbolt:** Proposed, confirm with Ryan.
 - **Clank name check:** Overlaps with Sony's Ratchet & Clank; check before release.
 
-> Note for Claude Code: ability numbers and kits above are design intent, not implemented. Only Torque and Kestrel exist in the build as greybox characters. Older text may say 'Energon'; the in-game resource is **Flux Cores**.
+> Note for Claude Code: ability numbers and kits above are design intent, not implemented. Only Torque and Kestrel exist in the build as greybox characters. The in-game resource is **Flux Cores**; the name 'Energon' is off-limits.
