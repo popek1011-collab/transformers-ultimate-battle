@@ -13,23 +13,71 @@ MonoBehaviour:
   m_Name: Melee_Kestrel
   m_EditorClassIdentifier: 
   damage: 36
-  windupTime: 0.05
-  activeTime: 0.12
-  recoveryTime: 0.17
+  comboCount: 3
+  comboHits:
+  - windupTime: 0.05
+    activeTime: 0.1
+    recoveryTime: 0.17
+    damageScale: 0.7
+    hitstopTime: 0.04
+    knockbackSpeed: 3.5
+    meleeTrauma: 0.25
+    swingStart: {x: -15, y: 80}
+    swingEnd: {x: 30, y: -65}
+  - windupTime: 0.05
+    activeTime: 0.1
+    recoveryTime: 0.17
+    damageScale: 0.7
+    hitstopTime: 0.04
+    knockbackSpeed: 3.5
+    meleeTrauma: 0.25
+    swingStart: {x: -10, y: -65}
+    swingEnd: {x: 25, y: 75}
+  - windupTime: 0.09
+    activeTime: 0.1
+    recoveryTime: 0.17
+    damageScale: 1
+    hitstopTime: 0.09
+    knockbackSpeed: 6.5
+    meleeTrauma: 0.4
+    swingStart: {x: -85, y: 20}
+    swingEnd: {x: 50, y: -20}
   inputBufferTime: 0.22
+  comboChainStart: 0.35
+  comboResetTime: 0.5
+  lungeAssistRange: 6.5
+  lungeAssistAngle: 50
+  lungeAssistAngleMouse: 30
   lungeDistance: 2.8
   lungeDuration: 0.12
-  lungeAssistAngle: 45
-  lungeAssistRange: 7
   lungeStopDistance: 1.7
+  lungeTrackDegrees: 20
+  lungeHitEaseTime: 0.05
+  transformMeleeLungeBonus: 0.8
+  transformMeleeBonusSpeed: 17
+  airMeleeVerticalSpeed: -8
+  meleeTurnSpeed: 1260
+  facingReturnTime: 0.1
+  meleeMoveScale: 0.7
   reach: 3.9
-  width: 3.4
+  meleeSweepRadius: 1
   heightAboveFeet: 3.6
   depthBelowFeet: 1.4
-  hitstopTime: 0.04
-  cameraKickPitch: 0.6
-  cameraKickYaw: 0.35
-  swingStart: {x: -15, y: 80}
-  swingEnd: {x: 30, y: -65}
+  fireCancel: 1
+  transformCancelAfterHit: 1
+  cancelDelay: 0.03
+  weaponBlendTime: 0.08
+  hitFlinchDegrees: 14
+  hitFlashTime: 0.08
+  hitReactionTime: 0.12
+  knockbackTime: 0.18
+  shakeAmount: 0.7
+  traumaDecay: 2.5
+  shakeMaxDegrees: 1.5
+  shakeFrequency: 22
+  cameraKickPitch: 0.3
+  cameraKickYaw: 0.15
   popOutSize: {x: 0.1, y: 0.34, z: 2.1}
   color: {r: 0.35, g: 0.95, b: 1, a: 1}
+  slashTrailTime: 0.16
+  slashTrailWidth: 0.6

@@ -1163,5 +1163,4 @@ MonoBehaviour:
   visualBlend: {fileID: 1054}
   cameraRig: {fileID: 0}
   vehicleConfig: {fileID: 11400000, guid: c0de0001a11e4000b100000000000052, type: 2}
-  transformDuration: 0.36
 

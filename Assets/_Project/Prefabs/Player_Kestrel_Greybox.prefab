@@ -229,7 +229,6 @@ MonoBehaviour:
   allowedAltMode: 1
   characterDisplayName: Kestrel
   characterRoleLabel: Air
-  transformDuration: 0.36
 --- !u!1 &2006
 GameObject:
   m_ObjectHideFlags: 0

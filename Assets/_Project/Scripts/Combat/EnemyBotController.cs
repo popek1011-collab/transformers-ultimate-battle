@@ -8,7 +8,7 @@ namespace TransformersUltimateBattle
     /// Decepticon-style combat bot: patrols, strafes cover, telegraphs, and fires dodgeable energy bolts.
     /// Shares dummy targetability: hitmarkers, aim assist, world HP, hit punch, break pop, and timed respawn.
     /// </summary>
-    public sealed class EnemyBotController : MonoBehaviour, IDamageableTarget
+    public sealed class EnemyBotController : MonoBehaviour, IDamageableTarget, IMeleeReactive
     {
         public static event Action<EnemyBotController, bool> AnyDamaged;
         public static event Action<EnemyBotController> AnyEliminated;
@@ -21,6 +21,8 @@ namespace TransformersUltimateBattle
         [SerializeField] float hitFlashDuration = 0.08f;
         [SerializeField] float hitPunchScale = 1.12f;
         [SerializeField] float hitPunchRecover = 14f;
+
+        readonly HitReaction reaction = new HitReaction();
 
         float health;
         float maxHealth;
@@ -111,6 +113,7 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
+            reaction.RestorePose(transform);
             if (!alive)
             {
                 respawnTimer -= Time.deltaTime;
@@ -123,6 +126,14 @@ namespace TransformersUltimateBattle
             }
 
             TickHitPresentation();
+            reaction.Tick(Time.deltaTime);
+            if (reaction.Stunned)
+            {
+                MoveKnockback();
+                FaceHealthBar();
+                return;
+            }
+
             Transform player = ResolvePlayer();
             bool playerAlive = PlayerHealth.Instance == null || PlayerHealth.Instance.IsAlive;
             playerVisible = playerAlive && player != null && HasLineOfSight(player);
@@ -136,7 +147,11 @@ namespace TransformersUltimateBattle
             }
 
             bool engaging = playerAlive && player != null && loseSightTimer > 0f;
-            if (role == EnemyBotRole.AirSkirmisher)
+            if (reaction.Sliding)
+            {
+                MoveKnockback();
+            }
+            else if (role == EnemyBotRole.AirSkirmisher)
             {
                 TickAir(player, engaging);
             }
@@ -147,6 +162,39 @@ namespace TransformersUltimateBattle
 
             TickCombat(player, engaging);
             FaceHealthBar();
+        }
+
+        void LateUpdate()
+        {
+            if (alive)
+            {
+                reaction.ApplyPose(transform);
+            }
+        }
+
+        public void ApplyMeleeHit(MeleeImpact impact)
+        {
+            if (!alive)
+            {
+                return;
+            }
+
+            reaction.Begin(impact);
+            flashTimer = Mathf.Max(flashTimer, impact.flashTime);
+        }
+
+        void MoveKnockback()
+        {
+            Vector3 push = reaction.KnockbackVelocity;
+            if (role != EnemyBotRole.AirSkirmisher)
+            {
+                MoveGround(push);
+                return;
+            }
+
+            Vector3 next = transform.position + push * Time.deltaTime;
+            float limit = Config.airArenaHalfExtent;
+            transform.position = new Vector3(Mathf.Clamp(next.x, -limit, limit), next.y, Mathf.Clamp(next.z, -limit, limit));
         }
 
         public bool ApplyDamage(float amount)
@@ -397,6 +445,8 @@ namespace TransformersUltimateBattle
 
         void BreakApart()
         {
+            reaction.RestorePose(transform);
+            reaction.Clear();
             alive = false;
             respawnTimer = Config.respawnDelay;
             SpawnBreakPop();

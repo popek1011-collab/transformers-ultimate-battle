@@ -34,12 +34,9 @@ namespace TransformersUltimateBattle
         [SerializeField] Vector3 vehicleShoulderOffset = new Vector3(0f, 1.35f, -8.8f);
         [SerializeField] float vehiclePitchBias = 7f;
         [SerializeField] float robotFov = 60f;
-        [SerializeField] float vehicleFov = 70f;
         [SerializeField] Vector3 airPivotOffset = new Vector3(0f, 2.85f, 0f);
         [SerializeField] Vector3 airShoulderOffset = new Vector3(0f, 1.55f, -9.6f);
         [SerializeField] float airPitchBias = 4f;
-        [SerializeField] float airFov = 74f;
-        [SerializeField] float framingSmoothTime = 0.18f;
         [SerializeField] float fovPunchRecover = 10f;
 
         float yaw;
@@ -56,6 +53,19 @@ namespace TransformersUltimateBattle
         float airFramingVelocity;
         bool airFramingTarget;
         float fovPunch;
+        float framingSmoothTime = 0.18f;
+        CharacterFormController form;
+        float driveFov = 64f;
+        float driveFovVelocity;
+        Vector3 lookAhead;
+        Vector3 lookAheadVelocity;
+        float idleLookTimer;
+        float trauma;
+        float traumaDecay = 1f;
+        float shakeDegrees;
+        float shakeFrequency;
+        Quaternion aimRotation = Quaternion.identity;
+        bool aimReady;
 
         public Transform FollowTarget => followTarget;
 
@@ -90,6 +100,7 @@ namespace TransformersUltimateBattle
 
             if (followTarget != null)
             {
+                form = followTarget.GetComponent<CharacterFormController>();
                 yaw = followTarget.eulerAngles.y;
                 currentPivot = followTarget.position + pivotOffset;
             }
@@ -104,13 +115,14 @@ namespace TransformersUltimateBattle
 
             ApplyLook();
             RecoverRecoil();
+            TickDriveCamera();
             TickFraming();
 
             Vector3 groundPivot = Vector3.Lerp(pivotOffset, vehiclePivotOffset, vehicleFraming);
             Vector3 groundShoulder = Vector3.Lerp(shoulderOffset, vehicleShoulderOffset, vehicleFraming);
             Vector3 activePivotOffset = Vector3.Lerp(groundPivot, airPivotOffset, airFraming);
             Vector3 activeShoulder = Vector3.Lerp(groundShoulder, airShoulderOffset, airFraming);
-            Vector3 desiredPivot = followTarget.position + activePivotOffset;
+            Vector3 desiredPivot = followTarget.position + activePivotOffset + lookAhead;
             currentPivot = Vector3.SmoothDamp(currentPivot, desiredPivot, ref followVelocity, followSmoothTime);
 
             float groundBias = Mathf.Lerp(0f, vehiclePitchBias, vehicleFraming);
@@ -120,7 +132,77 @@ namespace TransformersUltimateBattle
             Vector3 resolvedPosition = ResolveCollision(currentPivot, desiredPosition);
 
             transform.position = resolvedPosition;
-            transform.rotation = Quaternion.LookRotation((currentPivot + orbit * new Vector3(activeShoulder.x, activeShoulder.y, 0f)) - resolvedPosition, Vector3.up);
+            aimRotation = Quaternion.LookRotation((currentPivot + orbit * new Vector3(activeShoulder.x, activeShoulder.y, 0f)) - resolvedPosition, Vector3.up);
+            aimReady = true;
+            transform.rotation = aimRotation * ShakeOffset();
+        }
+
+        /// <summary>Crosshair ray without camera shake, so shake never moves a shot.</summary>
+        public Ray AimRay => new Ray(transform.position, (aimReady ? aimRotation : transform.rotation) * Vector3.forward);
+
+        /// <summary>Adds a short rumble. Strength follows the square of the remaining trauma.</summary>
+        public void AddTrauma(float amount, float decayPerSecond, float maxDegrees, float frequency)
+        {
+            trauma = Mathf.Clamp01(trauma + Mathf.Max(0f, amount));
+            traumaDecay = Mathf.Max(0.1f, decayPerSecond);
+            shakeDegrees = Mathf.Max(0f, maxDegrees);
+            shakeFrequency = frequency;
+        }
+
+        Quaternion ShakeOffset()
+        {
+            if (trauma <= 0f)
+            {
+                return Quaternion.identity;
+            }
+
+            float strength = trauma * trauma * shakeDegrees;
+            trauma = Mathf.Max(0f, trauma - traumaDecay * Time.deltaTime);
+            float t = Time.time * shakeFrequency;
+            return Quaternion.Euler(
+                (Mathf.PerlinNoise(t, 0.3f) * 2f - 1f) * strength,
+                (Mathf.PerlinNoise(0.7f, t) * 2f - 1f) * strength,
+                (Mathf.PerlinNoise(t, t + 5.1f) * 2f - 1f) * strength);
+        }
+
+        /// <summary>Speed-based view width, a small lead ahead of the car, and optional controller recentering.</summary>
+        void TickDriveCamera()
+        {
+            Vector3 lead = Vector3.zero;
+            float leadSmoothTime = 0.15f;
+            bool firing = input != null && input.PrimaryFireHeld;
+            if (form != null && form.TryGetDriveCamera(out DriveCameraState drive))
+            {
+                driveFov = Mathf.SmoothDamp(driveFov, Mathf.Lerp(drive.fovMin, drive.fovMax, drive.speed01), ref driveFovVelocity, drive.fovSmoothTime);
+                if (drive.lookAheadSmoothTime > 0f)
+                {
+                    leadSmoothTime = drive.lookAheadSmoothTime;
+                }
+
+                if (!firing)
+                {
+                    lead = Vector3.ClampMagnitude(drive.planarVelocity, 1f) * (drive.lookAheadMax * drive.speed01);
+                }
+
+                TickRecenter(drive, firing);
+            }
+            else
+            {
+                idleLookTimer = 0f;
+            }
+
+            lookAhead = Vector3.SmoothDamp(lookAhead, lead, ref lookAheadVelocity, leadSmoothTime);
+        }
+
+        void TickRecenter(DriveCameraState drive, bool firing)
+        {
+            bool idle = drive.recenter && !GamePauseState.IsPaused && input != null && input.IsGamepadActive && !firing && input.Look.sqrMagnitude < 0.0025f;
+            idleLookTimer = idle ? idleLookTimer + Time.deltaTime : 0f;
+            if (idle && idleLookTimer >= drive.recenterDelay && input.Move.y > 0.3f && drive.speed01 > 0.2f)
+            {
+                float heading = Mathf.Atan2(drive.planarVelocity.x, drive.planarVelocity.z) * Mathf.Rad2Deg;
+                yaw = Mathf.MoveTowardsAngle(yaw, heading, drive.recenterSpeed * Time.deltaTime);
+            }
         }
 
         void ApplyLook()
@@ -168,10 +250,11 @@ namespace TransformersUltimateBattle
             SetFormFraming(vehicle ? CharacterForm.GroundVehicle : CharacterForm.Robot);
         }
 
-        public void SetFormFraming(CharacterForm form)
+        public void SetFormFraming(CharacterForm nextForm, float smoothTime = 0.18f)
         {
-            vehicleFramingTarget = form == CharacterForm.GroundVehicle;
-            airFramingTarget = form == CharacterForm.AirVehicle;
+            framingSmoothTime = Mathf.Max(0.01f, smoothTime);
+            vehicleFramingTarget = nextForm == CharacterForm.GroundVehicle;
+            airFramingTarget = nextForm == CharacterForm.AirVehicle;
         }
 
         public void AddFovPunch(float amount)
@@ -193,8 +276,7 @@ namespace TransformersUltimateBattle
 
             if (rigCamera != null)
             {
-                float groundFov = Mathf.Lerp(robotFov, vehicleFov, vehicleFraming);
-                rigCamera.fieldOfView = Mathf.Lerp(groundFov, airFov, airFraming) + fovPunch;
+                rigCamera.fieldOfView = Mathf.Lerp(robotFov, driveFov, Mathf.Max(vehicleFraming, airFraming)) + fovPunch;
             }
         }
 
@@ -253,6 +335,9 @@ namespace TransformersUltimateBattle
             if (target != null)
             {
                 input = target.GetComponent<PlayerInputRouter>();
+                form = target.GetComponent<CharacterFormController>();
+                lookAhead = Vector3.zero;
+                lookAheadVelocity = Vector3.zero;
                 currentPivot = target.position + Vector3.Lerp(pivotOffset, airPivotOffset, airFraming);
             }
         }

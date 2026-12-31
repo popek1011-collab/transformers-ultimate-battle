@@ -158,6 +158,14 @@ namespace TransformersUltimateBattle
             }
         }
 
+        public void ShakeCamera(float trauma, float decayPerSecond, float maxDegrees, float frequency)
+        {
+            if (cameraRig != null)
+            {
+                cameraRig.AddTrauma(trauma, decayPerSecond, maxDegrees, frequency);
+            }
+        }
+
         /// <summary>Swaps Primary and Secondary. Robot Mode only; each gun keeps its own ammo and reload.</summary>
         public void SwapWeapon()
         {
@@ -368,7 +376,9 @@ namespace TransformersUltimateBattle
                 TryStartReload();
             }
 
-            if (melee != null && melee.IsSwinging)
+            // Fire or Reload may cut a swing short, but only once its hit window is over.
+            bool wantsGun = input.PrimaryFireHeld || fireBufferTimer > 0f || input.ReloadPressedThisFrame;
+            if (melee != null && melee.IsSwinging && !(wantsGun && melee.TryCancelForGun()))
             {
                 burstRemaining = 0;
                 SaveActiveState();
@@ -523,7 +533,9 @@ namespace TransformersUltimateBattle
                 return muzzleOrigin + transform.forward * config.range;
             }
 
-            Ray cameraRay = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            Ray cameraRay = cameraRig != null && cameraRig.gameObject == cam.gameObject
+                ? cameraRig.AimRay
+                : cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             Vector3 direction = ApplySpread(cameraRay.direction, currentSpread);
 
             // The ray starts at the chase camera. Short-range secondaries add that gap back so range means range.

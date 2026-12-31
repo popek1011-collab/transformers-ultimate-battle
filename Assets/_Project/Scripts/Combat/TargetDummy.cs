@@ -7,7 +7,7 @@ namespace TransformersUltimateBattle
     /// <summary>
     /// Greybox shooting target with world-space health, hit punch, clean break, and timed respawn.
     /// </summary>
-    public sealed class TargetDummy : MonoBehaviour, IDamageableTarget
+    public sealed class TargetDummy : MonoBehaviour, IDamageableTarget, IMeleeReactive
     {
         public static event Action<TargetDummy, bool> AnyDamaged;
 
@@ -21,6 +21,8 @@ namespace TransformersUltimateBattle
         [SerializeField] float hitFlashDuration = 0.08f;
         [SerializeField] float hitPunchScale = 1.12f;
         [SerializeField] float hitPunchRecover = 14f;
+
+        readonly HitReaction reaction = new HitReaction();
 
         float health;
         float flashTimer;
@@ -59,6 +61,7 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
+            reaction.RestorePose(transform);
             if (!alive)
             {
                 respawnTimer -= Time.deltaTime;
@@ -70,7 +73,8 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            if (strafing)
+            reaction.Tick(Time.deltaTime);
+            if (strafing && !reaction.Stunned)
             {
                 strafePhase += Time.deltaTime * strafeSpeed;
                 Vector3 offset = spawnRotation * Vector3.right * (Mathf.Sin(strafePhase) * strafeAmplitude);
@@ -89,6 +93,26 @@ namespace TransformersUltimateBattle
             punch = Mathf.MoveTowards(punch, 1f, hitPunchRecover * Time.deltaTime);
             transform.localScale = baseScale * punch;
             FaceHealthBar();
+        }
+
+        void LateUpdate()
+        {
+            if (alive)
+            {
+                reaction.ApplyPose(transform);
+            }
+        }
+
+        /// <summary>Dummies flinch and freeze like bots, but stay planted instead of sliding away.</summary>
+        public void ApplyMeleeHit(MeleeImpact impact)
+        {
+            if (!alive)
+            {
+                return;
+            }
+
+            reaction.Begin(impact);
+            flashTimer = Mathf.Max(flashTimer, impact.flashTime);
         }
 
         public bool ApplyDamage(float amount)
@@ -116,6 +140,8 @@ namespace TransformersUltimateBattle
 
         void BreakApart()
         {
+            reaction.RestorePose(transform);
+            reaction.Clear();
             alive = false;
             respawnTimer = respawnDelay;
             ApplyAliveVisuals(false);

@@ -25,9 +25,16 @@ namespace TransformersUltimateBattle
         [SerializeField] AltModeKind allowedAltMode = AltModeKind.GroundVehicle;
         [SerializeField] string characterDisplayName = "Torque";
         [SerializeField] string characterRoleLabel = "Ground";
-        [SerializeField] float transformDuration = 0.36f;
+        const int MaxClearanceHits = 24;
+        const float ClearanceSkin = 0.12f;
+
+        static readonly TransformFeelSettings FallbackFeel = new TransformFeelSettings();
+
+        readonly Collider[] clearanceHits = new Collider[MaxClearanceHits];
 
         CharacterController controller;
+        RobotMeleeController melee;
+        bool transformQueued;
         CharacterForm currentForm = CharacterForm.Robot;
         bool subscribed;
 
@@ -39,7 +46,18 @@ namespace TransformersUltimateBattle
         public bool IsAirVehicle => currentForm == CharacterForm.AirVehicle;
         public bool IsAltMode => currentForm != CharacterForm.Robot;
         public bool IsTransforming => visualBlend != null && visualBlend.IsBlending;
-        public float TransformDuration => transformDuration;
+        public TransformFeelSettings Feel
+        {
+            get
+            {
+                TransformFeelSettings feel = allowedAltMode == AltModeKind.AirVehicle
+                    ? (flightConfig != null ? flightConfig.transformFeel : null)
+                    : (vehicleConfig != null ? vehicleConfig.transformFeel : null);
+                return feel ?? FallbackFeel;
+            }
+        }
+
+        public Vector3 PlanarVelocity => CapturePlanarVelocity();
         public string CharacterDisplayName => string.IsNullOrEmpty(characterDisplayName) ? gameObject.name : characterDisplayName;
         public string CharacterRoleLabel => string.IsNullOrEmpty(characterRoleLabel)
             ? (allowedAltMode == AltModeKind.AirVehicle ? "Air" : "Ground")
@@ -83,6 +101,7 @@ namespace TransformersUltimateBattle
                 weapon = GetComponent<RobotWeaponController>();
             }
 
+            melee = GetComponent<RobotMeleeController>();
             EnsureRuntimeCompanions();
             ApplyFormImmediate(CharacterForm.Robot, false);
         }
@@ -100,6 +119,18 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
+            if (transformQueued)
+            {
+                if (input == null || !input.GameplayEnabled)
+                {
+                    transformQueued = false;
+                }
+                else if (melee == null || !melee.HoldsTransform)
+                {
+                    ToggleForm();
+                }
+            }
+
             // A fresh press cancels the transform; Fire already held keeps shooting into the new form.
             // Melee does the same from RobotMeleeController, which also covers settled alt-modes.
             if (input != null && input.PrimaryFirePressedThisFrame && IsTransforming)
@@ -146,6 +177,13 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            if (melee != null && melee.HoldsTransform)
+            {
+                // Mid-swing: transform the moment the hit window closes. The press is never dropped.
+                transformQueued = true;
+                return;
+            }
+
             ToggleForm();
         }
 
@@ -169,17 +207,22 @@ namespace TransformersUltimateBattle
                 next = AllowedAltForm();
             }
 
-            Vector3 planar = CapturePlanarVelocity();
+            transformQueued = false;
+            Vector3 planar = CapturePlanarVelocity() * Feel.momentumKeep;
             float vertical = CaptureVerticalVelocity();
-            Vector3 world = CaptureWorldVelocity();
             currentForm = next;
+            if (next == CharacterForm.Robot && Feel.transformClearanceCheck)
+            {
+                MoveToRobotClearance();
+            }
+
             ApplyCollider(next);
             StabilizeCollider();
-            HandoffMotion(next, planar, vertical, world);
+            HandoffMotion(next, planar, vertical);
             ApplySimulationOwners(next);
             if (visualBlend != null)
             {
-                visualBlend.PlayTo(next, transformDuration);
+                visualBlend.PlayTo(next, Feel.visualBlendTime);
             }
 
             ApplyPresentation(true);
@@ -366,19 +409,7 @@ namespace TransformersUltimateBattle
             return locomotion != null ? locomotion.VerticalVelocity : 0f;
         }
 
-        Vector3 CaptureWorldVelocity()
-        {
-            if (currentForm == CharacterForm.AirVehicle && airVehicle != null)
-            {
-                return airVehicle.WorldVelocity;
-            }
-
-            Vector3 planar = CapturePlanarVelocity();
-            planar.y = CaptureVerticalVelocity();
-            return planar;
-        }
-
-        void HandoffMotion(CharacterForm next, Vector3 planar, float vertical, Vector3 world)
+        void HandoffMotion(CharacterForm next, Vector3 planar, float vertical)
         {
             planar.y = 0f;
             if (next == CharacterForm.GroundVehicle)
@@ -393,15 +424,130 @@ namespace TransformersUltimateBattle
             {
                 if (airVehicle != null)
                 {
-                    airVehicle.SetWorldVelocity(world);
-                    airVehicle.LiftToClearance();
+                    airVehicle.SetWorldVelocity(planar + Vector3.up * vertical);
+                    airVehicle.BeginTakeoff();
                 }
             }
             else if (locomotion != null)
             {
                 locomotion.SetPlanarVelocity(planar);
                 locomotion.SetVerticalVelocity(vertical);
+                locomotion.BeginOverspeed(Feel.overspeedDecayTime, Feel.overspeedTurnRate);
             }
+        }
+
+        /// <summary>Camera feedback for the current alt-mode. False in Robot Mode.</summary>
+        public bool TryGetDriveCamera(out DriveCameraState state)
+        {
+            state = default;
+            CameraRecenterSettings recenter;
+            if (currentForm == CharacterForm.GroundVehicle && vehicle != null && vehicleConfig != null)
+            {
+                state.planarVelocity = vehicle.PlanarVelocity;
+                state.speed01 = state.planarVelocity.magnitude / Mathf.Max(0.1f, vehicleConfig.maxSpeed);
+                state.fovMin = vehicleConfig.vehicleFovMin;
+                state.fovMax = vehicleConfig.vehicleFovMax;
+                state.fovSmoothTime = vehicleConfig.fovSmoothTime;
+                state.lookAheadMax = vehicleConfig.lookAheadMax;
+                state.lookAheadSmoothTime = vehicleConfig.lookAheadSmoothTime;
+                state.recenter = vehicleConfig.kidAssist;
+                recenter = vehicleConfig.cameraRecenter;
+            }
+            else if (currentForm == CharacterForm.AirVehicle && airVehicle != null && flightConfig != null)
+            {
+                state.planarVelocity = airVehicle.PlanarVelocity;
+                state.speed01 = state.planarVelocity.magnitude / Mathf.Max(0.1f, flightConfig.maxSpeed);
+                state.fovMin = flightConfig.airFovMin;
+                state.fovMax = flightConfig.airFovMax;
+                state.fovSmoothTime = flightConfig.fovSmoothTime;
+                recenter = flightConfig.cameraRecenter;
+            }
+            else
+            {
+                return false;
+            }
+
+            state.speed01 = Mathf.Clamp01(state.speed01);
+            state.recenter |= recenter.enabled;
+            state.recenterDelay = recenter.delay;
+            state.recenterSpeed = recenter.degreesPerSecond;
+            return true;
+        }
+
+        /// <summary>
+        /// Robot Mode is much taller than either alt-mode. If it would grow into something, step to the nearest free spot.
+        /// Transforming is always allowed: with no free spot nearby, the hero stays put.
+        /// </summary>
+        void MoveToRobotClearance()
+        {
+            if (controller == null)
+            {
+                return;
+            }
+
+            Vector3 start = transform.position;
+            if (RobotFits(start))
+            {
+                return;
+            }
+
+            float reach = Feel.transformClearanceRadius;
+            for (int ring = 1; ring <= 4; ring++)
+            {
+                float distance = reach * ring / 4f;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 direction = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward;
+                    if (TryClearance(start, direction * distance))
+                    {
+                        return;
+                    }
+                }
+
+                // Down helps under a roof while hovering; up helps on uneven ground.
+                if (TryClearance(start, Vector3.down * distance) || TryClearance(start, Vector3.up * distance))
+                {
+                    return;
+                }
+            }
+        }
+
+        bool TryClearance(Vector3 start, Vector3 offset)
+        {
+            // The small alt-mode body must be able to travel there, so a hero never pops through a wall.
+            Vector3 chest = start + controller.center;
+            if (Physics.Linecast(chest, chest + offset, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(transform))
+            {
+                return false;
+            }
+
+            if (!RobotFits(start + offset))
+            {
+                return false;
+            }
+
+            controller.enabled = false;
+            transform.position = start + offset;
+            controller.enabled = true;
+            return true;
+        }
+
+        bool RobotFits(Vector3 position)
+        {
+            GetColliderShape(CharacterForm.Robot, out float height, out float radius, out Vector3 center, out _);
+            float inner = radius * 0.92f;
+            Vector3 middle = position + center;
+            float half = Mathf.Max(0f, height * 0.5f - inner - ClearanceSkin);
+            int count = Physics.OverlapCapsuleNonAlloc(middle + Vector3.down * half, middle + Vector3.up * half, inner, clearanceHits, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (!clearanceHits[i].transform.IsChildOf(transform))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         void ApplySimulationOwners(CharacterForm form)
@@ -436,11 +582,15 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            float height;
-            float radius;
-            Vector3 center;
-            float step;
+            GetColliderShape(form, out float height, out float radius, out Vector3 center, out float step);
+            controller.height = height;
+            controller.radius = radius;
+            controller.center = center;
+            controller.stepOffset = Mathf.Min(step, height - 0.02f);
+        }
 
+        void GetColliderShape(CharacterForm form, out float height, out float radius, out Vector3 center, out float step)
+        {
             if (form == CharacterForm.GroundVehicle)
             {
                 VehicleMovementConfig config = vehicleConfig;
@@ -475,10 +625,6 @@ namespace TransformersUltimateBattle
             }
 
             height = Mathf.Max(height, radius * 2f + 0.02f);
-            controller.height = height;
-            controller.radius = radius;
-            controller.center = center;
-            controller.stepOffset = Mathf.Min(step, height - 0.02f);
         }
 
         void StabilizeCollider()
@@ -505,7 +651,7 @@ namespace TransformersUltimateBattle
             ResolveCameraRig();
             if (cameraRig != null)
             {
-                cameraRig.SetFormFraming(currentForm);
+                cameraRig.SetFormFraming(currentForm, Feel.framingSmoothTime);
                 if (punchFov)
                 {
                     cameraRig.AddFovPunch(allowedAltMode == AltModeKind.AirVehicle ? 4.2f : 3.6f);

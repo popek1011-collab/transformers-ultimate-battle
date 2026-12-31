@@ -404,7 +404,8 @@ namespace TransformersUltimateBattle
             {
                 "Move                  WASD",
                 "Aim / Look            Mouse",
-                "Jump / Jet Altitude   Space, Left Ctrl / C",
+                "Jump / Hover Height   Space, Left Ctrl / C",
+                "Drift (Car)           Left Ctrl / C + Steer",
                 "Fire                  Left Click",
                 "Reload                R",
                 "Melee                 F or V",
@@ -418,7 +419,8 @@ namespace TransformersUltimateBattle
             {
                 "Move                  Left Stick",
                 "Aim / Look            Right Stick",
-                "Jump / Jet Altitude   A / Cross, B / Circle",
+                "Jump / Hover Height   A / Cross, B / Circle",
+                "Drift (Car)           B / Circle + Steer",
                 "Fire                  Right Trigger",
                 "Reload                X / Square",
                 "Melee                 R3 (Right Stick Click)",
@@ -463,7 +465,7 @@ namespace TransformersUltimateBattle
 
             for (int i = 0; i < lines.Length; i++)
             {
-                Text line = CreateLabel(column.transform, "Line" + i, 20, TextAnchor.MiddleLeft, new Vector2(24f, -60f - i * 36f), new Vector2(452f, 36f), new Vector2(0f, 1f));
+                Text line = CreateLabel(column.transform, "Line" + i, 20, TextAnchor.MiddleLeft, new Vector2(24f, -60f - i * 33f), new Vector2(452f, 36f), new Vector2(0f, 1f));
                 line.text = lines[i];
             }
         }

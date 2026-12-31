@@ -13,23 +13,71 @@ MonoBehaviour:
   m_Name: Melee_Torque
   m_EditorClassIdentifier: 
   damage: 55
-  windupTime: 0.08
-  activeTime: 0.16
-  recoveryTime: 0.3
+  comboCount: 3
+  comboHits:
+  - windupTime: 0.08
+    activeTime: 0.13
+    recoveryTime: 0.25
+    damageScale: 0.7
+    hitstopTime: 0.07
+    knockbackSpeed: 3.5
+    meleeTrauma: 0.25
+    swingStart: {x: -40, y: 50}
+    swingEnd: {x: 35, y: -40}
+  - windupTime: 0.08
+    activeTime: 0.13
+    recoveryTime: 0.25
+    damageScale: 0.7
+    hitstopTime: 0.07
+    knockbackSpeed: 3.5
+    meleeTrauma: 0.25
+    swingStart: {x: -30, y: -45}
+    swingEnd: {x: 30, y: 50}
+  - windupTime: 0.12
+    activeTime: 0.13
+    recoveryTime: 0.25
+    damageScale: 1
+    hitstopTime: 0.1
+    knockbackSpeed: 6.5
+    meleeTrauma: 0.4
+    swingStart: {x: -95, y: 20}
+    swingEnd: {x: 55, y: -20}
   inputBufferTime: 0.25
+  comboChainStart: 0.35
+  comboResetTime: 0.5
+  lungeAssistRange: 6.5
+  lungeAssistAngle: 50
+  lungeAssistAngleMouse: 30
   lungeDistance: 2.4
   lungeDuration: 0.16
-  lungeAssistAngle: 40
-  lungeAssistRange: 7
   lungeStopDistance: 1.9
+  lungeTrackDegrees: 20
+  lungeHitEaseTime: 0.05
+  transformMeleeLungeBonus: 0.8
+  transformMeleeBonusSpeed: 17
+  airMeleeVerticalSpeed: -8
+  meleeTurnSpeed: 1080
+  facingReturnTime: 0.1
+  meleeMoveScale: 0.7
   reach: 4.2
-  width: 4.4
+  meleeSweepRadius: 1.2
   heightAboveFeet: 3.8
   depthBelowFeet: 1.4
-  hitstopTime: 0.07
-  cameraKickPitch: 1.1
-  cameraKickYaw: 0.3
-  swingStart: {x: -75, y: 35}
-  swingEnd: {x: 50, y: -30}
+  fireCancel: 1
+  transformCancelAfterHit: 1
+  cancelDelay: 0.03
+  weaponBlendTime: 0.08
+  hitFlinchDegrees: 14
+  hitFlashTime: 0.08
+  hitReactionTime: 0.12
+  knockbackTime: 0.18
+  shakeAmount: 0.7
+  traumaDecay: 2.5
+  shakeMaxDegrees: 1.5
+  shakeFrequency: 22
+  cameraKickPitch: 0.5
+  cameraKickYaw: 0.15
   popOutSize: {x: 0.62, y: 0.62, z: 1.1}
   color: {r: 1, g: 0.55, b: 0.16, a: 1}
+  slashTrailTime: 0.16
+  slashTrailWidth: 0.9
