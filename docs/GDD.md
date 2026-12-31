@@ -66,6 +66,8 @@ A PC co-op multiplayer transforming-mech action game built around combat concept
 
 Two symmetric 5-player squads drop in on even footing, fighting PvE threats and rival players in the same match to capture and hold 3 resource caches. Zero-cooldown Car and Air alt-modes shrink travel time between skirmishes and objectives, while Robot mode delivers full Primary + Secondary gunplay and close-range pop-out melee.
 
+> **Note (Dec 30, 2026):** [Driving, Hover and Melee Feel](research-feel-driving-flight-melee.md) is a v1 input for vehicle and hover feel, transformation continuity, camera behavior and melee feel.
+
 ## 5. Win / Lose Condition & Progression
 
 - **Win Condition:** Reach the target score by holding Flux Core caches over time; more caches held accelerates score gain
