@@ -27,7 +27,7 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Passive:** Momentum Shift — Transforming from car to robot preserves a short burst of forward slide momentum.
 - **Playstyle:** Fastest ground scout; dives backline marksmen, harasses flanks, and zips out before taking heavy hits.
 - **Original slice plan:** v1-03 (Ground Transform Lead)
-- *Note:* Open question: whether Ben's fox scout replaces Sparkline as the Vanguard Speedster.
+- *Note:* Open question: whether Flicker, Ben's fox scout, replaces Sparkline as the Vanguard Speedster.
 
 ### Kestrel
 - **Role:** Ranged Marksman
@@ -58,7 +58,7 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Original slice plan:** v1-01 / v1-02 (Core Sandbox Test Rig)
 - *Note:* Concept sheet approved.
 - *Note:* Now the Vanguard Tank; previously listed as Brawler / Bruiser. The existing combat kit is retained.
-- *Note:* Open question: whether the green Vanguard heavy tank replaces Torque as hero Tank or joins as a new hero.
+- *Note:* Stays the hero Tank. The green heavy tank, Mossback, joins as a Brawler instead of replacing him.
 - *Concept sheet:* see `docs/concept-art/`
 
 ### Liftwing
@@ -73,7 +73,7 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Playstyle:** Mobile team enabler who swoops between lanes to keep frontline fighters alive and top off flankers.
 - **Original slice plan:** v1-06 (5-Role Kit Pass)
 
-### Fox Scout (Unnamed) *(pending)*
+### Flicker *(working name, pending)*
 - **Role:** Speedster / Flanker
 - **Alt-mode:** Ground — Sports Car
 - **Look:** Orange, white, charcoal, and cyan. Fox-ear helmet fins and a cyan visor.
@@ -81,8 +81,8 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Alt-mode weapon:** Pop-Up Roof Cannon (tucks away; usable while driving; deliberately low damage and a fast fire rate)
 - **Playstyle:** Scout, similar to the scout role in Overwatch.
 - **Melee:** Energy Dagger
-- *Note:* Designed by Ben. Name still open.
-- *Note:* Open question: whether he replaces Sparkline as the Vanguard Speedster.
+- *Note:* Designed by Ben. Flicker is a working name for the fox scout.
+- *Note:* Open question: whether Flicker replaces Sparkline as the Vanguard Speedster.
 - *Concept sheet:* see `docs/concept-art/`
 
 ### Clank *(pending)*
@@ -97,13 +97,13 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - *Note:* The name Clank overlaps with Sony's Ratchet & Clank. Check the name before release.
 - *Concept sheet:* see `docs/concept-art/`
 
-### Green Heavy Tank (Unnamed) *(pending)*
-- **Role:** Role Open
+### Mossback *(working name, pending)*
+- **Role:** Brawler / Bruiser
 - **Alt-mode:** Ground — Battle Tank
 - **Look:** Forest green, sand tan, gunmetal, and cyan. Crested helmet and chevron shield.
 - **Shield:** Chevron Shield
-- *Note:* Needs a name.
-- *Note:* Open question: replaces Torque as the Vanguard Tank, or joins as a new hero, possibly as a Brawler.
+- *Note:* Mossback is a working name for the green Vanguard heavy tank.
+- *Note:* Joins as a new hero. Torque stays the hero Tank.
 - *Note:* The tank views need a color fix before modeling.
 - *Concept sheet:* see `docs/concept-art/`
 
@@ -126,7 +126,7 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - *Note:* Use the redesigned sheet for the robot. Its tank views are mislabeled; use the earlier sheet for the correct tank front and top views.
 - *Concept sheet:* see `docs/concept-art/`
 
-### Razorwind
+### Shredline *(working name)*
 - **Role:** Speedster / Flanker
 - **Alt-mode:** Air — Agile Interceptor Jet
 - **Look:** Obsidian & acid-lime forward-swept wings with razor-sharp comic speed lines and neon afterburner streaks.
@@ -137,7 +137,7 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Passive:** Afterburn — Eliminating a target grants instant top speed on the next transform into jet mode.
 - **Playstyle:** High-tempo aerial assassin who dives isolated targets from above and darts back into the sky.
 - **Original slice plan:** v1-06 (5-Role Kit Pass)
-- *Note:* Name clash with Razorwing, the Syndicate Marksman. Recommended: rename Razorwind.
+- *Note:* Shredline is a working name. Renamed from Razorwind, which was too close to Razorwing, the Syndicate Marksman.
 
 ### Deadbolt
 - **Role:** Ranged Marksman
@@ -189,10 +189,8 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 
 ## Open Questions
 
-- **Fox scout name:** What should Ben's Vanguard fox scout be called?
-- **Fox scout vs. Sparkline:** Does the fox scout replace Sparkline as the Vanguard Speedster / Flanker?
-- **Green Vanguard heavy tank:** Replace Torque as Vanguard Tank, or join as a new hero (possibly a Brawler)? Needs a name.
-- **Razorwind rename:** Rename Razorwind (Syndicate Speedster) because it's too close to Razorwing (recommended).
+- **Working names:** Confirm or change Flicker (fox scout), Mossback (green Vanguard heavy tank), and Shredline (Syndicate Speedster, formerly Razorwind) before release.
+- **Flicker vs. Sparkline:** Does Flicker replace Sparkline as the Vanguard Speedster / Flanker?
 - **Razorwing replacing Deadbolt:** Proposed, confirm with Ryan.
 - **Clank name check:** Overlaps with Sony's Ratchet & Clank; check before release.
 
