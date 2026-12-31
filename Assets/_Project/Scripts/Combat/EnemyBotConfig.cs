@@ -9,9 +9,9 @@ namespace TransformersUltimateBattle
     }
 
     /// <summary>
-    /// Tunable Decepticon-style combat bot stats. Designers iterate on the asset without touching code.
+    /// Tunable Syndicate combat bot stats. Designers iterate on the asset without touching code.
     /// </summary>
-    [CreateAssetMenu(fileName = "EnemyBotConfig", menuName = "Transformers Ultimate Battle/Enemy Bot Config")]
+    [CreateAssetMenu(fileName = "EnemyBotConfig", menuName = "MetalShift/Enemy Bot Config")]
     public sealed class EnemyBotConfig : ScriptableObject
     {
         [Header("Vitals")]

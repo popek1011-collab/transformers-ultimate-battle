@@ -56,6 +56,11 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
+            if (GamePauseState.IsMatchOver)
+            {
+                return;
+            }
+
             if (respawning)
             {
                 TickRespawn();
@@ -72,7 +77,7 @@ namespace TransformersUltimateBattle
 
         public bool ApplyDamage(float amount, Vector3 hitPoint)
         {
-            if (respawning || amount <= 0f || health <= 0f)
+            if (respawning || amount <= 0f || health <= 0f || GamePauseState.IsMatchOver)
             {
                 return false;
             }
@@ -89,6 +94,13 @@ namespace TransformersUltimateBattle
             }
 
             return true;
+        }
+
+        /// <summary>Match override for where and how fast heroes come back. The sandbox keeps its own values.</summary>
+        public void SetTeamSpawn(Transform spawnPoint, float delay)
+        {
+            heroSpawnPoint = spawnPoint;
+            respawnDelay = delay;
         }
 
         public void RestoreFull()

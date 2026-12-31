@@ -5,7 +5,7 @@ namespace TransformersUltimateBattle
     /// <summary>
     /// Data-driven hover gunship tuning for Kestrel AirVehicle form.
     /// </summary>
-    [CreateAssetMenu(fileName = "AirFlightConfig", menuName = "Transformers Ultimate Battle/Air Flight Config")]
+    [CreateAssetMenu(fileName = "AirFlightConfig", menuName = "MetalShift/Air Flight Config")]
     public sealed class AirFlightConfig : ScriptableObject
     {
         [Header("Horizontal")]
