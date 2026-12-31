@@ -2,7 +2,7 @@
 
 All robot modes follow Kestrel's style: tall, lean, serious proportions, not chibi or goofy. Air alt-modes are hovering VTOL gunships. See the [GDD](../GDD.md) for surface-wear rules and the Blender pipeline. Characters and kits are in `docs/ROSTER.md`.
 
-- [torque.jpg](torque.jpg) — **Torque:** Vanguard Tank; blue-and-white muscle car; close-range punching and heavy piston melee, Heavy Scatter Cannon secondary, and primary robot and vehicle guns.
+- [torque.jpg](torque.jpg) — **Torque:** Vanguard Brawler; blue-and-white muscle car; close-range punching and heavy piston melee, Heavy Scatter Cannon secondary, and primary robot and vehicle guns.
 - [kestrel.jpg](kestrel.jpg) — **Kestrel:** Vanguard Marksman; white-and-crimson hover gunship with under-wing cannons; long rifle, Burst Sidearm Pistol secondary, and fast energy-blade melee. Style reference for all robot art.
 - [fox-scout.jpg](fox-scout.jpg) — **Flicker (working name; fox scout):** Vanguard Speedster/scout; orange-and-white sports car with a low-damage, fast-firing pop-up roof cannon usable while driving; energy dagger and blaster pistol.
 - [clank.jpg](clank.jpg) — **Clank:** Vanguard Medic/Support; ambulance whose front headlight fires the heal beam while driving; healing beam and pistol.
@@ -11,7 +11,7 @@ All robot modes follow Kestrel's style: tall, lean, serious proportions, not chi
 - [razorwing-rotor-blade.jpg](razorwing-rotor-blade.jpg) — **Razorwing rotor blade study:** Syndicate Marksman; attack helicopter; shows the four-bladed tail rotor detaching into a handheld melee weapon, used while the sniper rifle rests on his back.
 - [dreadnought.jpg](dreadnought.jpg) — **Dreadnought:** Syndicate Tank; siege tank; chest launchers, shoulder cannon, and scythe. Use this sheet for the current robot design and [dreadnought-tank-views.jpg](dreadnought-tank-views.jpg) for the tank views.
 - [dreadnought-tank-views.jpg](dreadnought-tank-views.jpg) — **Dreadnought (earlier sheet):** Syndicate Tank; authoritative front, side, and top views of the siege tank with its main cannon; same weapons (chest launchers, shoulder cannon, scythe). Do not use its older robot views.
-- [vanguard-heavy-tank.jpg](vanguard-heavy-tank.jpg) — **Mossback (working name; green heavy tank):** Vanguard Brawler; battle tank; chevron shield, with a shoulder cannon and chest tubes shown on the robot.
+- [vanguard-heavy-tank.jpg](vanguard-heavy-tank.jpg) — **Mossback (working name; green heavy tank):** Vanguard Tank; battle tank; chevron shield, with a shoulder cannon and chest tubes shown on the robot.
 
 ## Art fixes pending before modeling
 

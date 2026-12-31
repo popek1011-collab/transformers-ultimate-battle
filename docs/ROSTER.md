@@ -1,33 +1,30 @@
 # MetalShift: Ultimate Battle — Roster & Kit Spec
 
-Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 per faction) is kept; newer concepts from Ben's drawings are marked *pending*. Concept sheets are in `docs/concept-art/`. All robot art follows Kestrel's tall, lean, serious style.
+Exported Dec 30, 2026 from the roster page. The Vanguard five are final; heroes they replaced are kept under [Cut / Bench](#cut--bench). On the Syndicate side, newer concepts from Ben's drawings are marked *pending*. Concept sheets are in `docs/concept-art/`. All robot art follows Kestrel's tall, lean, serious style.
 
 ## Vanguard (Heroes)
 
-### Bulwark
+### Mossback *(working name)*
 - **Role:** Frontline Tank
-- **Alt-mode:** Ground — Heavy Armored Hauler
-- **Look:** Cobalt & safety-yellow cel-shaded chassis with oversized comic-book shoulder bumpers and glowing cyan shield projectors.
-- **Robot weapon:** Twin Heavy Pulse Cannon (high impact, steady recoil, tight mid-range spread)
-- **Alt-mode weapon:** Roof-Mounted Suppression Repeater (lower DPS, wide arc while rolling forward)
-- **Ability 1:** Aegis Wall — Projects a wide directional energy barrier that blocks incoming fire while teammates shoot through.
-- **Ability 2:** Ram Charge — Brief armored surge that knocks back enemies contesting a Flux Core cache.
-- **Passive:** Heavy Chassis — Reduced knockback and bonus armor plating for 2 seconds right after transforming to robot mode.
-- **Playstyle:** Anchors objectives, escorts the team across open lanes, and punishes anyone who overextends.
-- **Original slice plan:** v1-06 (5-Role Kit Pass)
+- **Alt-mode:** Ground — Battle Tank
+- **Look:** Forest green, sand tan, gunmetal, and cyan. Crested helmet and chevron shield.
+- **Shield:** Chevron Shield
+- *Note:* Mossback is a working name for the green Vanguard heavy tank.
+- *Note:* Replaces Bulwark as the Vanguard Tank.
+- *Note:* The tank views need a color fix before modeling.
+- *Concept sheet:* see `docs/concept-art/`
 
-### Sparkline
+### Flicker *(working name)*
 - **Role:** Speedster / Flanker
-- **Alt-mode:** Ground — Compact Rally Coupe
-- **Look:** Bright electric-gold & matte-black hatchback mech with neon tire trails and snappy pop-art transformation flashes.
-- **Robot weapon:** Dual Rapid Plasma Pistols (crisp high-rate bursts with tight tracking accuracy)
-- **Alt-mode weapon:** Hood-Mounted Twin Blasters (light chip damage while drifting around targets)
-- **Ability 1:** Nitro Drift — Instant directional dash in robot mode or sharp turbo-drift boost in car mode.
-- **Ability 2:** Arc Flash — Throws a bouncing stun-spark that briefly disrupts enemy aim and slows movement.
-- **Passive:** Momentum Shift — Transforming from car to robot preserves a short burst of forward slide momentum.
-- **Playstyle:** Fastest ground scout; dives backline marksmen, harasses flanks, and zips out before taking heavy hits.
-- **Original slice plan:** v1-03 (Ground Transform Lead)
-- *Note:* Open question: whether Flicker, Ben's fox scout, replaces Sparkline as the Vanguard Speedster.
+- **Alt-mode:** Ground — Sports Car
+- **Look:** Orange, white, charcoal, and cyan. Fox-ear helmet fins and a cyan visor.
+- **Robot weapon:** Small Blaster Pistol
+- **Alt-mode weapon:** Pop-Up Roof Cannon (tucks away; usable while driving; deliberately low damage and a fast fire rate)
+- **Playstyle:** Scout, similar to the scout role in Overwatch.
+- **Melee:** Energy Dagger
+- *Note:* Designed by Ben. Flicker is a working name for the fox scout.
+- *Note:* Replaces Sparkline as the Vanguard Speedster.
+- *Concept sheet:* see `docs/concept-art/`
 
 ### Kestrel
 - **Role:** Ranged Marksman
@@ -45,7 +42,7 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - *Concept sheet:* see `docs/concept-art/`
 
 ### Torque
-- **Role:** Frontline Tank
+- **Role:** Brawler / Bruiser
 - **Alt-mode:** Ground — Muscle Interceptor
 - **Look:** Cobalt blue, white, gunmetal, and amber. Transforms into a muscle interceptor car.
 - **Robot weapon (primary):** existing greybox robot gun (`Weapon_Torque_Robot`); final name TBD
@@ -57,35 +54,10 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Playstyle:** Aggressive mid-range scrapper who thrives in chaotic skirmishes around caches and corridors.
 - **Original slice plan:** v1-01 / v1-02 (Core Sandbox Test Rig)
 - *Note:* Concept sheet approved.
-- *Note:* Now the Vanguard Tank; previously listed as Brawler / Bruiser. The existing combat kit is retained.
-- *Note:* Stays the hero Tank. The green heavy tank, Mossback, joins as a Brawler instead of replacing him.
+- *Note:* Torque is the Vanguard Brawler. The Vanguard Tank is Mossback.
 - *Concept sheet:* see `docs/concept-art/`
 
-### Liftwing
-- **Role:** Support / Healer
-- **Alt-mode:** Air — Rescue Tilt-Rotor Chopper
-- **Look:** Mint-teal & crisp-white rescue frame with twin glowing rotor halos that spin into twin repair rings on its back.
-- **Robot weapon:** Precision Repair/Pulse Carbine (accurate 3-round bursts against foes; heals allies on direct lock)
-- **Alt-mode weapon:** Chin-Turret Light Repeater (gentle suppressive fire while hovering to reach wounded allies)
-- **Ability 1:** Repair Beacon — Drops a glowing field generator that steadily heals nearby allies in its radius.
-- **Ability 2:** Airlift Tether — Fires a speed-and-shield tether to one ally, helping them disengage or push in.
-- **Passive:** First Responder — Moves faster in chopper mode when flying toward a low-health teammate.
-- **Playstyle:** Mobile team enabler who swoops between lanes to keep frontline fighters alive and top off flankers.
-- **Original slice plan:** v1-06 (5-Role Kit Pass)
-
-### Flicker *(working name, pending)*
-- **Role:** Speedster / Flanker
-- **Alt-mode:** Ground — Sports Car
-- **Look:** Orange, white, charcoal, and cyan. Fox-ear helmet fins and a cyan visor.
-- **Robot weapon:** Small Blaster Pistol
-- **Alt-mode weapon:** Pop-Up Roof Cannon (tucks away; usable while driving; deliberately low damage and a fast fire rate)
-- **Playstyle:** Scout, similar to the scout role in Overwatch.
-- **Melee:** Energy Dagger
-- *Note:* Designed by Ben. Flicker is a working name for the fox scout.
-- *Note:* Open question: whether Flicker replaces Sparkline as the Vanguard Speedster.
-- *Concept sheet:* see `docs/concept-art/`
-
-### Clank *(pending)*
+### Clank
 - **Role:** Support / Healer
 - **Alt-mode:** Ground — Ambulance
 - **Look:** White, emergency red, cyan, charcoal, and amber. Red cross on the chest, siren light pods on the helmet, and an amber forearm beacon.
@@ -94,17 +66,8 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Playstyle:** Medic.
 - **Sidearm:** Small Sidearm Pistol
 - *Note:* Designed by Ben.
+- *Note:* Replaces Liftwing as the Vanguard Support.
 - *Note:* The name Clank overlaps with Sony's Ratchet & Clank. Check the name before release.
-- *Concept sheet:* see `docs/concept-art/`
-
-### Mossback *(working name, pending)*
-- **Role:** Brawler / Bruiser
-- **Alt-mode:** Ground — Battle Tank
-- **Look:** Forest green, sand tan, gunmetal, and cyan. Crested helmet and chevron shield.
-- **Shield:** Chevron Shield
-- *Note:* Mossback is a working name for the green Vanguard heavy tank.
-- *Note:* Joins as a new hero. Torque stays the hero Tank.
-- *Note:* The tank views need a color fix before modeling.
 - *Concept sheet:* see `docs/concept-art/`
 
 ## Syndicate (Villains)
@@ -128,16 +91,17 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 
 ### Shredline *(working name)*
 - **Role:** Speedster / Flanker
-- **Alt-mode:** Air — Agile Interceptor Jet
-- **Look:** Obsidian & acid-lime forward-swept wings with razor-sharp comic speed lines and neon afterburner streaks.
+- **Alt-mode:** Ground — Street Bike
+- **Look:** Obsidian & acid-lime street bike with razor-sharp comic speed lines and neon exhaust streaks.
 - **Robot weapon:** Twin Shredder SMGs (fast close-range burst rifles with crisp accuracy up close)
-- **Alt-mode weapon:** Nose-Cone Micro-Blasters (light strafing shots during low-altitude flybys)
-- **Ability 1:** Dive Slash — Drops out of jet mode into a fast lunge strike that resets partially on eliminations.
+- **Alt-mode weapon:** Front-Fairing Micro-Blasters (light strafing shots during fast ride-bys)
+- **Ability 1:** Dive Slash — Springs out of bike mode into a fast lunge strike that resets partially on eliminations.
 - **Ability 2:** Chaff Decoy — Leaves a brief holographic flare that breaks lock-on and obscures enemy vision.
-- **Passive:** Afterburn — Eliminating a target grants instant top speed on the next transform into jet mode.
-- **Playstyle:** High-tempo aerial assassin who dives isolated targets from above and darts back into the sky.
+- **Passive:** Afterburn — Eliminating a target grants instant top speed on the next transform into bike mode.
+- **Playstyle:** High-tempo street assassin who rushes isolated targets from the flanks and speeds away.
 - **Original slice plan:** v1-06 (5-Role Kit Pass)
 - *Note:* Shredline is a working name. Renamed from Razorwind, which was too close to Razorwing, the Syndicate Marksman.
+- *Note:* Alt-mode changed from an interceptor jet to a ground street bike. The weapon, ability and playstyle text was adapted to match.
 
 ### Deadbolt
 - **Role:** Ranged Marksman
@@ -187,10 +151,54 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - *Note:* Replaces Deadbolt as the Syndicate Marksman: proposed, confirm with Ryan.
 - *Concept sheet:* see `docs/concept-art/`
 
+## Cut / Bench
+
+Vanguard heroes that are no longer in the roster. Their kits are kept here for reference.
+
+### Bulwark
+- **Role:** Frontline Tank
+- **Alt-mode:** Ground — Heavy Armored Hauler
+- **Look:** Cobalt & safety-yellow cel-shaded chassis with oversized comic-book shoulder bumpers and glowing cyan shield projectors.
+- **Robot weapon:** Twin Heavy Pulse Cannon (high impact, steady recoil, tight mid-range spread)
+- **Alt-mode weapon:** Roof-Mounted Suppression Repeater (lower DPS, wide arc while rolling forward)
+- **Ability 1:** Aegis Wall — Projects a wide directional energy barrier that blocks incoming fire while teammates shoot through.
+- **Ability 2:** Ram Charge — Brief armored surge that knocks back enemies contesting a Flux Core cache.
+- **Passive:** Heavy Chassis — Reduced knockback and bonus armor plating for 2 seconds right after transforming to robot mode.
+- **Playstyle:** Anchors objectives, escorts the team across open lanes, and punishes anyone who overextends.
+- **Original slice plan:** v1-06 (5-Role Kit Pass)
+- *Note:* Benched. Replaced by Mossback as the Vanguard Tank.
+
+### Sparkline
+- **Role:** Speedster / Flanker
+- **Alt-mode:** Ground — Compact Rally Coupe
+- **Look:** Bright electric-gold & matte-black hatchback mech with neon tire trails and snappy pop-art transformation flashes.
+- **Robot weapon:** Dual Rapid Plasma Pistols (crisp high-rate bursts with tight tracking accuracy)
+- **Alt-mode weapon:** Hood-Mounted Twin Blasters (light chip damage while drifting around targets)
+- **Ability 1:** Nitro Drift — Instant directional dash in robot mode or sharp turbo-drift boost in car mode.
+- **Ability 2:** Arc Flash — Throws a bouncing stun-spark that briefly disrupts enemy aim and slows movement.
+- **Passive:** Momentum Shift — Transforming from car to robot preserves a short burst of forward slide momentum.
+- **Playstyle:** Fastest ground scout; dives backline marksmen, harasses flanks, and zips out before taking heavy hits.
+- **Original slice plan:** v1-03 (Ground Transform Lead)
+- *Note:* Benched. Replaced by Flicker as the Vanguard Speedster.
+
+### Liftwing
+- **Role:** Support / Healer
+- **Alt-mode:** Air — Rescue Tilt-Rotor Chopper
+- **Look:** Mint-teal & crisp-white rescue frame with twin glowing rotor halos that spin into twin repair rings on its back.
+- **Robot weapon:** Precision Repair/Pulse Carbine (accurate 3-round bursts against foes; heals allies on direct lock)
+- **Alt-mode weapon:** Chin-Turret Light Repeater (gentle suppressive fire while hovering to reach wounded allies)
+- **Ability 1:** Repair Beacon — Drops a glowing field generator that steadily heals nearby allies in its radius.
+- **Ability 2:** Airlift Tether — Fires a speed-and-shield tether to one ally, helping them disengage or push in.
+- **Passive:** First Responder — Moves faster in chopper mode when flying toward a low-health teammate.
+- **Playstyle:** Mobile team enabler who swoops between lanes to keep frontline fighters alive and top off flankers.
+- **Original slice plan:** v1-06 (5-Role Kit Pass)
+- *Note:* Benched. Replaced by Clank as the Vanguard Support.
+
 ## Open Questions
 
 - **Working names:** Confirm or change Flicker (fox scout), Mossback (green Vanguard heavy tank), and Shredline (Syndicate Speedster, formerly Razorwind) before release.
-- **Flicker vs. Sparkline:** Does Flicker replace Sparkline as the Vanguard Speedster / Flanker?
+- **Unfinished kits:** Mossback, Flicker and Clank have no abilities or passives yet, and Mossback has no weapons listed.
+- **Shredline concept art:** The street bike has no concept sheet yet.
 - **Razorwing replacing Deadbolt:** Proposed, confirm with Ryan.
 - **Clank name check:** Overlaps with Sony's Ratchet & Clank; check before release.
 
