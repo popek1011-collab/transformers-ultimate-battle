@@ -1,6 +1,6 @@
 """Shared Blender helpers for the MetalShift character build scripts.
 
-Not run on its own: build_torque.py and build_kestrel.py import it. The method is the one used for the Fox Scout.
+Not run on its own: every build_<name>.py imports it. The method is the one used for the Fox Scout.
 Models face Blender -Y with +Z up, which the FBX export turns into Unity +Z forward, +Y up. Sizes are in metres.
 """
 
@@ -561,10 +561,13 @@ def render_shots(robot, alt, robot_pose, shots, out_dir, samples):
 
 def render_checks(robot, alt, out_dir):
     height = max((o.matrix_world @ v.co).z for o in family(robot) if o.type == "MESH" for v in o.data.vertices)
+    corners = [o.matrix_world @ v.co - alt.location for o in family(alt) if o.type == "MESH" for v in o.data.vertices]
+    span = 1.08 * max(max(c[k] for c in corners) - min(c[k] for c in corners) for k in (0, 1))
+    middle = [(max(c[k] for c in corners) + min(c[k] for c in corners)) / 2 for k in range(3)]
     studio = Studio(samples=8)
     for view, d in {"front": (0, -1, 0), "side": (-1, 0, 0), "back": (0, 1, 0), "quarter": (-0.8, -1, 0.35), "quarter_back": (0.8, 1, 0.45)}.items():
         studio.shoot(os.path.join(out_dir, "robot_%s.png" % view), robot, alt, d, (0, 0, height / 2), 12, (470, 640), ortho=1.12 * height)
-        studio.shoot(os.path.join(out_dir, "alt_%s.png" % view), alt, robot, d, (0, 0, 0.7), 8, (800, 400), ortho=5.0)
-    studio.shoot(os.path.join(out_dir, "alt_top.png"), alt, robot, (0, -0.001, 1), (0, 0, 0.6), 8, (560, 560), ortho=5.0)
+        studio.shoot(os.path.join(out_dir, "alt_%s.png" % view), alt, robot, d, middle, 10, (800, 480), ortho=span)
+    studio.shoot(os.path.join(out_dir, "alt_top.png"), alt, robot, (0, -0.001, 1), middle, 10, (560, 560), ortho=span)
     studio.shoot(os.path.join(out_dir, "robot_head.png"), robot, alt, (-0.5, -1, 0.12), (0, 0, 0.85 * height), 12, (560, 560), ortho=0.46 * height)
     studio.close()
