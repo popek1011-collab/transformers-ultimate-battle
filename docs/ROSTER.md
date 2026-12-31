@@ -88,7 +88,8 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 ### Clank *(pending)*
 - **Role:** Support / Healer
 - **Alt-mode:** Ground — Ambulance
-- **Look:** White, emergency red, cyan, charcoal, and amber. Red cross on the chest, siren light pods on the helmet, and an amber forearm beacon.
+- **Look:** White, emergency red, cyan, charcoal, and amber. Green medic plus on the chest, siren light pods on the helmet, and an amber forearm beacon.
+- *Note:* **The red cross is off-limits.** A red cross on white is a legally protected emblem. Use a green plus on white for all medic art, UI and icons. The concept sheet still shows the old red cross; do not copy it.
 - **Robot weapon:** Healing Beam Projector
 - **Alt-mode weapon:** Headlight Healing Beam (fires from the front headlight, so Clank can heal while driving)
 - **Playstyle:** Medic.
