@@ -29,7 +29,7 @@ COLORS = {  # name: (sRGB colour, glow). Read off the concept sheet palette; Rub
 }
 B, W, G, A, T, X = range(6)
 
-ROBOT_HEIGHT = 2.60  # sole to antenna tip
+ROBOT_HEIGHT = 4.80  # matches the hero's height in the game; sole to antenna tip
 
 # Robot joints for the left (+X) side, before scaling to ROBOT_HEIGHT
 HIP = (0.175, 0.0, 1.24)
@@ -510,8 +510,8 @@ def build_arch_lip(p, s, axle):
 
 if __name__ == "__main__":
     kit.run("Torque", COLORS, build_robot, build_car, ROBOT_POSE, [
-        ("torque-robot.png", "robot", (-0.60, -1, 0.14), (0, 0, 1.28), 7.4, (1200, 1500), 80),
-        ("torque-robot-back.png", "robot", (0.65, 1, 0.20), (0, 0, 1.28), 7.4, (1200, 1500), 80),
+        ("torque-robot.png", "robot", (-0.60, -1, 0.14), (0, 0, 0.49 * ROBOT_HEIGHT), 2.85 * ROBOT_HEIGHT, (1200, 1500), 80),
+        ("torque-robot-back.png", "robot", (0.65, 1, 0.20), (0, 0, 0.49 * ROBOT_HEIGHT), 2.85 * ROBOT_HEIGHT, (1200, 1500), 80),
         ("torque-car.png", "alt", (-0.95, -1, 0.42), (0, 0, 0.60), 10.2, (1600, 1000), 75),
         ("torque-car-back.png", "alt", (0.95, 1, 0.50), (0, 0, 0.60), 10.2, (1600, 1000), 75),
-    ], alt_offset=3.0)
+    ], alt_offset=3.4)

@@ -560,10 +560,11 @@ def render_shots(robot, alt, robot_pose, shots, out_dir, samples):
 
 
 def render_checks(robot, alt, out_dir):
+    height = max((o.matrix_world @ v.co).z for o in family(robot) if o.type == "MESH" for v in o.data.vertices)
     studio = Studio(samples=8)
     for view, d in {"front": (0, -1, 0), "side": (-1, 0, 0), "back": (0, 1, 0), "quarter": (-0.8, -1, 0.35), "quarter_back": (0.8, 1, 0.45)}.items():
-        studio.shoot(os.path.join(out_dir, "robot_%s.png" % view), robot, alt, d, (0, 0, 1.3), 8, (470, 640), ortho=2.9)
+        studio.shoot(os.path.join(out_dir, "robot_%s.png" % view), robot, alt, d, (0, 0, height / 2), 12, (470, 640), ortho=1.12 * height)
         studio.shoot(os.path.join(out_dir, "alt_%s.png" % view), alt, robot, d, (0, 0, 0.7), 8, (800, 400), ortho=5.0)
     studio.shoot(os.path.join(out_dir, "alt_top.png"), alt, robot, (0, -0.001, 1), (0, 0, 0.6), 8, (560, 560), ortho=5.0)
-    studio.shoot(os.path.join(out_dir, "robot_head.png"), robot, alt, (-0.5, -1, 0.12), (0, 0, 2.2), 6, (560, 560), ortho=1.2)
+    studio.shoot(os.path.join(out_dir, "robot_head.png"), robot, alt, (-0.5, -1, 0.12), (0, 0, 0.85 * height), 12, (560, 560), ortho=0.46 * height)
     studio.close()

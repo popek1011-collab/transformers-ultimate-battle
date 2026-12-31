@@ -26,7 +26,7 @@ COLORS = {  # name: (sRGB colour, glow). Read off the concept sheet palette; Can
 }
 W, R, S, C, L = range(5)
 
-ROBOT_HEIGHT = 2.60  # sole to helmet fin tip
+ROBOT_HEIGHT = 4.40  # matches the hero's height in the game; sole to helmet fin tip
 
 # Robot joints for the left (+X) side, before scaling to ROBOT_HEIGHT
 HIP = (0.145, 0.0, 1.36)
@@ -384,8 +384,8 @@ def build_wing_cannon(p):
 
 if __name__ == "__main__":
     kit.run("Kestrel", COLORS, build_robot, build_gunship, ROBOT_POSE, [
-        ("kestrel-robot.png", "robot", (-0.60, -1, 0.14), (0, 0, 1.28), 7.4, (1200, 1500), 80),
-        ("kestrel-robot-back.png", "robot", (0.65, 1, 0.20), (0, 0, 1.28), 7.4, (1200, 1500), 80),
+        ("kestrel-robot.png", "robot", (-0.60, -1, 0.14), (0, 0, 0.49 * ROBOT_HEIGHT), 2.85 * ROBOT_HEIGHT, (1200, 1500), 80),
+        ("kestrel-robot-back.png", "robot", (0.65, 1, 0.20), (0, 0, 0.49 * ROBOT_HEIGHT), 2.85 * ROBOT_HEIGHT, (1200, 1500), 80),
         ("kestrel-gunship.png", "alt", (-0.80, -1, 0.42), (0, -0.15, 0.70), 12.6, (1600, 1000), 75),
         ("kestrel-gunship-back.png", "alt", (0.80, 1, 0.55), (0, -0.05, 0.70), 12.6, (1600, 1000), 75),
-    ], alt_offset=4.0)
+    ], alt_offset=4.4)
