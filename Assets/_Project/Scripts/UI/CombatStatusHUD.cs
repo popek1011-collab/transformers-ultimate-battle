@@ -26,12 +26,14 @@ namespace TransformersUltimateBattle
         void OnEnable()
         {
             EnemyBotController.AnyEliminated += OnEnemyEliminated;
+            SquadBot.HitByPlayer += OnSquadBotHit;
             BindHealth();
         }
 
         void OnDisable()
         {
             EnemyBotController.AnyEliminated -= OnEnemyEliminated;
+            SquadBot.HitByPlayer -= OnSquadBotHit;
             UnbindHealth();
         }
 
@@ -74,7 +76,20 @@ namespace TransformersUltimateBattle
             vignetteTimer = 0.28f;
         }
 
+        void OnSquadBotHit(SquadBot _, bool eliminated)
+        {
+            if (eliminated)
+            {
+                CountKnockout();
+            }
+        }
+
         void OnEnemyEliminated(EnemyBotController _)
+        {
+            CountKnockout();
+        }
+
+        void CountKnockout()
         {
             eliminations++;
             if (koLabel != null)

@@ -33,6 +33,9 @@ namespace TransformersUltimateBattle
         public float RespawnRemaining => respawning ? Mathf.Max(0f, respawnTimer) : 0f;
         public int RespawnCountdown => respawning ? Mathf.Max(1, Mathf.CeilToInt(respawnTimer)) : 0;
 
+        /// <summary>Optional: picks a free spawn point for each respawn. The sandbox leaves it empty.</summary>
+        public Func<Transform> SpawnPointChooser { get; set; }
+
         public event Action<float> Damaged;
         public event Action HealthChanged;
         public event Action RespawnStarted;
@@ -96,6 +99,18 @@ namespace TransformersUltimateBattle
             return true;
         }
 
+        /// <summary>Healing from a teammate. Never above the maximum, and never brings back a knocked-out hero.</summary>
+        public void Heal(float amount)
+        {
+            if (!IsAlive || amount <= 0f || health >= maxHealth || GamePauseState.IsMatchOver)
+            {
+                return;
+            }
+
+            health = Mathf.Min(maxHealth, health + amount);
+            HealthChanged?.Invoke();
+        }
+
         /// <summary>Match override for where and how fast heroes come back. The sandbox keeps its own values.</summary>
         public void SetTeamSpawn(Transform spawnPoint, float delay)
         {
@@ -141,6 +156,11 @@ namespace TransformersUltimateBattle
         void FinishRespawn()
         {
             ResolveRefs();
+            if (SpawnPointChooser != null)
+            {
+                heroSpawnPoint = SpawnPointChooser();
+            }
+
             Vector3 spawnPosition = ResolveSpawnPosition();
             Quaternion spawnRotation = ResolveSpawnRotation();
 

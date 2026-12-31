@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000011, type: 3}
+  m_Name: Weapon_Squad_Tank_Robot
+  m_EditorClassIdentifier: 
+  displayName: Siege Cannon
+  fireRate: 1.25
+  damage: 20
+  spreadDegrees: 0.4
+  maxSpreadDegrees: 1.5
+  spreadIncreasePerShot: 0.3
+  spreadRecoveryRate: 4
+  range: 40
+  pelletCount: 1
+  burstCount: 1
+  burstInterval: 0.06
+  magazineSize: 2
+  reloadTime: 1.4
+  recoilPitchKick: 0
+  recoilYawJitter: 0
+  equipTime: 0
+  secondaryTint: {r: 1, g: 0.5, b: 0.16, a: 1}
+  tracerDuration: 0.07
+  muzzleFlashDuration: 0.045

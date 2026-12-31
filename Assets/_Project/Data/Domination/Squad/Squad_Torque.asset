@@ -1,0 +1,144 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000206, type: 3}
+  m_Name: Squad_Torque
+  m_EditorClassIdentifier: 
+  displayName: Torque
+  team: 0
+  role: 2
+  maxHealth: 125
+  robotSpeed: 7.5
+  altSpeed: 17
+  flies: 0
+  robotHeight: 4.8
+  robotRadius: 0.85
+  altHeight: 1.48
+  altRadius: 0.74
+  robotWeapon: {fileID: 11400000, guid: c0de0001a11e4000b100000000000223, type: 2}
+  altWeapon: {fileID: 11400000, guid: c0de0001a11e4000b100000000000224, type: 2}
+  preferredRange: {x: 3, y: 12}
+  meleeDamage: 18
+  meleeReach: 4.5
+  meleeInterval: 0.8
+  healPerSecond: 0
+  altHealPerSecond: 0
+  drainPerSecond: 0
+  altDrainPerSecond: 0
+  beamRange: 20
+  visualSource: {fileID: 1001, guid: c0de0001a11e4000b100000000000020, type: 3}
+  recolors:
+  - from: {fileID: 2100000, guid: c0de0001a11e4000b100000000000047, type: 2}
+    to: {fileID: 2100000, guid: c0de0001a11e4000b100000000000211, type: 2}
+  - from: {fileID: 2100000, guid: c0de0001a11e4000b100000000000048, type: 2}
+    to: {fileID: 2100000, guid: c0de0001a11e4000b10000000000021a, type: 2}
+  materials:
+  - {fileID: 2100000, guid: c0de0001a11e4000b100000000000211, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021a, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021b, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021c, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021a, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021e, type: 2}
+  robotParts: []
+  altParts:
+  - name: Chassis
+    shape: 0
+    position: {x: 0, y: 0.55, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.9, y: 0.44, z: 3.4}
+    material: 0
+    spin: 0
+  - name: Hood
+    shape: 0
+    position: {x: 0, y: 0.76, z: 1.02}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.615, y: 0.16, z: 1.156}
+    material: 1
+    spin: 0
+  - name: Cabin
+    shape: 0
+    position: {x: 0, y: 0.98, z: -0.25}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.35, y: 0.4, z: 1.15}
+    material: 2
+    spin: 0
+  - name: Cockpit
+    shape: 0
+    position: {x: 0, y: 1, z: 0.325}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.215, y: 0.26, z: 0.08}
+    material: 3
+    spin: 0
+  - name: Headlight_L
+    shape: 0
+    position: {x: -0.627, y: 0.62, z: 1.72}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.32, y: 0.14, z: 0.1}
+    material: 5
+    spin: 0
+  - name: Headlight_R
+    shape: 0
+    position: {x: 0.627, y: 0.62, z: 1.72}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.32, y: 0.14, z: 0.1}
+    material: 5
+    spin: 0
+  - name: Wheel0_L
+    shape: 1
+    position: {x: -0.94, y: 0.38, z: 1.05}
+    rotation: {x: 0, y: 0, z: -90}
+    scale: {x: 0.76, y: 0.22, z: 0.76}
+    material: 2
+    spin: 0
+  - name: Wheel0_R
+    shape: 1
+    position: {x: 0.94, y: 0.38, z: 1.05}
+    rotation: {x: 0, y: 0, z: 90}
+    scale: {x: 0.76, y: 0.22, z: 0.76}
+    material: 2
+    spin: 0
+  - name: Wheel1_L
+    shape: 1
+    position: {x: -0.94, y: 0.38, z: -1.12}
+    rotation: {x: 0, y: 0, z: -90}
+    scale: {x: 0.76, y: 0.22, z: 0.76}
+    material: 2
+    spin: 0
+  - name: Wheel1_R
+    shape: 1
+    position: {x: 0.94, y: 0.38, z: -1.12}
+    rotation: {x: 0, y: 0, z: 90}
+    scale: {x: 0.76, y: 0.22, z: 0.76}
+    material: 2
+    spin: 0
+  - name: Blower
+    shape: 0
+    position: {x: 0, y: 0.95, z: 1}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.5, y: 0.26, z: 0.6}
+    material: 4
+    spin: 0
+  - name: Stripe
+    shape: 0
+    position: {x: 0, y: 0.85, z: 1.05}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.3, y: 0.02, z: 1.1}
+    material: 1
+    spin: 0
+  - name: Spoiler
+    shape: 0
+    position: {x: 0, y: 1.08, z: -1.55}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.7, y: 0.1, z: 0.38}
+    material: 1
+    spin: 0
+  robotMuzzle: {x: 1.25, y: 2.55, z: 0.95}
+  altMuzzle: {x: 0, y: 0.8, z: 1.8}

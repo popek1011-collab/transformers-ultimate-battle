@@ -22,14 +22,21 @@ namespace TransformersUltimateBattle
         GameObject activePlayer;
         bool kestrelActive;
         bool swapLocked;
+        bool heroLocked;
 
         public GameObject ActivePlayer => activePlayer;
         public bool IsKestrelActive => kestrelActive;
-        public bool SwapLocked => swapLocked;
+        public bool SwapLocked => swapLocked || heroLocked;
 
         public void SetSwapLocked(bool locked)
         {
             swapLocked = locked;
+        }
+
+        /// <summary>Turns hero swapping off until the arena reloads. Respawning or pausing cannot turn it back on.</summary>
+        public void LockHeroForMatch()
+        {
+            heroLocked = true;
         }
 
         void Awake()
@@ -41,7 +48,7 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
-            if (swapLocked || GamePauseState.IsPaused)
+            if (SwapLocked || GamePauseState.IsPaused)
             {
                 return;
             }

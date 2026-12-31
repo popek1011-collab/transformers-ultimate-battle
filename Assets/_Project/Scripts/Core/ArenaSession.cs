@@ -25,6 +25,23 @@ namespace TransformersUltimateBattle
             Cursor.visible = true;
         }
 
+        /// <summary>Freezes the arena behind the pre-match panel.</summary>
+        public static void EnterPreMatch()
+        {
+            GamePauseState.SetPreMatch(true);
+            Time.timeScale = 0f;
+            SetHeroesLocked(true);
+        }
+
+        public static void LeavePreMatch()
+        {
+            GamePauseState.SetPreMatch(false);
+            Time.timeScale = 1f;
+            SetHeroesLocked(false);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
         public static void SetHeroesLocked(bool locked)
         {
             SetHeroLocked(GameObject.Find("Player_Torque_Greybox"), locked);

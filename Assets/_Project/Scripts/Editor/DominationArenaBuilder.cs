@@ -14,7 +14,15 @@ namespace TransformersUltimateBattle.Editor
     {
         public const string ScenePath = "Assets/_Project/Scenes/DominationArena.unity";
         public const string ConfigPath = "Assets/_Project/Data/Domination/DominationConfig.asset";
+        const string SquadFolder = "Assets/_Project/Data/Domination/Squad/";
+        const string BotPrefabPath = "Assets/_Project/Prefabs/Squad/SquadBot_Greybox.prefab";
         const string MaterialFolder = "Assets/_Project/Art/Materials/";
+
+        static readonly string[] SquadNames =
+        {
+            "Mossback", "Flicker", "Torque", "Clank", "Kestrel",
+            "Dreadnought", "Shredline", "Grindstone", "Siphon", "Razorwing"
+        };
 
         static int wiringErrors;
 
@@ -82,7 +90,6 @@ namespace TransformersUltimateBattle.Editor
             GameObject[] heroes = AssignHeroes(switcher);
             PlayerHealth health = BuildHealth(heroSpawn, switcher);
             FluxCoreCache[] caches = BuildCaches(config);
-            EnemyBotController[] bots = PlaceBots();
 
             DominationMatchController match = new GameObject("DominationMatch").AddComponent<DominationMatchController>();
             var matchLinks = new SerializedObject(match);
@@ -92,8 +99,8 @@ namespace TransformersUltimateBattle.Editor
             Link(matchLinks, "syndicateSpawn", syndicateSpawn);
             Link(matchLinks, "playerHealth", health);
             LinkArray(matchLinks, "heroes", heroes);
-            LinkArray(matchLinks, "syndicateBots", bots);
             matchLinks.ApplyModifiedPropertiesWithoutUndo();
+            BuildSquads(match, switcher, health);
 
             SandboxArenaBuilder.CreateHud();
             SandboxArenaBuilder.CreateCrosshairHud();
@@ -251,7 +258,7 @@ namespace TransformersUltimateBattle.Editor
         {
             if (member == null)
             {
-                Report("A hero or bot is missing, so it has no team.");
+                Report("A hero is missing, so it has no team.");
                 return;
             }
 
@@ -288,37 +295,99 @@ namespace TransformersUltimateBattle.Editor
             return caches;
         }
 
-        /// <summary>The same four bots as the sandbox. A stays empty so the first capture is always easy.</summary>
-        static EnemyBotController[] PlaceBots()
+        /// <summary>Loads the 5v5 tuning and wires the match setup. The bots themselves are created when a match starts.</summary>
+        static void BuildSquads(DominationMatchController match, SandboxCharacterSwitcher switcher, PlayerHealth health)
         {
-            EnemyBotConfig config = AssetDatabase.LoadAssetAtPath<EnemyBotConfig>(SandboxArenaBuilder.EnemyConfigPath);
-            if (config == null)
+            var setupObject = new GameObject("SquadMatch");
+            SquadWaypointGraph graph = setupObject.AddComponent<SquadWaypointGraph>();
+            List<Vector3> nodes = DominationArenaLayout.BuildWaypoints();
+            List<int> routes = DominationArenaLayout.BuildRoutes(nodes);
+            var graphLinks = new SerializedObject(graph);
+            SerializedProperty nodeArray = Property(graphLinks, "nodes");
+            nodeArray.arraySize = nodes.Count;
+            for (int i = 0; i < nodes.Count; i++)
             {
-                Report("Missing asset: " + SandboxArenaBuilder.EnemyConfigPath);
+                nodeArray.GetArrayElementAtIndex(i).vector3Value = nodes[i];
             }
 
-            Vector3 b = DominationArenaLayout.CachePositions[1];
-            Vector3 c = DominationArenaLayout.CachePositions[2];
-            return new[]
+            SerializedProperty linkArray = Property(graphLinks, "links");
+            linkArray.arraySize = routes.Count;
+            for (int i = 0; i < routes.Count; i++)
             {
-                PlaceBot("SyndicateBot_Trooper_B", EnemyBotRole.GroundTrooper, config, b, new Vector2(-4f, 3f), new Vector2(4f, 4f), new Vector2(3f, -4f), new Vector2(-3f, -3f)),
-                PlaceBot("SyndicateBot_Air_B", EnemyBotRole.AirSkirmisher, config, b + Vector3.up * 6.5f, new Vector2(3f, 5f), new Vector2(5f, -3f), new Vector2(-4f, -4f), new Vector2(-5f, 4f)),
-                PlaceBot("SyndicateBot_Trooper_C1", EnemyBotRole.GroundTrooper, config, c, new Vector2(-4f, -3f), new Vector2(-4f, 4f), new Vector2(0f, 5f)),
-                PlaceBot("SyndicateBot_Trooper_C2", EnemyBotRole.GroundTrooper, config, c, new Vector2(4f, 3f), new Vector2(4f, -4f), new Vector2(0f, -5f))
-            };
+                linkArray.GetArrayElementAtIndex(i).intValue = routes[i];
+            }
+
+            graphLinks.ApplyModifiedPropertiesWithoutUndo();
+
+            var characters = new SquadCharacterConfig[SquadNames.Length];
+            for (int i = 0; i < characters.Length; i++)
+            {
+                characters[i] = AssetDatabase.LoadAssetAtPath<SquadCharacterConfig>(SquadFolder + "Squad_" + SquadNames[i] + ".asset");
+                CheckCharacter(characters[i], SquadNames[i]);
+            }
+
+            var links = new SerializedObject(setupObject.AddComponent<SquadMatchSetup>());
+            Link(links, "config", LoadOrCreateSquadConfig());
+            Link(links, "match", match);
+            Link(links, "graph", graph);
+            Link(links, "switcher", switcher);
+            Link(links, "playerHealth", health);
+            Link(links, "botPrefab", LoadOrCreateBotPrefab());
+            LinkArray(links, "characters", characters);
+            links.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static EnemyBotController PlaceBot(string name, EnemyBotRole role, EnemyBotConfig config, Vector3 center, params Vector2[] offsets)
+        static SquadMatchConfig LoadOrCreateSquadConfig()
         {
-            var patrol = new Vector3[offsets.Length];
-            for (int i = 0; i < offsets.Length; i++)
+            const string path = SquadFolder + "SquadMatchConfig.asset";
+            SquadMatchConfig config = AssetDatabase.LoadAssetAtPath<SquadMatchConfig>(path);
+            if (config == null)
             {
-                patrol[i] = center + new Vector3(offsets[i].x, role == EnemyBotRole.GroundTrooper ? 0.05f : 0f, offsets[i].y);
+                SandboxArenaBuilder.CreateFolder("Assets/_Project/Data/Domination/Squad");
+                config = ScriptableObject.CreateInstance<SquadMatchConfig>();
+                AssetDatabase.CreateAsset(config, path);
             }
 
-            GameObject bot = EnemyBotFactory.Create(name, role, patrol[0], config, patrol);
-            AssignTeam(bot, Team.Syndicate);
-            return bot.GetComponent<EnemyBotController>();
+            return config;
+        }
+
+        static SquadBot LoadOrCreateBotPrefab()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(BotPrefabPath);
+            if (prefab == null)
+            {
+                SandboxArenaBuilder.CreateFolder("Assets/_Project/Prefabs/Squad");
+                var draft = new GameObject("SquadBot_Greybox");
+                draft.AddComponent<CharacterController>();
+                draft.AddComponent<TeamMember>();
+                draft.AddComponent<SquadBot>();
+                prefab = PrefabUtility.SaveAsPrefabAsset(draft, BotPrefabPath);
+                Object.DestroyImmediate(draft);
+            }
+
+            return prefab != null ? prefab.GetComponent<SquadBot>() : null;
+        }
+
+        static void CheckCharacter(SquadCharacterConfig character, string name)
+        {
+            if (character == null)
+            {
+                Report("Missing asset: " + SquadFolder + "Squad_" + name + ".asset");
+                return;
+            }
+
+            if (character.robotWeapon == null || character.altWeapon == null)
+            {
+                Report(name + " is missing a weapon.");
+            }
+
+            for (int i = 0; i < character.materials.Length; i++)
+            {
+                if (character.materials[i] == null)
+                {
+                    Report(name + " is missing material " + i + ".");
+                }
+            }
         }
 
         static Material LoadMaterial(string name)

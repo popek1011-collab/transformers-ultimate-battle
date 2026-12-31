@@ -233,6 +233,11 @@ namespace TransformersUltimateBattle
             }
 
             swinging = true;
+            if (TryGetComponent(out TeamMember teamMember))
+            {
+                teamMember.NotifyAttacked();
+            }
+
             impactPlayed = false;
             swingTime = 0f;
             hitstopTimer = 0f;
@@ -406,7 +411,7 @@ namespace TransformersUltimateBattle
         bool TryStrike(Collider candidate, MeleeHit hit)
         {
             IDamageableTarget target = candidate.GetComponentInParent<IDamageableTarget>();
-            if (target == null || !target.IsAlive || struckThisSwing.Contains(target))
+            if (target == null || !target.IsAlive || struckThisSwing.Contains(target) || TeamMember.AreAllies(this, candidate))
             {
                 return false;
             }
@@ -567,7 +572,7 @@ namespace TransformersUltimateBattle
             for (int i = 0; i < count; i++)
             {
                 IDamageableTarget target = overlaps[i].GetComponentInParent<IDamageableTarget>();
-                if (target == null || !target.IsAlive)
+                if (target == null || !target.IsAlive || TeamMember.AreAllies(this, overlaps[i]))
                 {
                     continue;
                 }

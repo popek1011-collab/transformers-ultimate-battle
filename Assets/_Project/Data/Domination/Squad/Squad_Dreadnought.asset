@@ -1,0 +1,287 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000206, type: 3}
+  m_Name: Squad_Dreadnought
+  m_EditorClassIdentifier: 
+  displayName: Dreadnought
+  team: 1
+  role: 0
+  maxHealth: 180
+  robotSpeed: 6
+  altSpeed: 13.5
+  flies: 0
+  robotHeight: 5
+  robotRadius: 0.95
+  altHeight: 1.8
+  altRadius: 0.9
+  robotWeapon: {fileID: 11400000, guid: c0de0001a11e4000b10000000000021f, type: 2}
+  altWeapon: {fileID: 11400000, guid: c0de0001a11e4000b100000000000220, type: 2}
+  preferredRange: {x: 12, y: 26}
+  meleeDamage: 0
+  meleeReach: 4.5
+  meleeInterval: 0.8
+  healPerSecond: 0
+  altHealPerSecond: 0
+  drainPerSecond: 0
+  altDrainPerSecond: 0
+  beamRange: 20
+  visualSource: {fileID: 0}
+  recolors: []
+  materials:
+  - {fileID: 2100000, guid: c0de0001a11e4000b100000000000214, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b100000000000215, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021b, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021d, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021a, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021e, type: 2}
+  robotParts:
+  - name: Pelvis
+    shape: 0
+    position: {x: 0, y: 1.875, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.1475, y: 0.5682, z: 0.78}
+    material: 2
+    spin: 0
+  - name: Waist
+    shape: 0
+    position: {x: 0, y: 2.2727, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.7425, y: 0.4545, z: 0.65}
+    material: 4
+    spin: 0
+  - name: Torso
+    shape: 0
+    position: {x: 0, y: 3.125, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.6875, y: 1.3636, z: 1.105}
+    material: 0
+    spin: 0
+  - name: Chest
+    shape: 0
+    position: {x: 0, y: 3.3523, z: 0.546}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.1475, y: 0.6818, z: 0.18}
+    material: 1
+    spin: 0
+  - name: Neck
+    shape: 0
+    position: {x: 0, y: 3.9205, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.3, y: 0.2841, z: 0.3}
+    material: 2
+    spin: 0
+  - name: Head
+    shape: 0
+    position: {x: 0, y: 4.3182, z: 0.03}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.58, y: 0.6818, z: 0.62}
+    material: 0
+    spin: 0
+  - name: Visor
+    shape: 0
+    position: {x: 0, y: 4.3523, z: 0.34}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.48, y: 0.1932, z: 0.1}
+    material: 3
+    spin: 0
+  - name: Shoulder_L
+    shape: 0
+    position: {x: -1.2825, y: 3.5227, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.81, y: 0.5682, z: 0.975}
+    material: 1
+    spin: 0
+  - name: Shoulder_R
+    shape: 0
+    position: {x: 1.2825, y: 3.5227, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.81, y: 0.5682, z: 0.975}
+    material: 1
+    spin: 0
+  - name: UpperArm_L
+    shape: 0
+    position: {x: -1.323, y: 2.8409, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.28, y: 0.9091, z: 0.3}
+    material: 4
+    spin: 0
+  - name: UpperArm_R
+    shape: 0
+    position: {x: 1.323, y: 2.8409, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.28, y: 0.9091, z: 0.3}
+    material: 4
+    spin: 0
+  - name: Forearm_L
+    shape: 0
+    position: {x: -1.35, y: 2.0455, z: 0.1}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.38, y: 0.9659, z: 0.42}
+    material: 0
+    spin: 0
+  - name: Forearm_R
+    shape: 0
+    position: {x: 1.35, y: 2.0455, z: 0.1}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.38, y: 0.9659, z: 0.42}
+    material: 0
+    spin: 0
+  - name: Thigh_L
+    shape: 0
+    position: {x: -0.486, y: 1.3068, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.36, y: 1.0227, z: 0.42}
+    material: 4
+    spin: 0
+  - name: Thigh_R
+    shape: 0
+    position: {x: 0.486, y: 1.3068, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.36, y: 1.0227, z: 0.42}
+    material: 4
+    spin: 0
+  - name: Shin_L
+    shape: 0
+    position: {x: -0.513, y: 0.5682, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.46, y: 0.9659, z: 0.55}
+    material: 0
+    spin: 0
+  - name: Shin_R
+    shape: 0
+    position: {x: 0.513, y: 0.5682, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.46, y: 0.9659, z: 0.55}
+    material: 0
+    spin: 0
+  - name: Foot_L
+    shape: 0
+    position: {x: -0.513, y: 0.1136, z: 0.18}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.48, y: 0.2273, z: 0.9}
+    material: 2
+    spin: 0
+  - name: Foot_R
+    shape: 0
+    position: {x: 0.513, y: 0.1136, z: 0.18}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.48, y: 0.2273, z: 0.9}
+    material: 2
+    spin: 0
+  - name: Gun
+    shape: 0
+    position: {x: 1.35, y: 2.1023, z: 1.2}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.42, y: 0.42, z: 1.7}
+    material: 2
+    spin: 0
+  - name: Horn_L
+    shape: 0
+    position: {x: -0.42, y: 4.75, z: 0}
+    rotation: {x: 0, y: 0, z: 24}
+    scale: {x: 0.14, y: 0.85, z: 0.16}
+    material: 1
+    spin: 0
+  - name: Horn_R
+    shape: 0
+    position: {x: 0.42, y: 4.75, z: 0}
+    rotation: {x: 0, y: 0, z: -24}
+    scale: {x: 0.14, y: 0.85, z: 0.16}
+    material: 1
+    spin: 0
+  - name: BackCannon_L
+    shape: 0
+    position: {x: -0.6, y: 3.6, z: -0.75}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.4, y: 1.6, z: 0.4}
+    material: 1
+    spin: 0
+  - name: BackCannon_R
+    shape: 0
+    position: {x: 0.6, y: 3.6, z: -0.75}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.4, y: 1.6, z: 0.4}
+    material: 1
+    spin: 0
+  altParts:
+  - name: Track_L
+    shape: 0
+    position: {x: -0.98, y: 0.42, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.5, y: 0.8, z: 3.9}
+    material: 2
+    spin: 0
+  - name: Track_R
+    shape: 0
+    position: {x: 0.98, y: 0.42, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.5, y: 0.8, z: 3.9}
+    material: 2
+    spin: 0
+  - name: Hull
+    shape: 0
+    position: {x: 0, y: 0.75, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.6, y: 0.6, z: 3.5}
+    material: 0
+    spin: 0
+  - name: Turret
+    shape: 0
+    position: {x: 0, y: 1.485, z: -0.2}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.4, y: 0.605, z: 1.6}
+    material: 1
+    spin: 0
+  - name: Barrel
+    shape: 1
+    position: {x: 0, y: 1.54, z: 2.05}
+    rotation: {x: 90, y: 0, z: 0}
+    scale: {x: 0.3, y: 1.45, z: 0.3}
+    material: 4
+    spin: 0
+  - name: Cockpit
+    shape: 0
+    position: {x: 0, y: 1.792, z: 0.1}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.5, y: 0.14, z: 0.4}
+    material: 3
+    spin: 0
+  - name: Headlight_L
+    shape: 0
+    position: {x: -0.55, y: 0.85, z: 1.77}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.26, y: 0.14, z: 0.08}
+    material: 5
+    spin: 0
+  - name: Headlight_R
+    shape: 0
+    position: {x: 0.55, y: 0.85, z: 1.77}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.26, y: 0.14, z: 0.08}
+    material: 5
+    spin: 0
+  - name: Horn_L
+    shape: 0
+    position: {x: -0.85, y: 1.5, z: 1.35}
+    rotation: {x: -18, y: 0, z: 0}
+    scale: {x: 0.14, y: 0.14, z: 0.9}
+    material: 1
+    spin: 0
+  - name: Horn_R
+    shape: 0
+    position: {x: 0.85, y: 1.5, z: 1.35}
+    rotation: {x: -18, y: 0, z: 0}
+    scale: {x: 0.14, y: 0.14, z: 0.9}
+    material: 1
+    spin: 0
+  robotMuzzle: {x: 1.35, y: 2.1, z: 2.1}
+  altMuzzle: {x: 0, y: 1.54, z: 3.6}

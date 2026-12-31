@@ -66,6 +66,7 @@ namespace TransformersUltimateBattle
         float nextBurstRoundTime;
         float fireBufferTimer;
         RobotMeleeController melee;
+        TeamMember teamMember;
         Renderer gunRenderer;
         MaterialPropertyBlock gunTint;
         readonly List<LineRenderer> tracers = new List<LineRenderer>();
@@ -285,6 +286,7 @@ namespace TransformersUltimateBattle
             secondaryState = CreateFreshState(secondaryConfig);
             vehicleState = CreateFreshState(AltWeaponConfig);
             melee = GetComponent<RobotMeleeController>();
+            teamMember = GetComponent<TeamMember>();
             Transform gun = transform.Find("Weapon_R");
             gunRenderer = gun != null ? gun.GetComponent<Renderer>() : null;
             gunTint = new MaterialPropertyBlock();
@@ -489,6 +491,10 @@ namespace TransformersUltimateBattle
             burstRemaining = Mathf.Max(0, burstRemaining - 1);
             nextBurstRoundTime = Time.time + config.burstInterval;
             ammo = Mathf.Max(0, ammo - 1);
+            if (teamMember != null)
+            {
+                teamMember.NotifyAttacked();
+            }
 
             Transform shotMuzzle = ResolveActiveMuzzle();
             Camera cam = aimCamera != null ? aimCamera : Camera.main;
@@ -791,6 +797,12 @@ namespace TransformersUltimateBattle
                 }
 
                 if (hit.transform == transform || hit.transform.IsChildOf(transform))
+                {
+                    continue;
+                }
+
+                // Shots pass through teammates.
+                if (teamMember != null && TeamMember.AreAllies(teamMember, hit.collider))
                 {
                     continue;
                 }

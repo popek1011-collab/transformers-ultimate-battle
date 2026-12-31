@@ -12,7 +12,16 @@ namespace TransformersUltimateBattle
         /// <summary>A finished match stays frozen, and pausing or resuming can no longer change that.</summary>
         public static bool IsMatchOver { get; private set; }
 
+        /// <summary>Waiting for START on the pre-match panel. Frozen like a pause, but the pause menu stays away.</summary>
+        public static bool IsPreMatch { get; private set; }
+
         public static event Action<bool> Changed;
+
+        public static void SetPreMatch(bool waiting)
+        {
+            IsPreMatch = waiting;
+            SetPaused(waiting);
+        }
 
         public static void SetMatchOver()
         {
@@ -24,6 +33,7 @@ namespace TransformersUltimateBattle
         public static void Reset()
         {
             IsMatchOver = false;
+            IsPreMatch = false;
             SetPaused(false);
         }
 

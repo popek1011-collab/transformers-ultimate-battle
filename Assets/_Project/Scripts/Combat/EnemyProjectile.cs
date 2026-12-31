@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TransformersUltimateBattle
@@ -14,6 +15,143 @@ namespace TransformersUltimateBattle
         float lifeRemaining;
         Transform owner;
         bool spent;
+
+        static readonly List<EnemyProjectile> TeamPool = new List<EnemyProjectile>();
+        static readonly RaycastHit[] TeamHits = new RaycastHit[24];
+        static int nextTeamBolt;
+
+        TeamMember attacker;
+        LineRenderer teamTrail;
+        Renderer bodyRenderer;
+        bool pooled;
+
+        /// <summary>Forgets bolts from the last match. Their objects went away with the old scene.</summary>
+        public static void ClearPool()
+        {
+            TeamPool.Clear();
+            nextTeamBolt = 0;
+        }
+
+        /// <summary>
+        /// A reused bolt for 5v5 matches. It hits anyone on the other team, player or bot, and flies through allies.
+        /// At the limit the oldest bolt is taken over.
+        /// </summary>
+        public static void SpawnForTeam(Vector3 origin, Vector3 direction, float speed, float damage, float radius, float lifetime, TeamMember attacker, Material material, int limit)
+        {
+            EnemyProjectile bolt = TakeFromPool(limit);
+            bolt.attacker = attacker;
+            bolt.velocity = direction.normalized * speed;
+            bolt.damage = damage;
+            bolt.radius = radius;
+            bolt.lifeRemaining = lifetime;
+            bolt.spent = false;
+            bolt.bodyRenderer.sharedMaterial = material;
+            bolt.teamTrail.sharedMaterial = material;
+            bolt.teamTrail.startWidth = radius * 1.3f;
+            bolt.teamTrail.endWidth = radius * 0.2f;
+            bolt.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction, Vector3.up));
+            bolt.transform.localScale = Vector3.one * (radius * 1.8f);
+            bolt.gameObject.SetActive(true);
+            bolt.ShowTeamTrail();
+        }
+
+        static EnemyProjectile TakeFromPool(int limit)
+        {
+            for (int i = 0; i < TeamPool.Count; i++)
+            {
+                int index = (nextTeamBolt + i) % TeamPool.Count;
+                if (!TeamPool[index].gameObject.activeSelf)
+                {
+                    nextTeamBolt = index + 1;
+                    return TeamPool[index];
+                }
+            }
+
+            if (TeamPool.Count >= Mathf.Max(1, limit))
+            {
+                return TeamPool[nextTeamBolt++ % TeamPool.Count];
+            }
+
+            var made = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            made.name = "TeamBolt";
+            Collider madeCollider = made.GetComponent<Collider>();
+            madeCollider.enabled = false;
+            Destroy(madeCollider);
+            var trailObject = new GameObject("BoltTrail");
+            trailObject.transform.SetParent(made.transform, false);
+            EnemyProjectile bolt = made.AddComponent<EnemyProjectile>();
+            bolt.pooled = true;
+            bolt.bodyRenderer = made.GetComponent<Renderer>();
+            bolt.bodyRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            bolt.bodyRenderer.receiveShadows = false;
+            bolt.teamTrail = trailObject.AddComponent<LineRenderer>();
+            bolt.teamTrail.positionCount = 2;
+            bolt.teamTrail.useWorldSpace = true;
+            bolt.teamTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            bolt.teamTrail.receiveShadows = false;
+            TeamPool.Add(bolt);
+            return bolt;
+        }
+
+        void TickForTeam()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f)
+            {
+                return;
+            }
+
+            float step = velocity.magnitude * dt;
+            Vector3 direction = velocity.normalized;
+            int count = Physics.SphereCastNonAlloc(transform.position, radius, direction, TeamHits, step, ~0, QueryTriggerInteraction.Ignore);
+            float nearest = float.MaxValue;
+            TeamMember victim = null;
+            Vector3 point = transform.position;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = TeamHits[i];
+                TeamMember unit = hit.collider.GetComponentInParent<TeamMember>();
+                if (hit.distance >= nearest || (unit != null && attacker != null && unit.Team == attacker.Team))
+                {
+                    continue;
+                }
+
+                nearest = hit.distance;
+                victim = unit;
+                // Unity reports no point when the bolt already starts inside something.
+                point = hit.distance > 0f ? hit.point : transform.position;
+            }
+
+            if (nearest < float.MaxValue)
+            {
+                if (victim != null)
+                {
+                    victim.TakeHit(damage, attacker, point);
+                }
+
+                if (SquadMatchSetup.Instance != null)
+                {
+                    SquadMatchSetup.Instance.Sparks(point, victim != null ? 5 : 2);
+                }
+
+                gameObject.SetActive(false);
+                return;
+            }
+
+            transform.position += direction * step;
+            ShowTeamTrail();
+            lifeRemaining -= dt;
+            if (lifeRemaining <= 0f)
+            {
+                gameObject.SetActive(false);
+            }
+        }
+
+        void ShowTeamTrail()
+        {
+            teamTrail.SetPosition(0, transform.position);
+            teamTrail.SetPosition(1, transform.position - velocity.normalized * 1.1f);
+        }
 
         public static EnemyProjectile Spawn(Vector3 origin, Vector3 direction, float speed, float damage, float radius, float lifetime, Transform owner, Color color)
         {
@@ -63,6 +201,12 @@ namespace TransformersUltimateBattle
         {
             if (spent || GamePauseState.IsMatchOver)
             {
+                return;
+            }
+
+            if (pooled)
+            {
+                TickForTeam();
                 return;
             }
 
