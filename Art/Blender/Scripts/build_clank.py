@@ -15,12 +15,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mech_toolkit as kit  # noqa: E402
 from mech_toolkit import Part, Vector, curve, mirror  # noqa: E402
 import build_kestrel as lean  # noqa: E402
-from mech_parts import chip, cross, muzzle, preview_shots, shell  # noqa: E402
+from mech_parts import chip, muzzle, plus, preview_shots, shell  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
 # ---------------------------------------------------------------- tunables
 
-COLORS = {  # name: (sRGB colour, glow). The first four must stay in Kestrel's order. The last four are extra
+COLORS = {  # name: (sRGB colour, glow). The first four must stay in Kestrel's order. The last five are extra
     "White": ((0.91, 0.91, 0.90), 0),
     "Emergency_Red": ((0.62, 0.08, 0.15), 0),
     "Charcoal": ((0.24, 0.26, 0.31), 0),
@@ -32,9 +32,10 @@ COLORS = {  # name: (sRGB colour, glow). The first four must stay in Kestrel's o
     "Rubber": ((0.075, 0.08, 0.095), 0),
     "Glass": ((0.10, 0.15, 0.20), 0),
     "Worn_Metal": ((0.50, 0.53, 0.58), 0),
+    "Medic_Green": ((0.05, 0.56, 0.27), 0),
 }
-W, R, S, C, A, U, E, H, T, L, X = range(11)
-CROSS = R  # colour of every medical cross
+W, R, S, C, A, U, E, H, T, L, X, M = range(12)
+PLUS = M  # colour of every medic plus. Never red: a red cross on white is a legally protected emblem
 
 ROBOT_HEIGHT = 4.40  # sole to helmet fin tip
 
@@ -102,9 +103,9 @@ def build_torso(p):
         p.slab([(-0.060, -0.068, z), (0.060, -0.068, z), (0.070, -0.068, z + 0.034), (-0.070, -0.068, z + 0.034)], (0, -1, 0), 0.030, S, 0.006)
     p.loft([((0, 0.005, 1.68), 0.27, 0.21, 0.06), ((0, 0, 1.79), 0.42, 0.29, 0.08), ((0, 0, 1.94), 0.53, 0.32, 0.09),
             ((0, 0.01, 2.055), 0.49, 0.28, 0.08), ((0, 0.02, 2.11), 0.31, 0.20, 0.06)], S)
-    # One flat breastplate, so the cross reads clearly
+    # One flat breastplate, so the plus reads clearly
     p.slab([(-0.105, -0.130, 2.090), (0.105, -0.130, 2.090), (0.150, -0.135, 1.985), (0.120, -0.140, 1.860), (0.0, -0.140, 1.800), (-0.120, -0.140, 1.860), (-0.150, -0.135, 1.985)], (0, -1, 0.06), 0.095, W, 0.018)
-    cross(p, (0, -0.229, 1.968), (1, 0, 0), (0, -0.06, 1), 0.125, 0.042, 0.014, CROSS)
+    plus(p, (0, -0.229, 1.968), (1, 0, 0), (0, -0.06, 1), 0.125, 0.042, 0.014, PLUS)
     p.slab([(-0.085, -0.115, 1.845), (0.085, -0.115, 1.845), (0.060, -0.110, 1.740), (0.0, -0.110, 1.690), (-0.060, -0.110, 1.740)], (0, -1, -0.10), 0.075, W, 0.016)
     for s in (1, -1):
         p.slab(mirror(s, [(0.112, -0.125, 2.086), (0.230, -0.115, 2.050), (0.245, -0.120, 1.930), (0.160, -0.128, 1.900), (0.156, -0.130, 1.985)]), (s * 0.12, -1, 0.10), 0.070, W, 0.016)
@@ -123,7 +124,7 @@ def build_medic_pack(p):
     """Armoured backpack: two white tanks either side of a charcoal core. No wings or thrusters."""
     p.loft([((0, 0.215, 1.665), 0.13, 0.12, 0.03), ((0, 0.245, 1.720), 0.20, 0.19, 0.04), ((0, 0.250, 2.060), 0.22, 0.20, 0.04), ((0, 0.235, 2.130), 0.16, 0.14, 0.03)], S)
     p.slab([(-0.050, 0.345, 2.080), (0.050, 0.345, 2.080), (0.062, 0.348, 1.960), (0.030, 0.342, 1.780), (-0.030, 0.342, 1.780), (-0.062, 0.348, 1.960)], (0, 1, 0), 0.034, W, 0.01)
-    cross(p, (0, 0.380, 1.985), (-1, 0, 0), (0, 0, 1), 0.080, 0.027, 0.012, CROSS)
+    plus(p, (0, 0.380, 1.985), (-1, 0, 0), (0, 0, 1), 0.080, 0.027, 0.012, PLUS)
     for s in (1, -1):
         x = s * 0.168
         p.loft([((x, 0.235, 1.655), 0.09, 0.12, 0.03), ((x, 0.250, 1.700), 0.155, 0.20, 0.045), ((x, 0.255, 2.075), 0.165, 0.21, 0.045), ((x, 0.240, 2.145), 0.11, 0.14, 0.035)], W)
@@ -245,7 +246,7 @@ def build_van_body(p):
     for z in (0.655, 0.850):
         p.slab([(-0.37, nose - 0.010, z + 0.012), (0.37, nose - 0.010, z + 0.012), (0.37, nose - 0.010, z - 0.012), (-0.37, nose - 0.010, z - 0.012)], (0, -1, 0), 0.014, X, 0.003)
     p.slab([(-0.26, nose - 0.055, 0.480), (0.26, nose - 0.055, 0.480), (0.24, nose - 0.055, 0.400), (-0.24, nose - 0.055, 0.400)], (0, -1, 0), 0.018, T, 0.004)
-    cross(p, (0, nose + 0.36, 1.103), (1, 0, 0), (0, 1, 0.30), 0.200, 0.066, 0.012, CROSS)
+    plus(p, (0, nose + 0.36, 1.103), (1, 0, 0), (0, 1, 0.30), 0.200, 0.066, 0.012, PLUS)
     for s in (1, -1):
         p.slab(mirror(s, [(0.470, nose + 0.050, 0.890), (0.800, nose + 0.190, 0.940), (0.815, nose + 0.190, 0.760), (0.500, nose + 0.050, 0.700)]), (s * 0.40, -1, 0), 0.050, S, 0.012)
         p.slab(mirror(s, [(0.505, nose + 0.010, 0.862), (0.770, nose + 0.120, 0.902), (0.782, nose + 0.120, 0.782), (0.528, nose + 0.010, 0.735)]), (s * 0.40, -1, 0), 0.030, H, 0.008)
@@ -261,7 +262,7 @@ def build_van_body(p):
             slant = 0.0 if u0 < 2 else 0.10
             end = 0.10 if u1 < 4.5 else 0.0
             p.slab(mirror(s, [(1.005, van_y(u0 + slant), 1.015), (1.005, van_y(u1 + end), 1.015), (1.005, van_y(u1), 0.895), (1.005, van_y(u0), 0.895)]), (s, 0, 0), 0.016, R, 0.004)
-        cross(p, (s * 1.006, van_y(3.05), 1.560), (0, s, 0), (0, 0, 1), 0.520, 0.170, 0.018, CROSS)
+        plus(p, (s * 1.006, van_y(3.05), 1.560), (0, s, 0), (0, 0, 1), 0.520, 0.170, 0.018, PLUS)
         # Siren lamps along the roof line and a side door
         for u, light in ((1.88, E), (2.12, U), (4.38, U), (4.62, E)):
             p.slab(mirror(s, [(1.003, van_y(u - 0.10), 2.110), (1.003, van_y(u + 0.10), 2.110), (1.003, van_y(u + 0.10), 2.000), (1.003, van_y(u - 0.10), 2.000)]), (s, 0, 0), 0.022, S, 0.005)
@@ -278,7 +279,7 @@ def build_van_body(p):
     back = van_y(VAN_LENGTH) - 0.004
     p.slab([(-0.009, back, 2.060), (0.009, back, 2.060), (0.009, back, 0.560), (-0.009, back, 0.560)], (0, 1, 0), 0.010, S, 0.002)
     p.slab([(-0.90, back - 0.12, 0.380), (0.90, back - 0.12, 0.380), (0.90, back + 0.19, 0.380), (-0.90, back + 0.19, 0.380)], (0, 0, 1), 0.090, S, 0.012)
-    cross(p, (0, van_y(3.10), ROOF + 0.010), (1, 0, 0), (0, 1, 0), 0.760, 0.250, 0.018, CROSS)
+    plus(p, (0, van_y(3.10), ROOF + 0.010), (1, 0, 0), (0, 1, 0), 0.760, 0.250, 0.018, PLUS)
 
 
 def build_light_bar(p):

@@ -14,8 +14,8 @@ def chip(p, points, out, mat):
     p.add(base + [q + lift for q in base], [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)], mat)
 
 
-def cross(p, centre, right, up, size, bar, thick, mat):
-    """Medical cross. right and up lie in its plane; it is raised along right x up."""
+def plus(p, centre, right, up, size, bar, thick, mat):
+    """Medic plus sign. right and up lie in its plane; it is raised along right x up."""
     centre, right, up = Vector(centre), Vector(right).normalized(), Vector(up).normalized()
     out, a, b = right.cross(up), size / 2, bar / 2
     for x0, x1, y0, y1 in ((-b, b, -a, a), (-a, -b, -b, b), (b, a, -b, b)):
