@@ -110,7 +110,7 @@ namespace TransformersUltimateBattle.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            SandboxArenaBuilder.ConfigureBuildScenes();
+            AddToBuildList();
             SandboxArenaBuilder.SetPlayModeStartScene(ScenePath);
             if (wiringErrors == 0)
             {
@@ -118,6 +118,25 @@ namespace TransformersUltimateBattle.Editor
             }
 
             return wiringErrors == 0;
+        }
+
+        /// <summary>Adds the arena after the sandbox if it is missing, or turns it on. Every other scene stays as it was.</summary>
+        static void AddToBuildList()
+        {
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            var entry = new EditorBuildSettingsScene(ScenePath, true);
+            int index = scenes.FindIndex(scene => scene.path == ScenePath);
+            if (index >= 0)
+            {
+                // Replaced rather than kept, so the entry picks up the ID of the scene that was just saved.
+                scenes[index] = entry;
+            }
+            else
+            {
+                scenes.Insert(Mathf.Min(1, scenes.Count), entry);
+            }
+
+            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         static DominationConfig LoadOrCreateConfig()

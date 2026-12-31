@@ -14,7 +14,6 @@ namespace TransformersUltimateBattle.Editor
         public const string OutputPath = "Builds/Windows/TransformersUltimateBattle.exe";
 
         public const string DominationOutputPath = "Builds/Windows/Domination/MetalShift.exe";
-        const string GameTitle = "MetalShift: Ultimate Battle";
 
         [MenuItem("Transformers/Build Windows Prototype (.exe)")]
         public static void BuildWindowsFromMenu()
@@ -56,18 +55,7 @@ namespace TransformersUltimateBattle.Editor
                 return false;
             }
 
-            // The window title comes from this project setting, so borrow it for this build only.
-            string originalTitle = PlayerSettings.productName;
-            try
-            {
-                PlayerSettings.productName = GameTitle;
-                return BuildWindowsPlayer(batchMode, new[] { DominationArenaBuilder.ScenePath, ScenePath }, DominationOutputPath);
-            }
-            finally
-            {
-                PlayerSettings.productName = originalTitle;
-                AssetDatabase.SaveAssets();
-            }
+            return BuildWindowsPlayer(batchMode, new[] { DominationArenaBuilder.ScenePath, ScenePath }, DominationOutputPath);
         }
 
         static void ShowResult(string title, bool succeeded, string outputPath)

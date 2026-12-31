@@ -949,13 +949,9 @@ namespace TransformersUltimateBattle.Editor
 
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>
             {
-                new EditorBuildSettingsScene(ScenePath, true)
+                new EditorBuildSettingsScene(ScenePath, true),
+                new EditorBuildSettingsScene(DominationArenaBuilder.ScenePath, true)
             };
-
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(DominationArenaBuilder.ScenePath) != null)
-            {
-                scenes.Add(new EditorBuildSettingsScene(DominationArenaBuilder.ScenePath, true));
-            }
 
             if (!string.IsNullOrEmpty(sampleGuid))
             {
