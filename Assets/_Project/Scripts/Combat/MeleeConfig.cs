@@ -8,7 +8,8 @@ namespace TransformersUltimateBattle
         SideSwipe,
         OverheadSlam,
         Uppercut,
-        LungeStab
+        LungeStab,
+        DownChop
     }
 
     /// <summary>One melee swing. Times are in seconds. Once started it always plays startup, active, and recovery in full.</summary>
@@ -81,21 +82,28 @@ namespace TransformersUltimateBattle
         [Min(0f)] public float damage = 45f;
 
         [Header("Move Set")]
-        [Tooltip("Tap Melee.")]
+        [Tooltip("First tap. Fast and wide.")]
         public MeleeMove sideSwipe = new MeleeMove();
-        [Tooltip("Hold Melee, then release.")]
+        [Tooltip("Hold Melee, then release. Not part of the tap cycle.")]
         public MeleeMove overheadSlam = new MeleeMove
         {
             startupTime = 0.35f, activeTime = 0.12f, recoveryTime = 0.45f, damageScale = 1.8f, armorBreak = true, hitstopTime = 0.09f, knockbackSpeed = 6.5f,
             swingStart = new Vector2(-120f, 8f), swingEnd = new Vector2(65f, -4f), reachScale = 1.1f, sweepRadius = 0.7f, depthBelowFeet = 2f,
             color = new Color(1f, 0.3f, 0.12f, 1f), trailWidth = 1.2f, bladeScale = 1.35f, cameraTrauma = 0.5f, hitSoundPitch = 0.65f
         };
-        [Tooltip("Melee + Jump, or tap Melee while aiming at an airborne target.")]
+        [Tooltip("Rising Cut: second tap, and any tap at an airborne target.")]
         public MeleeMove uppercut = new MeleeMove
         {
             startupTime = 0.18f, activeTime = 0.12f, recoveryTime = 0.4f, damageScale = 1.3f, hitstopTime = 0.06f, knockbackSpeed = 2f, launchSpeed = 9f,
             swingStart = new Vector2(70f, 15f), swingEnd = new Vector2(-100f, -5f), reachScale = 0.9f, heightAboveFeet = 6.5f, lungeScale = 0.7f, riseSpeed = 13f,
             color = new Color(0.55f, 1f, 0.5f, 1f), trailWidth = 0.9f, bladeScale = 1.15f, cameraTrauma = 0.32f, hitSoundPitch = 1.6f
+        };
+        [Tooltip("Third tap. A light downward swing that reaches low cars.")]
+        public MeleeMove downChop = new MeleeMove
+        {
+            startupTime = 0.14f, activeTime = 0.1f, recoveryTime = 0.3f, damageScale = 1.2f, hitstopTime = 0.05f, knockbackSpeed = 4f,
+            swingStart = new Vector2(-95f, -12f), swingEnd = new Vector2(60f, 6f), sweepRadius = 0.9f, depthBelowFeet = 2f,
+            color = new Color(1f, 0.5f, 0.75f, 1f), trailWidth = 0.85f, bladeScale = 1.1f, cameraTrauma = 0.28f, hitSoundPitch = 0.95f
         };
         [Tooltip("Melee out of a fast alt-mode, or just after leaving one.")]
         public MeleeMove lungeStab = new MeleeMove
@@ -105,16 +113,20 @@ namespace TransformersUltimateBattle
             color = new Color(1f, 0.95f, 0.45f, 1f), trailWidth = 0.5f, bladeScale = 1.5f, cameraTrauma = 0.35f, hitSoundPitch = 0.95f
         };
 
+        [Header("Tap Cycle")]
+        [Tooltip("Moves played by tapping Melee, in order. Uppercut is the Rising Cut.")]
+        public MeleeMoveKind[] cycleOrder = { MeleeMoveKind.SideSwipe, MeleeMoveKind.Uppercut, MeleeMoveKind.DownChop };
+        [Tooltip("Seconds after a swing's recovery before the cycle goes back to its first move.")]
+        [Min(0f)] public float cycleResetTime = 1f;
+
         [Header("Input")]
         [Tooltip("Hold Melee at least this long, then release, for the Overhead Slam.")]
         [Min(0.05f)] public float overheadHoldTime = 0.3f;
         [Tooltip("A press this long before the current swing ends starts the next swing. Paused during hitstop.")]
         [Min(0f)] public float inputBufferTime = 0.15f;
-        [Tooltip("Jump may come this long before Melee and still make an Uppercut. Jump while Melee is held always does.")]
-        [Min(0f)] public float uppercutChordTime = 0.25f;
-        [Tooltip("An enemy this high above the hero's feet counts as airborne.")]
-        [Min(0f)] public float airborneHeight = 3.5f;
-        [Tooltip("How close the camera must point to an airborne enemy for a tap to become an Uppercut.")]
+        [Tooltip("An enemy whose feet are this far above the hero's feet counts as airborne. Hovering enemies always do.")]
+        [Min(0f)] public float airAutoPickHeight = 2f;
+        [Tooltip("How close the camera must point to an airborne enemy for a tap to become a Rising Cut.")]
         [Range(0f, 60f)] public float aimUpAngle = 20f;
         [Tooltip("Seconds after leaving a fast alt-mode in which Melee is a Lunge Stab.")]
         [Min(0f)] public float lungeStabWindow = 0.35f;
@@ -210,6 +222,8 @@ namespace TransformersUltimateBattle
                     return uppercut;
                 case MeleeMoveKind.LungeStab:
                     return lungeStab;
+                case MeleeMoveKind.DownChop:
+                    return downChop;
                 default:
                     return sideSwipe;
             }

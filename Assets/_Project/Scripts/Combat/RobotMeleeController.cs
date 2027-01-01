@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Pop-out arm melee for Robot Mode with a small move set: tap = Side Swipe, hold and release = Overhead Slam,
-    /// Melee + Jump = Uppercut, and Melee out of a fast alt-mode = Lunge Stab.
+    /// Pop-out arm melee for Robot Mode with a small move set. Tapping cycles Side Swipe, Rising Cut, and Down Chop,
+    /// with a Rising Cut whenever the target is airborne. Hold and release = Overhead Slam, and Melee out of a fast alt-mode = Lunge Stab.
     /// Swings are commitments: nothing cancels one, and taking damage before its hit window closes staggers the hero.
     /// Runs after CharacterFormController (40) and before BasicLocomotion (60) so the lunge starts at once.
     /// </summary>
@@ -43,10 +43,13 @@ namespace TransformersUltimateBattle
         // Input: a press becomes a move once it is clear which one is meant.
         bool pressing;
         float holdTime;
-        float jumpTimer;
         bool moveQueued;
-        MeleeMoveKind queuedMove;
+        /// <summary>Null is a tap: its move is picked when the swing starts.</summary>
+        MeleeMoveKind? queuedMove;
         float queueTimer;
+        int cycleIndex;
+        float cycleTimer;
+        IDamageableTarget airPick;
         float vehicleTimer;
         float vehicleSpeed;
 
@@ -127,6 +130,7 @@ namespace TransformersUltimateBattle
 
             BindHealth(null);
             vehicleTimer = 0f;
+            cycleIndex = 0;
             CancelSwing();
         }
 
@@ -159,6 +163,7 @@ namespace TransformersUltimateBattle
 
             if (!input.GameplayEnabled || (weapon != null && !weapon.CombatEnabled))
             {
+                cycleIndex = 0;
                 CancelSwing();
                 return;
             }
@@ -182,7 +187,15 @@ namespace TransformersUltimateBattle
 
             if (moveQueued && !IsBusy)
             {
-                StartSwing(queuedMove);
+                StartSwing(queuedMove ?? PickTapMove());
+            }
+            else if (!IsBusy && cycleTimer > 0f)
+            {
+                cycleTimer -= dt;
+                if (cycleTimer <= 0f)
+                {
+                    cycleIndex = 0;
+                }
             }
         }
 
@@ -218,13 +231,12 @@ namespace TransformersUltimateBattle
         // ---------------------------------------------------------------- Input
 
         /// <summary>
-        /// Uppercut and Lunge Stab are clear on the press. Side Swipe and Overhead Slam depend on how long the button
+        /// A Lunge Stab is clear on the press. A tap and an Overhead Slam differ in how long the button
         /// was held, so they start on release. A move chosen while busy waits for a short buffer time.
         /// </summary>
         void ReadMeleeInput(float dt)
         {
             vehicleTimer = Mathf.Max(0f, vehicleTimer - dt);
-            jumpTimer = input.JumpPressedThisFrame ? Mathf.Max(Config.uppercutChordTime, 0.01f) : Mathf.Max(0f, jumpTimer - dt);
             if (moveQueued && hitstopTimer <= 0f)
             {
                 queueTimer -= dt;
@@ -248,24 +260,17 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            if (jumpTimer > 0f)
-            {
-                jumpTimer = 0f;
-                QueueMove(MeleeMoveKind.Uppercut);
-            }
-            else if (input.MeleePressedThisFrame && vehicleTimer > 0f && vehicleSpeed >= Config.lungeStabMinSpeed)
+            if (input.MeleePressedThisFrame && vehicleTimer > 0f && vehicleSpeed >= Config.lungeStabMinSpeed)
             {
                 QueueMove(MeleeMoveKind.LungeStab);
             }
             else if (!input.MeleeHeld)
             {
-                bool held = holdTime >= Config.overheadHoldTime;
-                QueueMove(held ? MeleeMoveKind.OverheadSlam
-                    : FindAirTarget(Config.aimUpAngle) != null ? MeleeMoveKind.Uppercut : MeleeMoveKind.SideSwipe);
+                QueueMove(holdTime >= Config.overheadHoldTime ? MeleeMoveKind.OverheadSlam : (MeleeMoveKind?)null);
             }
         }
 
-        void QueueMove(MeleeMoveKind kind)
+        void QueueMove(MeleeMoveKind? kind)
         {
             pressing = false;
             moveQueued = true;
@@ -277,7 +282,70 @@ namespace TransformersUltimateBattle
         {
             pressing = false;
             moveQueued = false;
-            jumpTimer = 0f;
+        }
+
+        /// <summary>
+        /// The next move of the tap cycle, or a Rising Cut for an airborne target. The cycle then goes on from the
+        /// move that was played. Chaining gives no bonus; it only varies the swings.
+        /// </summary>
+        MeleeMoveKind PickTapMove()
+        {
+            MeleeMoveKind[] order = Config.cycleOrder;
+            airPick = PickAirTarget();
+            if (order == null || order.Length == 0)
+            {
+                return airPick != null ? MeleeMoveKind.Uppercut : MeleeMoveKind.SideSwipe;
+            }
+
+            int index = cycleIndex % order.Length;
+            if (airPick != null)
+            {
+                index = System.Array.IndexOf(order, MeleeMoveKind.Uppercut);
+                if (index < 0)
+                {
+                    return MeleeMoveKind.Uppercut;
+                }
+            }
+
+            cycleIndex = (index + 1) % order.Length;
+            return order[index];
+        }
+
+        /// <summary>The airborne enemy this tap is meant for. A grounded enemy closer to the crosshair wins.</summary>
+        IDamageableTarget PickAirTarget()
+        {
+            swingAim = AimForward();
+            IDamageableTarget locked = FindLungeTarget();
+            if (locked != null && IsAirborne(locked))
+            {
+                return locked;
+            }
+
+            IDamageableTarget aimed = FindAirTarget();
+            return aimed != null && (locked == null || CrosshairAngle(aimed) < CrosshairAngle(locked)) ? aimed : null;
+        }
+
+        /// <summary>Hovering, or standing clearly higher than the hero, and not above what a Rising Cut can reach.</summary>
+        bool IsAirborne(IDamageableTarget target)
+        {
+            MeleeMove move = Config.uppercut;
+            float hop = move.riseSpeed * move.riseSpeed / (2f * HitReaction.LaunchGravity);
+            float aimRise = target.AimPoint.y - transform.position.y;
+            if (aimRise < 0f || aimRise > move.heightAboveFeet + hop + 1f)
+            {
+                return false;
+            }
+
+            // Every target's root sits at its feet, so tall robots on the ground never count.
+            bool hovering = target is SquadBot squadBot && squadBot.IsHovering
+                || target is EnemyBotController bot && bot.Role == EnemyBotRole.AirSkirmisher;
+            return hovering || target is Component body && body.transform.position.y - transform.position.y > Config.airAutoPickHeight;
+        }
+
+        static float CrosshairAngle(IDamageableTarget target)
+        {
+            Camera cam = Camera.main;
+            return cam != null ? Vector3.Angle(cam.transform.forward, target.AimPoint - cam.transform.position) : 180f;
         }
 
         // ---------------------------------------------------------------- Stagger
@@ -412,6 +480,7 @@ namespace TransformersUltimateBattle
             swinging = false;
             hitstopTimer = 0f;
             lungeTarget = null;
+            cycleTimer = Mathf.Max(Config.cycleResetTime, 0.01f);
             struckThisSwing.Clear();
             ReleaseBody();
             if (arm != null)
@@ -657,8 +726,8 @@ namespace TransformersUltimateBattle
                 distance += Config.transformMeleeLungeBonus * Mathf.Clamp01(vehicleSpeed / Mathf.Max(1f, Config.transformMeleeBonusSpeed));
             }
 
-            lungeTarget = moveKind == MeleeMoveKind.Uppercut ? FindAirTarget(Config.lungeAssistAngle) : null;
-            lungeTarget ??= FindLungeTarget();
+            lungeTarget = airPick ?? FindLungeTarget();
+            airPick = null;
             if (lungeTarget != null)
             {
                 Vector3 toTarget = PlanarTo(lungeTarget);
@@ -714,11 +783,10 @@ namespace TransformersUltimateBattle
             return planar;
         }
 
-        /// <summary>The airborne enemy closest to the crosshair that an Uppercut could reach, or null.</summary>
-        IDamageableTarget FindAirTarget(float maxAngle)
+        /// <summary>The airborne enemy closest to the crosshair that a Rising Cut could reach, or null.</summary>
+        IDamageableTarget FindAirTarget()
         {
-            Camera cam = Camera.main;
-            if (cam == null)
+            if (Camera.main == null)
             {
                 return null;
             }
@@ -728,7 +796,7 @@ namespace TransformersUltimateBattle
             float top = move.heightAboveFeet + hop + 1f;
             float range = Config.lungeAssistRange;
             IDamageableTarget best = null;
-            float bestAngle = maxAngle;
+            float bestAngle = Config.aimUpAngle;
             int count = Physics.OverlapCapsuleNonAlloc(transform.position, transform.position + Vector3.up * top, range, overlaps, hitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
@@ -738,9 +806,8 @@ namespace TransformersUltimateBattle
                     continue;
                 }
 
-                float rise = target.AimPoint.y - transform.position.y;
-                float angle = Vector3.Angle(cam.transform.forward, target.AimPoint - cam.transform.position);
-                if (rise >= Config.airborneHeight && rise <= top && PlanarTo(target).magnitude <= range && angle < bestAngle && HasClearPath(target))
+                float angle = CrosshairAngle(target);
+                if (angle < bestAngle && PlanarTo(target).magnitude <= range && IsAirborne(target) && HasClearPath(target))
                 {
                     bestAngle = angle;
                     best = target;

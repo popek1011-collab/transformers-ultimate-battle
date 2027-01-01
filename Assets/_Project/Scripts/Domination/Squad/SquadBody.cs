@@ -82,6 +82,10 @@ namespace TransformersUltimateBattle
                     windup = Quaternion.Euler(-24f, 0f, 0f);
                     strike = Quaternion.Euler(32f, 0f, 0f);
                     break;
+                case MeleeMoveKind.DownChop:
+                    windup = Quaternion.Euler(-14f, -14f, 0f);
+                    strike = Quaternion.Euler(22f, 8f, 0f);
+                    break;
                 case MeleeMoveKind.Uppercut:
                     windup = Quaternion.Euler(26f, 18f, 0f);
                     strike = Quaternion.Euler(-24f, -12f, 0f);

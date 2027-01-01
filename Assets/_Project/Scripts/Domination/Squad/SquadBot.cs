@@ -19,6 +19,8 @@ namespace TransformersUltimateBattle
         /// <summary>Melee targets this far above a bot get an Uppercut.</summary>
         const float UppercutRise = 1.5f;
         const float MeleeDrop = 3.5f;
+        /// <summary>A body center below this is a car, which a Down Chop suits best.</summary>
+        const float LowTargetCenter = 1.2f;
 
         static MeleeConfig defaultMelee;
 
@@ -83,6 +85,7 @@ namespace TransformersUltimateBattle
         bool inMelee;
         bool swinging;
         bool swingLanded;
+        bool chopNext;
         MeleeMoveKind swingKind;
         float swingTime;
         float swingFreeze;
@@ -111,6 +114,7 @@ namespace TransformersUltimateBattle
         Vector3 FoePosition => Target != null ? Target.transform.position : pveTarget.transform.position;
         Vector3 FoeAimPoint => Target != null ? Target.AimPoint : pveTarget.AimPoint;
         Vector3 FoeVelocity => Target != null ? Target.Velocity : pveTarget.Velocity;
+        public bool IsHovering => Flying;
         bool Flying => alt && character.flies;
         MeleeMove SwingMove => Melee.GetMove(swingKind);
         MeleeConfig Melee
@@ -1157,7 +1161,7 @@ namespace TransformersUltimateBattle
         float AirMeleeReach => Melee.uppercut.heightAboveFeet
             + Melee.uppercut.riseSpeed * Melee.uppercut.riseSpeed / (2f * HitReaction.LaunchGravity);
 
-        /// <summary>Uppercut for enemies overhead, Overhead Slam for Tanks, Side Swipe for everyone else.</summary>
+        /// <summary>Uppercut for enemies overhead, Overhead Slam for Tanks, Down Chop for cars, and Side Swipe or Down Chop in turn for the rest.</summary>
         void StartSwing(float rise)
         {
             swingVictim = Target;
@@ -1168,7 +1172,16 @@ namespace TransformersUltimateBattle
             else
             {
                 bool tank = swingVictim.SquadBot != null && swingVictim.SquadBot.Role == SquadRole.Tank;
-                swingKind = tank ? MeleeMoveKind.OverheadSlam : MeleeMoveKind.SideSwipe;
+                bool low = swingVictim.AimPoint.y - swingVictim.transform.position.y < LowTargetCenter;
+                if (tank)
+                {
+                    swingKind = MeleeMoveKind.OverheadSlam;
+                }
+                else
+                {
+                    swingKind = low || chopNext ? MeleeMoveKind.DownChop : MeleeMoveKind.SideSwipe;
+                    chopNext = swingKind == MeleeMoveKind.SideSwipe;
+                }
             }
 
             swinging = true;
