@@ -15,7 +15,18 @@ namespace TransformersUltimateBattle
         /// <summary>Waiting for START on the pre-match panel. Frozen like a pause, but the pause menu stays away.</summary>
         public static bool IsPreMatch { get; private set; }
 
+        /// <summary>
+        /// Counting down to the start. Game time stands still, but this is not a pause: players can look around and
+        /// open the pause menu.
+        /// </summary>
+        public static bool IsCountdown { get; private set; }
+
         public static event Action<bool> Changed;
+
+        public static void SetCountdown(bool counting)
+        {
+            IsCountdown = counting;
+        }
 
         public static void SetPreMatch(bool waiting)
         {
@@ -29,11 +40,12 @@ namespace TransformersUltimateBattle
             SetPaused(true);
         }
 
-        /// <summary>Clears pause and match-over. Call before loading or restarting an arena.</summary>
+        /// <summary>Clears pause, countdown, and match-over. Call before loading or restarting an arena.</summary>
         public static void Reset()
         {
             IsMatchOver = false;
             IsPreMatch = false;
+            IsCountdown = false;
             SetPaused(false);
         }
 

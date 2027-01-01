@@ -33,11 +33,43 @@ namespace TransformersUltimateBattle
             SetHeroesLocked(true);
         }
 
+        /// <summary>Closes the pre-match panel. Domination counts down first; anything else starts right away.</summary>
         public static void LeavePreMatch()
         {
             GamePauseState.SetPreMatch(false);
+            DominationMatchController match = Object.FindAnyObjectByType<DominationMatchController>();
+            if (match != null && match.StartMatch())
+            {
+                return;
+            }
+
             Time.timeScale = 1f;
             SetHeroesLocked(false);
+            HideCursor();
+        }
+
+        /// <summary>Freezes the arena for the countdown, but leaves the camera and the pause menu working.</summary>
+        public static void EnterCountdown()
+        {
+            GamePauseState.SetCountdown(true);
+            Time.timeScale = 0f;
+            SetHeroesLocked(true);
+            if (!GamePauseState.IsPaused)
+            {
+                HideCursor();
+            }
+        }
+
+        /// <summary>GO!</summary>
+        public static void LeaveCountdown()
+        {
+            GamePauseState.SetCountdown(false);
+            Time.timeScale = 1f;
+            SetHeroesLocked(false);
+        }
+
+        static void HideCursor()
+        {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }

@@ -110,11 +110,28 @@ namespace TransformersUltimateBattle
         float syndicate;
 
         public float TimeRemaining { get; private set; }
+        /// <summary>Seconds played so far, with or without a match timer.</summary>
+        public float Elapsed { get; private set; }
         public MatchOutcome Outcome { get; private set; }
+        public MatchEndReason EndReason { get; private set; }
+        public Team Leader => syndicate > vanguard ? Team.Syndicate : Team.Vanguard;
 
         public MatchScore(float duration)
         {
             TimeRemaining = duration;
+        }
+
+        /// <summary>The leading team's share of the target score, from 0 to 1.</summary>
+        public float LeadingShare(DominationConfig config)
+        {
+            return Mathf.Clamp01(Mathf.Max(vanguard, syndicate) / Mathf.Max(1, config.targetScore));
+        }
+
+        /// <summary>How far along the match is: by score or by clock, whichever is further. Score only without a timer.</summary>
+        public float Progress(DominationConfig config)
+        {
+            float byClock = config.useMatchTimer ? Mathf.Clamp01(Elapsed / Mathf.Max(0.01f, config.matchDuration)) : 0f;
+            return Mathf.Max(LeadingShare(config), byClock);
         }
 
         public int Display(Team team, int target)
@@ -130,11 +147,13 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            Elapsed += deltaTime;
             vanguard += config.ScorePerSecond(vanguardCaches) * deltaTime;
             syndicate += config.ScorePerSecond(syndicateCaches) * deltaTime;
             if (vanguard >= config.targetScore || syndicate >= config.targetScore)
             {
                 Outcome = Compare();
+                EndReason = MatchEndReason.TargetReached;
                 return;
             }
 
@@ -143,13 +162,14 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            TimeRemaining = Mathf.Max(0f, TimeRemaining - deltaTime);
+            TimeRemaining = Mathf.Max(0f, config.matchDuration - Elapsed);
             if (TimeRemaining <= 0f)
             {
                 // Compare what players see, so a "57 - 57" screen always reads as a draw.
                 int target = config.targetScore;
                 int difference = Display(Team.Vanguard, target) - Display(Team.Syndicate, target);
                 Outcome = difference == 0 ? MatchOutcome.Draw : difference > 0 ? MatchOutcome.VanguardWins : MatchOutcome.SyndicateWins;
+                EndReason = MatchEndReason.TimeUp;
             }
         }
 
