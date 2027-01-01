@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace TransformersUltimateBattle.Editor
+{
+    /// <summary>Checks every link a 5v5 match needs in a built arena. Logs one error for each thing that is missing.</summary>
+    static class DominationArenaCheck
+    {
+        static int errors;
+
+        /// <summary>Returns how many problems were found.</summary>
+        public static int Run(Scene scene)
+        {
+            errors = 0;
+            Check<DominationMatchController>(scene, 1, "config", "caches", "vanguardSpawn", "syndicateSpawn", "playerHealth", "heroes");
+            Check<FluxCoreCache>(scene, DominationArenaLayout.CachePositions.Length, "config");
+            Check<TeamSpawnZone>(scene, 2, "spawnPoints");
+            Check<PlayerHealth>(scene, 1, "heroSpawnPoint", "characterSwitcher");
+            Check<DominationHUD>(scene, 1, "match");
+            List<SquadMatchSetup> setups = Check<SquadMatchSetup>(scene, 1, "config", "match", "graph", "switcher", "playerHealth", "botPrefab");
+            if (setups.Count > 0)
+            {
+                CheckCharacters(new SerializedObject(setups[0]).FindProperty("characters"));
+            }
+
+            return errors;
+        }
+
+        static List<T> Check<T>(Scene scene, int expected, params string[] links) where T : Component
+        {
+            var found = new List<T>();
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                found.AddRange(roots[i].GetComponentsInChildren<T>(true));
+            }
+
+            if (found.Count != expected)
+            {
+                Report("the scene has " + found.Count + " " + typeof(T).Name + " instead of " + expected + ".");
+            }
+
+            for (int i = 0; i < found.Count; i++)
+            {
+                var target = new SerializedObject(found[i]);
+                for (int k = 0; k < links.Length; k++)
+                {
+                    CheckLink(found[i], links[k], target.FindProperty(links[k]));
+                }
+            }
+
+            return found;
+        }
+
+        static void CheckLink(Component owner, string link, SerializedProperty property)
+        {
+            string label = owner.name + " (" + owner.GetType().Name + ")";
+            if (property == null)
+            {
+                Report(label + " has no field called '" + link + "'.");
+                return;
+            }
+
+            if (!property.isArray)
+            {
+                if (property.objectReferenceValue == null)
+                {
+                    Report(label + " is missing its '" + link + "' link.");
+                }
+
+                return;
+            }
+
+            if (property.arraySize == 0)
+            {
+                Report(label + " has an empty '" + link + "' list.");
+            }
+
+            for (int i = 0; i < property.arraySize; i++)
+            {
+                if (property.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                {
+                    Report(label + " is missing item " + i + " of '" + link + "'.");
+                }
+            }
+        }
+
+        static void CheckCharacters(SerializedProperty list)
+        {
+            string[] names = DominationArenaBuilder.SquadNames;
+            for (int i = 0; i < names.Length; i++)
+            {
+                var character = list != null && i < list.arraySize ? list.GetArrayElementAtIndex(i).objectReferenceValue as SquadCharacterConfig : null;
+                if (character == null)
+                {
+                    Report("character " + names[i] + " is missing. Expected " + DominationArenaBuilder.SquadFolder + "Squad_" + names[i] + ".asset.");
+                    continue;
+                }
+
+                if (character.robotWeapon == null)
+                {
+                    Report(names[i] + " is missing its robot weapon.");
+                }
+
+                if (character.altWeapon == null)
+                {
+                    Report(names[i] + " is missing its alt-mode weapon.");
+                }
+
+                for (int k = 0; k < character.materials.Length; k++)
+                {
+                    if (character.materials[k] == null)
+                    {
+                        Report(names[i] + " is missing material " + k + ".");
+                    }
+                }
+            }
+        }
+
+        static void Report(string message)
+        {
+            errors++;
+            Debug.LogError("Domination check: " + message);
+        }
+    }
+}

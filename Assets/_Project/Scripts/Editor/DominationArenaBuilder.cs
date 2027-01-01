@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,11 +15,11 @@ namespace TransformersUltimateBattle.Editor
     {
         public const string ScenePath = "Assets/_Project/Scenes/DominationArena.unity";
         public const string ConfigPath = "Assets/_Project/Data/Domination/DominationConfig.asset";
-        const string SquadFolder = "Assets/_Project/Data/Domination/Squad/";
+        internal const string SquadFolder = "Assets/_Project/Data/Domination/Squad/";
         const string BotPrefabPath = "Assets/_Project/Prefabs/Squad/SquadBot_Greybox.prefab";
         const string MaterialFolder = "Assets/_Project/Art/Materials/";
 
-        static readonly string[] SquadNames =
+        internal static readonly string[] SquadNames =
         {
             "Mossback", "Flicker", "Torque", "Clank", "Kestrel",
             "Dreadnought", "Shredline", "Grindstone", "Siphon", "Razorwing"
@@ -29,6 +30,11 @@ namespace TransformersUltimateBattle.Editor
         [MenuItem("MetalShift/Build Domination Arena")]
         public static void BuildFromMenu()
         {
+            if (PlayModeGuard.Blocks())
+            {
+                return;
+            }
+
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
                 return;
@@ -46,6 +52,11 @@ namespace TransformersUltimateBattle.Editor
         [MenuItem("MetalShift/Open Domination Arena")]
         public static void OpenDomination()
         {
+            if (PlayModeGuard.Blocks())
+            {
+                return;
+            }
+
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
             {
                 BuildFromMenu();
@@ -68,7 +79,7 @@ namespace TransformersUltimateBattle.Editor
 
         static void Open(string scenePath)
         {
-            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            if (!PlayModeGuard.Blocks() && EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
                 EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
                 SandboxArenaBuilder.SetPlayModeStartScene(scenePath);
@@ -79,9 +90,12 @@ namespace TransformersUltimateBattle.Editor
         public static bool Build()
         {
             wiringErrors = 0;
-            DominationConfig config = LoadOrCreateConfig();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            BuildArena(config);
+
+            // Load assets only after the new scene exists. Opening a scene unloads every asset nothing uses yet,
+            // which would turn a config loaded earlier into an empty link.
+            DominationConfig config = LoadOrCreate<DominationConfig>(ConfigPath);
+            BuildArena();
 
             TeamSpawnZone vanguardSpawn = BuildSpawnZone(Team.Vanguard);
             TeamSpawnZone syndicateSpawn = BuildSpawnZone(Team.Syndicate);
@@ -110,15 +124,20 @@ namespace TransformersUltimateBattle.Editor
             Link(hudLinks, "match", match);
             hudLinks.ApplyModifiedPropertiesWithoutUndo();
 
+            EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
             {
                 Report("Could not save " + ScenePath + ".");
+                return false;
             }
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             AddToBuildList();
             SandboxArenaBuilder.SetPlayModeStartScene(ScenePath);
+
+            // Checks the file that Play will use, not the copy still in memory.
+            wiringErrors += DominationArenaCheck.Run(EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single));
             if (wiringErrors == 0)
             {
                 Debug.Log("MetalShift: DominationArena is built and every link is wired.");
@@ -146,20 +165,39 @@ namespace TransformersUltimateBattle.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        static DominationConfig LoadOrCreateConfig()
+        /// <summary>
+        /// Loads a tuning asset as is. If the file is there but does not load, it is imported again. Its values are
+        /// never replaced; defaults are only written when there is no file at all.
+        /// </summary>
+        static T LoadOrCreate<T>(string path) where T : ScriptableObject
         {
-            DominationConfig config = AssetDatabase.LoadAssetAtPath<DominationConfig>(ConfigPath);
-            if (config == null)
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null)
             {
-                SandboxArenaBuilder.CreateFolder("Assets/_Project/Data/Domination");
-                config = ScriptableObject.CreateInstance<DominationConfig>();
-                AssetDatabase.CreateAsset(config, ConfigPath);
+                return asset;
             }
 
-            return config;
+            if (File.Exists(path))
+            {
+                Debug.LogWarning("Domination builder: " + path + " did not load, so it was imported again.");
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                asset = AssetDatabase.LoadAssetAtPath<T>(path);
+                if (asset == null)
+                {
+                    Report(path + " still does not load. Fix any script errors in the Console and build again. To start over with default values, delete that file first.");
+                }
+
+                return asset;
+            }
+
+            Debug.LogWarning("Domination builder: " + path + " was missing, so it was created with default values.");
+            SandboxArenaBuilder.CreateFolder(Path.GetDirectoryName(path).Replace("\\", "/"));
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
         }
 
-        static void BuildArena(DominationConfig config)
+        static void BuildArena()
         {
             Material floor = LoadMaterial("Greybox_Floor");
             Material grid = LoadMaterial("Greybox_Grid");
@@ -323,11 +361,10 @@ namespace TransformersUltimateBattle.Editor
             for (int i = 0; i < characters.Length; i++)
             {
                 characters[i] = AssetDatabase.LoadAssetAtPath<SquadCharacterConfig>(SquadFolder + "Squad_" + SquadNames[i] + ".asset");
-                CheckCharacter(characters[i], SquadNames[i]);
             }
 
             var links = new SerializedObject(setupObject.AddComponent<SquadMatchSetup>());
-            Link(links, "config", LoadOrCreateSquadConfig());
+            Link(links, "config", LoadOrCreate<SquadMatchConfig>(SquadFolder + "SquadMatchConfig.asset"));
             Link(links, "match", match);
             Link(links, "graph", graph);
             Link(links, "switcher", switcher);
@@ -335,20 +372,6 @@ namespace TransformersUltimateBattle.Editor
             Link(links, "botPrefab", LoadOrCreateBotPrefab());
             LinkArray(links, "characters", characters);
             links.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        static SquadMatchConfig LoadOrCreateSquadConfig()
-        {
-            const string path = SquadFolder + "SquadMatchConfig.asset";
-            SquadMatchConfig config = AssetDatabase.LoadAssetAtPath<SquadMatchConfig>(path);
-            if (config == null)
-            {
-                SandboxArenaBuilder.CreateFolder("Assets/_Project/Data/Domination/Squad");
-                config = ScriptableObject.CreateInstance<SquadMatchConfig>();
-                AssetDatabase.CreateAsset(config, path);
-            }
-
-            return config;
         }
 
         static SquadBot LoadOrCreateBotPrefab()
@@ -366,28 +389,6 @@ namespace TransformersUltimateBattle.Editor
             }
 
             return prefab != null ? prefab.GetComponent<SquadBot>() : null;
-        }
-
-        static void CheckCharacter(SquadCharacterConfig character, string name)
-        {
-            if (character == null)
-            {
-                Report("Missing asset: " + SquadFolder + "Squad_" + name + ".asset");
-                return;
-            }
-
-            if (character.robotWeapon == null || character.altWeapon == null)
-            {
-                Report(name + " is missing a weapon.");
-            }
-
-            for (int i = 0; i < character.materials.Length; i++)
-            {
-                if (character.materials[i] == null)
-                {
-                    Report(name + " is missing material " + i + ".");
-                }
-            }
         }
 
         static Material LoadMaterial(string name)
@@ -412,13 +413,10 @@ namespace TransformersUltimateBattle.Editor
             return property;
         }
 
+        // Empty links are reported once, by DominationArenaCheck, after the scene is saved.
         static void Link(SerializedObject target, string name, Object value)
         {
             Property(target, name).objectReferenceValue = value;
-            if (value == null)
-            {
-                Report(target.targetObject + " is missing its '" + name + "' link.");
-            }
         }
 
         static void LinkArray(SerializedObject target, string name, Object[] values)
@@ -428,10 +426,6 @@ namespace TransformersUltimateBattle.Editor
             for (int i = 0; i < values.Length; i++)
             {
                 array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-                if (values[i] == null)
-                {
-                    Report(target.targetObject + " is missing item " + i + " of '" + name + "'.");
-                }
             }
         }
 

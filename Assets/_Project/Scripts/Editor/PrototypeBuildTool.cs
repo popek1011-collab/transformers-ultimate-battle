@@ -18,7 +18,10 @@ namespace TransformersUltimateBattle.Editor
         [MenuItem("Transformers/Build Windows Prototype (.exe)")]
         public static void BuildWindowsFromMenu()
         {
-            ShowResult("Windows Prototype", BuildSandboxPlayer(false), OutputPath);
+            if (!PlayModeGuard.Blocks())
+            {
+                ShowResult("Windows Prototype", BuildSandboxPlayer(false), OutputPath);
+            }
         }
 
         public static void BuildWindowsCLI()
@@ -29,7 +32,7 @@ namespace TransformersUltimateBattle.Editor
         [MenuItem("MetalShift/Build Domination Windows Prototype (.exe)")]
         public static void BuildDominationFromMenu()
         {
-            if (UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            if (!PlayModeGuard.Blocks() && UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
                 ShowResult("Domination Windows Prototype", BuildDominationPlayer(false), DominationOutputPath);
             }
