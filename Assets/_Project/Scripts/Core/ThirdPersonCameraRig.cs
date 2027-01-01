@@ -66,6 +66,7 @@ namespace TransformersUltimateBattle
         float shakeFrequency;
         Quaternion aimRotation = Quaternion.identity;
         bool aimReady;
+        bool seesThrough;
 
         public Transform FollowTarget => followTarget;
 
@@ -137,8 +138,19 @@ namespace TransformersUltimateBattle
             transform.rotation = aimRotation * ShakeOffset();
         }
 
-        /// <summary>Crosshair ray without camera shake, so shake never moves a shot.</summary>
-        public Ray AimRay => new Ray(transform.position, (aimReady ? aimRotation : transform.rotation) * Vector3.forward);
+        /// <summary>
+        /// Crosshair ray without camera shake, so shake never moves a shot. Starts level with the hero while the
+        /// camera looks through a bridge, so shots do not land on the bridge behind them.
+        /// </summary>
+        public Ray AimRay
+        {
+            get
+            {
+                Vector3 forward = (aimReady ? aimRotation : transform.rotation) * Vector3.forward;
+                float skip = seesThrough ? Mathf.Max(0f, Vector3.Dot(currentPivot - transform.position, forward)) : 0f;
+                return new Ray(transform.position + forward * skip, forward);
+            }
+        }
 
         /// <summary>Adds a short rumble. Strength follows the square of the remaining trauma.</summary>
         public void AddTrauma(float amount, float decayPerSecond, float maxDegrees, float frequency)
@@ -288,6 +300,7 @@ namespace TransformersUltimateBattle
 
         Vector3 ResolveCollision(Vector3 pivot, Vector3 desiredPosition)
         {
+            seesThrough = false;
             Vector3 toCamera = desiredPosition - pivot;
             float distance = toCamera.magnitude;
             if (distance < 0.001f)
@@ -298,6 +311,7 @@ namespace TransformersUltimateBattle
             Vector3 direction = toCamera / distance;
             RaycastHit[] hits = Physics.SphereCastAll(pivot, collisionRadius, direction, distance, collisionMask, QueryTriggerInteraction.Ignore);
             float nearest = distance;
+            float nearestSeeThrough = float.MaxValue;
             bool blocked = false;
 
             for (int i = 0; i < hits.Length; i++)
@@ -319,6 +333,13 @@ namespace TransformersUltimateBattle
                     continue;
                 }
 
+                if (hit.collider.TryGetComponent(out CameraSeeThrough cover))
+                {
+                    cover.Fade();
+                    nearestSeeThrough = Mathf.Min(nearestSeeThrough, hit.distance);
+                    continue;
+                }
+
                 if (hit.distance < nearest)
                 {
                     nearest = hit.distance;
@@ -326,6 +347,7 @@ namespace TransformersUltimateBattle
                 }
             }
 
+            seesThrough = nearestSeeThrough <= nearest;
             if (blocked)
             {
                 float pulled = Mathf.Max(minDistance, nearest - collisionBuffer);

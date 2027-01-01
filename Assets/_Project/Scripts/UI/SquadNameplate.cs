@@ -23,6 +23,7 @@ namespace TransformersUltimateBattle
         Image fill;
         GameObject ring;
         Camera view;
+        ThirdPersonCameraRig rig;
         float timer;
 
         public void Setup(SquadBot owner, SquadMatchSetup setup)
@@ -46,6 +47,7 @@ namespace TransformersUltimateBattle
             if (view == null)
             {
                 view = Camera.main;
+                rig = view != null ? view.GetComponent<ThirdPersonCameraRig>() : null;
             }
 
             timer -= Time.unscaledDeltaTime;
@@ -74,7 +76,10 @@ namespace TransformersUltimateBattle
             if (show)
             {
                 Vector3 eye = view.transform.position;
-                show = Vector3.Distance(eye, PlatePosition) <= squad.Config.nameplateDistance
+                show = Vector3.Distance(eye, PlatePosition) <= squad.Config.nameplateDistance;
+                // Looks past a bridge the camera is seeing through.
+                eye = rig != null ? rig.AimRay.origin : eye;
+                show = show
                     && (!SquadWaypointGraph.IsBlocked(eye, PlatePosition) || !SquadWaypointGraph.IsBlocked(eye, bot.AimPoint));
             }
 

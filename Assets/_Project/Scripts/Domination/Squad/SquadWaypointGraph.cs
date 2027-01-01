@@ -54,7 +54,32 @@ namespace TransformersUltimateBattle
             }
 
             Vector3 origin = from + Vector3.up * BodyHeight;
-            return !HitsWall(Physics.SphereCastNonAlloc(origin, BodyRadius, offset / distance, Hits, distance, ~0, QueryTriggerInteraction.Ignore));
+            // A wide cast skips a wall it already touches, so a thin one checks that the wall is not in the way.
+            return !HitsWall(Physics.SphereCastNonAlloc(origin, BodyRadius, offset / distance, Hits, distance, ~0, QueryTriggerInteraction.Ignore))
+                && !IsBlocked(origin, origin + offset);
+        }
+
+        /// <summary>True if a flyer can go straight to a point while staying at this height.</summary>
+        public static bool IsAirPathClear(Vector3 from, Vector3 to, float height)
+        {
+            from.y = to.y = height - BodyHeight;
+            return IsPathClear(from, to);
+        }
+
+        /// <summary>Underside of the nearest roof above a point, or float.MaxValue under open sky.</summary>
+        public static float RoofAbove(Vector3 point, float reach)
+        {
+            int count = Physics.RaycastNonAlloc(point, Vector3.up, Hits, reach, ~0, QueryTriggerInteraction.Ignore);
+            float roof = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                if (Hits[i].collider.GetComponentInParent<TeamMember>() == null)
+                {
+                    roof = Mathf.Min(roof, point.y + Hits[i].distance);
+                }
+            }
+
+            return roof;
         }
 
         static bool HitsWall(int count)
@@ -72,9 +97,9 @@ namespace TransformersUltimateBattle
 
         /// <summary>
         /// Fills the path with the shortest route. Outer routes cost less when asked for, so flankers
-        /// swing wide. The goal itself is always the last point.
+        /// swing wide. Flyers pass the height they fly at; everyone else passes 0. The goal is always the last point.
         /// </summary>
-        public void FindPath(Vector3 from, Vector3 to, bool preferOuter, List<Vector3> path)
+        public void FindPath(Vector3 from, Vector3 to, bool preferOuter, float airHeight, List<Vector3> path)
         {
             path.Clear();
             int count = nodes.Length;
@@ -100,8 +125,8 @@ namespace TransformersUltimateBattle
                 done[i] = false;
             }
 
-            Connect(from, cost);
-            Connect(to, toGoal);
+            Connect(from, airHeight, cost);
+            Connect(to, airHeight, toGoal);
             int best = -1;
             float bestTotal = float.MaxValue;
             for (int step = 0; step < count; step++)
@@ -162,7 +187,7 @@ namespace TransformersUltimateBattle
         }
 
         /// <summary>Gives the closest reachable nodes their straight-line cost. Falls back to the closest one.</summary>
-        void Connect(Vector3 point, float[] costs)
+        void Connect(Vector3 point, float airHeight, float[] costs)
         {
             int found = 0;
             for (int i = 0; i < nodes.Length; i++)
@@ -190,7 +215,7 @@ namespace TransformersUltimateBattle
             for (int i = 0; i < found; i++)
             {
                 Vector3 node = nodes[nearby[i]];
-                if (Mathf.Abs(node.y - point.y) < 1.5f && IsPathClear(node, point))
+                if (airHeight > 0f ? IsAirPathClear(node, point, airHeight) : Mathf.Abs(node.y - point.y) < 1.5f && IsPathClear(node, point))
                 {
                     costs[nearby[i]] = Vector3.Distance(node, point);
                     any = true;

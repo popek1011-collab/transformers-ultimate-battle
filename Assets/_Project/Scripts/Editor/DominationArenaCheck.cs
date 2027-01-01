@@ -8,6 +8,8 @@ namespace TransformersUltimateBattle.Editor
     /// <summary>Checks every link a 5v5 match needs in a built arena. Logs one error for each thing that is missing.</summary>
     static class DominationArenaCheck
     {
+        const string FlightConfigPath = "Assets/_Project/Data/Characters/Kestrel_FlightConfig.asset";
+
         static int errors;
 
         /// <summary>Returns how many problems were found.</summary>
@@ -19,6 +21,8 @@ namespace TransformersUltimateBattle.Editor
             Check<TeamSpawnZone>(scene, 2, "spawnPoints");
             Check<PlayerHealth>(scene, 1, "heroSpawnPoint", "characterSwitcher");
             Check<DominationHUD>(scene, 1, "match");
+            Check<CameraSeeThrough>(scene, DominationArenaLayout.BuildCover().FindAll(piece => piece.kind == GreyboxKind.Bridge).Count, "fadedMaterial");
+            CheckLaneWalls();
             List<SquadMatchSetup> setups = Check<SquadMatchSetup>(scene, 1, "config", "match", "graph", "switcher", "playerHealth", "botPrefab");
             if (setups.Count > 0)
             {
@@ -26,6 +30,20 @@ namespace TransformersUltimateBattle.Editor
             }
 
             return errors;
+        }
+
+        /// <summary>The lanes only work if no flyer can climb over their walls.</summary>
+        static void CheckLaneWalls()
+        {
+            var flight = AssetDatabase.LoadAssetAtPath<AirFlightConfig>(FlightConfigPath);
+            if (flight == null)
+            {
+                Report(FlightConfigPath + " is missing.");
+            }
+            else if (DominationArenaLayout.LaneWallHeight < Mathf.Max(flight.softCeiling, flight.hardCeiling) + 1f)
+            {
+                Report("the lane walls are too low for the flight ceiling in " + FlightConfigPath + ". Raise LaneWallHeight in DominationArenaLayout.cs.");
+            }
         }
 
         static List<T> Check<T>(Scene scene, int expected, params string[] links) where T : Component

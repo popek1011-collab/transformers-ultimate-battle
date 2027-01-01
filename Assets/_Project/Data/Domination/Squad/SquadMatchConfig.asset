@@ -45,6 +45,8 @@ MonoBehaviour:
   hardCeiling: 11.5
   landingHeight: 2
   climbSpeed: 8
+  roofLookAhead: 0.8
+  roofClearance: 0.3
   groundedFightTime: 4
   robotAcceleration: 40
   altAcceleration: 24

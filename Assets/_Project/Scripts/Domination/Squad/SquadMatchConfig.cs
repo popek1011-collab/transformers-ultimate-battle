@@ -73,6 +73,10 @@ namespace TransformersUltimateBattle
         [Tooltip("Height to come down to before turning back into a robot.")]
         [Min(0f)] public float landingHeight = 2f;
         [Min(0.1f)] public float climbSpeed = 8f;
+        [Tooltip("How many seconds of flight ahead flyers look for a bridge to dip under.")]
+        [Min(0f)] public float roofLookAhead = 0.8f;
+        [Tooltip("Space flyers keep below a bridge.")]
+        [Min(0f)] public float roofClearance = 0.3f;
         [Tooltip("Seconds a landed Marksman uses the full-power rifle before taking off to fight.")]
         [Min(0f)] public float groundedFightTime = 4f;
 

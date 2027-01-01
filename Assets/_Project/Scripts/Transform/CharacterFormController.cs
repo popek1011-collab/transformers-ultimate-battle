@@ -27,6 +27,7 @@ namespace TransformersUltimateBattle
         [SerializeField] string characterRoleLabel = "Ground";
         const int MaxClearanceHits = 24;
         const float ClearanceSkin = 0.12f;
+        const float RoofDropStep = 0.25f;
 
         static readonly TransformFeelSettings FallbackFeel = new TransformFeelSettings();
 
@@ -506,6 +507,16 @@ namespace TransformersUltimateBattle
 
                 // Down helps under a roof while hovering; up helps on uneven ground.
                 if (TryClearance(start, Vector3.down * distance) || TryClearance(start, Vector3.up * distance))
+                {
+                    return;
+                }
+            }
+
+            // Hovering right under a bridge: the tall robot unfolds downward instead of sticking through it.
+            GetColliderShape(CharacterForm.Robot, out float robotHeight, out _, out _, out _);
+            for (float drop = reach + RoofDropStep; drop <= robotHeight; drop += RoofDropStep)
+            {
+                if (TryClearance(start, Vector3.down * drop))
                 {
                     return;
                 }

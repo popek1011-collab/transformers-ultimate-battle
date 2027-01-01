@@ -7,7 +7,9 @@ namespace TransformersUltimateBattle.Editor
     {
         LowCover,
         HighCover,
-        Platform
+        Platform,
+        LaneWall,
+        Bridge
     }
 
     /// <summary>One greybox block. Center and size in meters, angles in degrees.</summary>
@@ -31,6 +33,19 @@ namespace TransformersUltimateBattle.Editor
         public const float WallHeight = 32f;
         public const float BaseDepth = 42f;
         public const int SpawnPointsPerTeam = 5;
+
+        /// <summary>Taller than any flyer can climb (11.5 m), so lanes hold in the air too.</summary>
+        public const float LaneWallHeight = 15f;
+        public const float LaneWallThickness = 1.5f;
+        /// <summary>How far the two long lane walls stand from the middle line.</summary>
+        public const float LaneWallX = 30f;
+        /// <summary>Start and end of each piece of the left lane wall, south to north. The gaps between them are the doorways.</summary>
+        static readonly float[] LaneWallSpans = { -38f, -33f, -24f, -6f, 2f, 10f, 20f, 35f };
+
+        /// <summary>Free height under a bridge. Hovering flyers fit under it and can only just skim over it.</summary>
+        public const float BridgeClearance = 9.5f;
+        public const float BridgeThickness = 0.7f;
+        public const float BridgeDepth = 5f;
 
         const float PlatformHeight = 2.5f;
         const float RampLength = 10f;
@@ -56,12 +71,18 @@ namespace TransformersUltimateBattle.Editor
             var pieces = new List<GreyboxPiece>();
             // Blocks the straight view between the two bases.
             AddPair(pieces, "BaseShield", GreyboxKind.HighCover, 0f, -35.5f, 18f, 7f, 2f);
-            // Splits the left lane from the near cache, and the center lane from the right lane.
-            AddPair(pieces, "LaneDivider_Outer", GreyboxKind.HighCover, -31f, -22f, 2f, 5f, 10f);
-            AddPair(pieces, "LaneDivider_Inner", GreyboxKind.HighCover, 16f, -19f, 3f, 6f, 10f);
+            // Splits both outer lanes from the middle. Doorways open near each cache.
+            for (int i = 0; i < LaneWallSpans.Length; i += 2)
+            {
+                float length = LaneWallSpans[i + 1] - LaneWallSpans[i];
+                AddPair(pieces, "LaneWall_Outer" + (i / 2 + 1), GreyboxKind.LaneWall, -LaneWallX, LaneWallSpans[i] + length * 0.5f, LaneWallThickness, LaneWallHeight, length);
+            }
+
+            // Splits the center lane from the approach to the far cache.
+            AddPair(pieces, "LaneWall_Inner", GreyboxKind.LaneWall, 16f, -19.5f, LaneWallThickness, LaneWallHeight, 19f);
             // Keeps bots at B from shooting at someone making the first capture at A.
-            AddPair(pieces, "CacheShield", GreyboxKind.HighCover, -9f, -11f, 10f, 6f, 1.5f, 39.3f);
-            AddPair(pieces, "Tower_Side", GreyboxKind.HighCover, 30f, -6f, 6f, 5f, 6f);
+            AddPair(pieces, "CacheShield", GreyboxKind.LaneWall, -9f, -11f, 10f, LaneWallHeight, 1.5f, 39.3f);
+            AddPair(pieces, "Tower_Side", GreyboxKind.HighCover, 26.2f, -6f, 6f, 5f, 6f);
             AddPair(pieces, "Tower_Center", GreyboxKind.HighCover, 13f, 7f, 2f, 6f, 6f);
             AddPair(pieces, "Tower_Base", GreyboxKind.HighCover, 27f, -36f, 5f, 5f, 2f);
             AddPair(pieces, "Low_Center", GreyboxKind.LowCover, 7.4f, -7.4f, 4f, 1.4f, 1.2f, 45f);
@@ -71,6 +92,10 @@ namespace TransformersUltimateBattle.Editor
             AddPair(pieces, "Low_RightLane", GreyboxKind.LowCover, 41f, -24f, 4f, 1.4f, 1.2f);
             AddPair(pieces, "Low_RightLaneFar", GreyboxKind.LowCover, 23f, -14f, 1.2f, 1.4f, 4f);
             AddPair(pieces, "Low_LeftBase", GreyboxKind.LowCover, -36f, -38f, 4f, 1.4f, 1.2f);
+
+            // Roofs to hide under: two on the way into B, and one over each outer lane. None reaches over a cache ring.
+            AddBridgePair(pieces, "Bridge_Center", -7f, 16f, -14.5f);
+            AddBridgePair(pieces, "Bridge_Flank", LaneWallX, HalfSize, -24f);
 
             // Drive-over platform with a gentle ramp at each end.
             const float x = -40f;
@@ -98,15 +123,18 @@ namespace TransformersUltimateBattle.Editor
                 new Vector3(0f, 0f, -42f), new Vector3(-12f, 0f, -38f), new Vector3(12f, 0f, -38f), new Vector3(-24f, 0f, -40f), new Vector3(20f, 0f, -42f),
                 new Vector3(-20f, 0f, -34f), new Vector3(20f, 0f, -31f), new Vector3(0f, 0f, -31f), new Vector3(33f, 0f, -36f),
                 // Home cache and its exits.
-                new Vector3(-18f, 0f, -22f), new Vector3(-27f, 0f, -22f), new Vector3(-28f, 0f, -31f), new Vector3(-10f, 0f, -26f), new Vector3(-18f, 0f, -11f), new Vector3(-28.5f, 0f, -10f),
+                new Vector3(-18f, 0f, -22f), new Vector3(-27f, 0f, -22f), new Vector3(-27f, 0f, -30f), new Vector3(-10f, 0f, -26f), new Vector3(-18f, 0f, -11f), new Vector3(-27.5f, 0f, -10f),
                 // Center lane.
                 new Vector3(0f, 0f, -21f), new Vector3(1f, 0f, -12f), new Vector3(11.5f, 0f, -22f), new Vector3(12f, 0f, -11f),
                 // Between the center and right lanes.
-                new Vector3(21f, 0f, -22f), new Vector3(20f, 0f, -9f), new Vector3(24f, 0f, 1f), new Vector3(29f, 0f, -16f),
+                new Vector3(21f, 0f, -22f), new Vector3(20f, 0f, -9f), new Vector3(24f, 0f, 1f), new Vector3(27f, 0f, -15f),
                 // Right lane, up to the foot of the far ramp.
                 new Vector3(36f, 0f, -26f), new Vector3(44.5f, 0f, -28f), new Vector3(38f, 0f, -12f), new Vector3(40f, 0f, -7f),
                 // Left lane: over the platform.
-                new Vector3(-40f, 0f, -34f), new Vector3(-40f, 0f, -26.5f), new Vector3(-40f, PlatformHeight, -14f), new Vector3(-40f, PlatformHeight, -6f)
+                new Vector3(-40f, 0f, -34f), new Vector3(-40f, 0f, -26.5f), new Vector3(-40f, PlatformHeight, -14f), new Vector3(-40f, PlatformHeight, -6f),
+                // Lane wall doorways, and the way past the platform to the one at B.
+                new Vector3(-30f, 0f, -28f), new Vector3(-30f, 0f, -2f), new Vector3(30f, 0f, -15f),
+                new Vector3(-26f, 0f, -2f), new Vector3(-32.8f, 0f, -26.5f), new Vector3(-32.8f, 0f, -2f), new Vector3(33.5f, 0f, -8f), new Vector3(34f, 0f, -15f)
             };
             var nodes = new List<Vector3>(half);
             for (int i = 0; i < half.Length; i++)
@@ -123,6 +151,7 @@ namespace TransformersUltimateBattle.Editor
         {
             var links = new List<int>();
             List<GreyboxPiece> cover = BuildCover();
+            cover.RemoveAll(piece => piece.kind == GreyboxKind.Bridge);
             for (int a = 0; a < nodes.Count; a++)
             {
                 for (int b = a + 1; b < nodes.Count; b++)
@@ -205,6 +234,17 @@ namespace TransformersUltimateBattle.Editor
                 center = new Vector3(x, height * 0.5f, z),
                 size = new Vector3(width, height, depth),
                 yaw = yaw
+            });
+        }
+
+        static void AddBridgePair(List<GreyboxPiece> pieces, string name, float fromX, float toX, float z)
+        {
+            AddWithTwin(pieces, new GreyboxPiece
+            {
+                name = name,
+                kind = GreyboxKind.Bridge,
+                center = new Vector3((fromX + toX) * 0.5f, BridgeClearance + BridgeThickness * 0.5f, z),
+                size = new Vector3(toX - fromX, BridgeThickness, BridgeDepth)
             });
         }
 
