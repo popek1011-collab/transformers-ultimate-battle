@@ -51,6 +51,7 @@ namespace TransformersUltimateBattle
         public bool PrimaryFirePressedThisFrame { get; private set; }
         public bool ReloadPressedThisFrame { get; private set; }
         public bool MeleePressedThisFrame { get; private set; }
+        public bool MeleeHeld { get; private set; }
         public bool SwapWeaponPressedThisFrame { get; private set; }
         public ActiveInputDeviceKind ActiveDevice { get; private set; } = ActiveInputDeviceKind.KeyboardMouse;
         public bool IsGamepadActive => ActiveDevice == ActiveInputDeviceKind.Gamepad;
@@ -83,6 +84,7 @@ namespace TransformersUltimateBattle
             PrimaryFirePressedThisFrame = false;
             ReloadPressedThisFrame = false;
             MeleePressedThisFrame = false;
+            MeleeHeld = false;
             SwapWeaponPressedThisFrame = false;
         }
 
@@ -184,6 +186,7 @@ namespace TransformersUltimateBattle
                     PrimaryFirePressedThisFrame = primaryFireAction.WasPressedThisFrame();
                     ReloadPressedThisFrame = reloadAction.WasPressedThisFrame();
                     MeleePressedThisFrame = meleeAction.WasPressedThisFrame();
+                    MeleeHeld = meleeAction.IsPressed();
                     bool scrolled = ReadScrollFlick();
                     SwapWeaponPressedThisFrame = swapWeaponAction.WasPressedThisFrame() || scrolled;
                 }

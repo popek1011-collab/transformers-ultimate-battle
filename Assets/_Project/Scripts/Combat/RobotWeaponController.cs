@@ -378,9 +378,8 @@ namespace TransformersUltimateBattle
                 TryStartReload();
             }
 
-            // Fire or Reload may cut a swing short, but only once its hit window is over.
-            bool wantsGun = input.PrimaryFireHeld || fireBufferTimer > 0f || input.ReloadPressedThisFrame;
-            if (melee != null && melee.IsSwinging && !(wantsGun && melee.TryCancelForGun()))
+            // A melee swing or stagger always plays out first. Fire still held afterwards shoots right away.
+            if (melee != null && melee.IsBusy)
             {
                 burstRemaining = 0;
                 SaveActiveState();
@@ -1028,7 +1027,7 @@ namespace TransformersUltimateBattle
             return null;
         }
 
-        static void ApplyMaterialColor(Material material, Color color)
+        internal static void ApplyMaterialColor(Material material, Color color)
         {
             if (material == null)
             {

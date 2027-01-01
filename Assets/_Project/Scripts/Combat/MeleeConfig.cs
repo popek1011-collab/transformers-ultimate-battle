@@ -3,30 +3,76 @@ using UnityEngine;
 
 namespace TransformersUltimateBattle
 {
-    /// <summary>One swing of the melee combo. All times are in seconds.</summary>
-    [Serializable]
-    public sealed class MeleeHit
+    public enum MeleeMoveKind
     {
-        [Min(0f)] public float windupTime = 0.05f;
+        SideSwipe,
+        OverheadSlam,
+        Uppercut,
+        LungeStab
+    }
+
+    /// <summary>One melee swing. Times are in seconds. Once started it always plays startup, active, and recovery in full.</summary>
+    [Serializable]
+    public sealed class MeleeMove
+    {
+        [Header("Timing")]
+        [Tooltip("Wind-up before the swing can hit. Taking damage here staggers the attacker.")]
+        [Min(0.01f)] public float startupTime = 0.1f;
+        [Tooltip("How long the swing can hit. Taking damage here staggers the attacker.")]
         [Min(0.02f)] public float activeTime = 0.1f;
-        [Min(0f)] public float recoveryTime = 0.17f;
-        [Tooltip("Share of the config's Damage dealt by this hit.")]
-        [Min(0f)] public float damageScale = 0.7f;
+        [Tooltip("Cooldown after the swing. It cannot be canceled, but damage here does not stagger.")]
+        [Min(0f)] public float recoveryTime = 0.25f;
+
+        [Header("Impact")]
+        [Tooltip("Share of the config's Damage dealt by this move.")]
+        [Min(0f)] public float damageScale = 1f;
+        [Tooltip("Staggers armored (Tank-role) targets for the config's Armor Stagger Time.")]
+        public bool armorBreak = false;
         [Tooltip("Freezes only the attacker and the target. Never touches Time.timeScale.")]
         [Min(0f)] public float hitstopTime = 0.04f;
-        [Min(0f)] public float knockbackSpeed = 3.5f;
-        [Tooltip("Camera shake added when this hit lands (0 to 1).")]
-        [Range(0f, 1f)] public float meleeTrauma = 0.25f;
-        [Tooltip("Swing start, X = pitch (negative is up), Y = yaw (positive is right). The hit area follows the yaw.")]
-        public Vector2 swingStart = new Vector2(-15f, 80f);
-        public Vector2 swingEnd = new Vector2(30f, -65f);
+        [Tooltip("Meters per second the target is pushed away.")]
+        [Min(0f)] public float knockbackSpeed = 3f;
+        [Tooltip("Upward meters per second given to targets on the ground. 0 = no pop-up.")]
+        [Min(0f)] public float launchSpeed = 0f;
 
-        public float ActiveEnd => windupTime + activeTime;
-        public float TotalTime => windupTime + activeTime + recoveryTime;
+        [Header("Arc and Hit Area (measured from the feet)")]
+        [Tooltip("Swing start, X = pitch (negative is up), Y = yaw (positive is right). The hit area follows the yaw.")]
+        public Vector2 swingStart = new Vector2(-5f, 85f);
+        [Tooltip("Swing end, same axes as Swing Start.")]
+        public Vector2 swingEnd = new Vector2(15f, -75f);
+        [Tooltip("Multiplies the config's Reach.")]
+        [Min(0.1f)] public float reachScale = 1f;
+        [Tooltip("Thickness of the area that sweeps along the swing. Small = narrow.")]
+        [Min(0.1f)] public float sweepRadius = 1.1f;
+        [Min(0.1f)] public float heightAboveFeet = 3.7f;
+        [Tooltip("How far below the feet the swing still hits. Helps against low cars and on slopes.")]
+        [Min(0f)] public float depthBelowFeet = 1.4f;
+
+        [Header("Attacker Motion")]
+        [Tooltip("Multiplies the config's Lunge Distance.")]
+        [Min(0f)] public float lungeScale = 1f;
+        [Tooltip("Keep lunging through the hit window instead of during startup only.")]
+        public bool lungeThroughActive = false;
+        [Tooltip("Upward hop of a grounded attacker, in meters per second. 0 = stays on the ground.")]
+        [Min(0f)] public float riseSpeed = 0f;
+
+        [Header("Look and Sound")]
+        [Tooltip("Color of the blade and its trail.")]
+        public Color color = new Color(1f, 0.72f, 0.22f, 1f);
+        [Min(0f)] public float trailWidth = 0.7f;
+        [Tooltip("Multiplies the config's Pop Out Size.")]
+        [Min(0.1f)] public float bladeScale = 1f;
+        [Tooltip("Camera shake added when this move lands (0 to 1).")]
+        [Range(0f, 1f)] public float cameraTrauma = 0.2f;
+        [Tooltip("Lower sounds heavier.")]
+        [Range(0.3f, 2.5f)] public float hitSoundPitch = 1.2f;
+
+        public float ActiveEnd => startupTime + activeTime;
+        public float TotalTime => startupTime + activeTime + recoveryTime;
     }
 
     /// <summary>
-    /// Data-driven melee tuning: combo timing, target tracking, lunge, swept hit area, cancels, and impact feedback.
+    /// Data-driven melee tuning: the move set, input, stagger, target tracking, lunge, and impact feedback.
     /// </summary>
     [CreateAssetMenu(fileName = "MeleeConfig", menuName = "MetalShift/Melee Config")]
     public sealed class MeleeConfig : ScriptableObject
@@ -34,21 +80,63 @@ namespace TransformersUltimateBattle
         [Header("Damage")]
         [Min(0f)] public float damage = 45f;
 
-        [Header("Combo")]
-        [Tooltip("How many entries of Combo Hits to use before starting over.")]
-        [Range(1, 6)] public int comboCount = 3;
-        public MeleeHit[] comboHits =
+        [Header("Move Set")]
+        [Tooltip("Tap Melee.")]
+        public MeleeMove sideSwipe = new MeleeMove();
+        [Tooltip("Hold Melee, then release.")]
+        public MeleeMove overheadSlam = new MeleeMove
         {
-            new MeleeHit(),
-            new MeleeHit { swingStart = new Vector2(-10f, -65f), swingEnd = new Vector2(25f, 75f) },
-            new MeleeHit { windupTime = 0.09f, damageScale = 1f, hitstopTime = 0.09f, knockbackSpeed = 6.5f, meleeTrauma = 0.4f, swingStart = new Vector2(-85f, 20f), swingEnd = new Vector2(50f, -20f) }
+            startupTime = 0.35f, activeTime = 0.12f, recoveryTime = 0.45f, damageScale = 1.8f, armorBreak = true, hitstopTime = 0.09f, knockbackSpeed = 6.5f,
+            swingStart = new Vector2(-120f, 8f), swingEnd = new Vector2(65f, -4f), reachScale = 1.1f, sweepRadius = 0.7f, depthBelowFeet = 2f,
+            color = new Color(1f, 0.3f, 0.12f, 1f), trailWidth = 1.2f, bladeScale = 1.35f, cameraTrauma = 0.5f, hitSoundPitch = 0.65f
         };
-        [Tooltip("A melee press this long before the next swing is allowed still counts. Paused during hitstop.")]
-        [Min(0f)] public float inputBufferTime = 0.22f;
-        [Tooltip("Share of recovery that must pass before the next swing can start.")]
-        [Range(0f, 1f)] public float comboChainStart = 0.35f;
-        [Tooltip("Seconds after a swing before the combo starts over.")]
-        [Min(0f)] public float comboResetTime = 0.5f;
+        [Tooltip("Melee + Jump, or tap Melee while aiming at an airborne target.")]
+        public MeleeMove uppercut = new MeleeMove
+        {
+            startupTime = 0.18f, activeTime = 0.12f, recoveryTime = 0.4f, damageScale = 1.3f, hitstopTime = 0.06f, knockbackSpeed = 2f, launchSpeed = 9f,
+            swingStart = new Vector2(70f, 15f), swingEnd = new Vector2(-100f, -5f), reachScale = 0.9f, heightAboveFeet = 6.5f, lungeScale = 0.7f, riseSpeed = 13f,
+            color = new Color(0.55f, 1f, 0.5f, 1f), trailWidth = 0.9f, bladeScale = 1.15f, cameraTrauma = 0.32f, hitSoundPitch = 1.6f
+        };
+        [Tooltip("Melee out of a fast alt-mode, or just after leaving one.")]
+        public MeleeMove lungeStab = new MeleeMove
+        {
+            startupTime = 0.12f, activeTime = 0.15f, recoveryTime = 0.35f, damageScale = 1.4f, hitstopTime = 0.06f, knockbackSpeed = 5f,
+            swingStart = new Vector2(15f, 30f), swingEnd = new Vector2(0f, 0f), reachScale = 1.1f, sweepRadius = 0.8f, lungeScale = 1.6f, lungeThroughActive = true,
+            color = new Color(1f, 0.95f, 0.45f, 1f), trailWidth = 0.5f, bladeScale = 1.5f, cameraTrauma = 0.35f, hitSoundPitch = 0.95f
+        };
+
+        [Header("Input")]
+        [Tooltip("Hold Melee at least this long, then release, for the Overhead Slam.")]
+        [Min(0.05f)] public float overheadHoldTime = 0.3f;
+        [Tooltip("A press this long before the current swing ends starts the next swing. Paused during hitstop.")]
+        [Min(0f)] public float inputBufferTime = 0.15f;
+        [Tooltip("Jump may come this long before Melee and still make an Uppercut. Jump while Melee is held always does.")]
+        [Min(0f)] public float uppercutChordTime = 0.25f;
+        [Tooltip("An enemy this high above the hero's feet counts as airborne.")]
+        [Min(0f)] public float airborneHeight = 3.5f;
+        [Tooltip("How close the camera must point to an airborne enemy for a tap to become an Uppercut.")]
+        [Range(0f, 60f)] public float aimUpAngle = 20f;
+        [Tooltip("Seconds after leaving a fast alt-mode in which Melee is a Lunge Stab.")]
+        [Min(0f)] public float lungeStabWindow = 0.35f;
+        [Tooltip("Alt-mode speed needed for the Lunge Stab. Keep it above walking speed.")]
+        [Min(0f)] public float lungeStabMinSpeed = 9f;
+
+        [Header("Stagger (hit during startup or active)")]
+        [Tooltip("Seconds without control after being interrupted.")]
+        [Min(0f)] public float staggerDuration = 0.4f;
+        [Tooltip("Only a single hit above this damage interrupts a swing. 0 = any hit.")]
+        [Min(0f)] public float staggerDamageThreshold = 0f;
+        [Tooltip("How far the body tips back while staggered.")]
+        [Range(0f, 45f)] public float staggerTiltDegrees = 16f;
+        [Tooltip("Seconds an armored (Tank-role) target is staggered by an Armor Break move.")]
+        [Min(0f)] public float armorStaggerTime = 0.6f;
+
+        [Header("Kid Assist")]
+        [Tooltip("Easier melee: wider swings, a shorter stagger, and a more patient input buffer.")]
+        public bool kidAssist = false;
+        [Min(1f)] public float kidHitboxScale = 1.4f;
+        [Min(0f)] public float kidStaggerDuration = 0.2f;
+        [Min(0f)] public float kidInputBufferTime = 0.3f;
 
         [Header("Target Selection")]
         [Min(0f)] public float lungeAssistRange = 6.5f;
@@ -59,6 +147,7 @@ namespace TransformersUltimateBattle
 
         [Header("Lunge")]
         [Min(0f)] public float lungeDistance = 2.6f;
+        [Tooltip("Shortened to fit the move's startup, so the step-in is over when the swing lands.")]
         [Min(0.02f)] public float lungeDuration = 0.14f;
         [Tooltip("The lunge stops this far from the target so heroes do not shove into it.")]
         [Min(0f)] public float lungeStopDistance = 1.8f;
@@ -75,25 +164,13 @@ namespace TransformersUltimateBattle
 
         [Header("Body")]
         [Min(1f)] public float meleeTurnSpeed = 1260f;
-        [Tooltip("Seconds to turn back to the camera after the hit window.")]
+        [Tooltip("Seconds to turn back to the camera after the swing.")]
         [Min(0f)] public float facingReturnTime = 0.1f;
-        [Tooltip("Walking speed share during windup and the hit window. Recovery is always full speed.")]
-        [Range(0f, 1f)] public float meleeMoveScale = 0.7f;
+        [Tooltip("Walking speed share during the whole swing.")]
+        [Range(0f, 1f)] public float meleeMoveScale = 0.3f;
 
-        [Header("Hit Area (measured from the hero's feet)")]
+        [Header("Reach and Arm")]
         [Min(0.1f)] public float reach = 3.8f;
-        [Tooltip("Thickness of the area that sweeps along the swing.")]
-        [Min(0.1f)] public float meleeSweepRadius = 1f;
-        [Min(0.1f)] public float heightAboveFeet = 3.6f;
-        [Min(0f)] public float depthBelowFeet = 1.4f;
-
-        [Header("Cancels")]
-        [Tooltip("Fire and Reload can cut recovery short.")]
-        public bool fireCancel = true;
-        [Tooltip("Transform waits for the hit window to finish. Off = transform at any moment and lose the hit.")]
-        public bool transformCancelAfterHit = true;
-        [Tooltip("Seconds after the hit window before a cancel is allowed.")]
-        [Min(0f)] public float cancelDelay = 0.03f;
         [Tooltip("Seconds for the arm to swing back to its gun pose after a swing.")]
         [Min(0f)] public float weaponBlendTime = 0.08f;
 
@@ -114,19 +191,28 @@ namespace TransformersUltimateBattle
         [Min(0f)] public float cameraKickPitch = 0.3f;
         [Min(0f)] public float cameraKickYaw = 0.15f;
 
-        [Header("Pop-Out Visual")]
+        [Header("Pop-Out Visual and Sound")]
         public Vector3 popOutSize = new Vector3(0.3f, 0.3f, 1.4f);
-        public Color color = new Color(1f, 0.72f, 0.22f, 1f);
         [Min(0f)] public float slashTrailTime = 0.16f;
-        [Min(0f)] public float slashTrailWidth = 0.6f;
+        [Range(0f, 1f)] public float hitSoundVolume = 0.5f;
 
-        static readonly MeleeHit DefaultHit = new MeleeHit();
+        public float StaggerDuration => kidAssist ? kidStaggerDuration : staggerDuration;
+        public float InputBufferTime => kidAssist ? kidInputBufferTime : inputBufferTime;
+        public float HitboxScale => kidAssist ? kidHitboxScale : 1f;
 
-        public int ComboLength => comboHits == null || comboHits.Length == 0 ? 1 : Mathf.Clamp(comboCount, 1, comboHits.Length);
-
-        public MeleeHit GetHit(int index)
+        public MeleeMove GetMove(MeleeMoveKind kind)
         {
-            return comboHits == null || comboHits.Length == 0 ? DefaultHit : comboHits[Mathf.Clamp(index, 0, comboHits.Length - 1)];
+            switch (kind)
+            {
+                case MeleeMoveKind.OverheadSlam:
+                    return overheadSlam;
+                case MeleeMoveKind.Uppercut:
+                    return uppercut;
+                case MeleeMoveKind.LungeStab:
+                    return lungeStab;
+                default:
+                    return sideSwipe;
+            }
         }
     }
 }

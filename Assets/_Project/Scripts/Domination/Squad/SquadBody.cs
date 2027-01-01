@@ -7,8 +7,6 @@ namespace TransformersUltimateBattle
     /// <summary>The greybox look of one bot: a robot and an alt-mode built once from its config, then switched on and off.</summary>
     public sealed class SquadBody
     {
-        const float SwingTime = 0.28f;
-
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int LegacyColor = Shader.PropertyToID("_Color");
         static readonly Mesh[] Meshes = new Mesh[3];
@@ -29,7 +27,6 @@ namespace TransformersUltimateBattle
 
         bool alt;
         float shownGlow;
-        float swing;
 
         public SquadBody(Transform owner, SquadCharacterConfig character)
         {
@@ -62,7 +59,6 @@ namespace TransformersUltimateBattle
         public void Show(bool altForm)
         {
             alt = altForm;
-            swing = 0f;
             robotRoot.localRotation = Quaternion.identity;
             altRoot.localRotation = Quaternion.identity;
             robotRoot.gameObject.SetActive(!altForm);
@@ -75,9 +71,47 @@ namespace TransformersUltimateBattle
             altRoot.gameObject.SetActive(false);
         }
 
-        public void Swing()
+        /// <summary>Poses the robot for one moment of a melee move, so each move can be told apart.</summary>
+        public void PoseSwing(MeleeMoveKind kind, MeleeMove move, float time)
         {
-            swing = SwingTime;
+            Quaternion windup;
+            Quaternion strike;
+            switch (kind)
+            {
+                case MeleeMoveKind.OverheadSlam:
+                    windup = Quaternion.Euler(-24f, 0f, 0f);
+                    strike = Quaternion.Euler(32f, 0f, 0f);
+                    break;
+                case MeleeMoveKind.Uppercut:
+                    windup = Quaternion.Euler(26f, 18f, 0f);
+                    strike = Quaternion.Euler(-24f, -12f, 0f);
+                    break;
+                default:
+                    windup = Quaternion.Euler(4f, 42f, 0f);
+                    strike = Quaternion.Euler(10f, -48f, 0f);
+                    break;
+            }
+
+            Quaternion pose;
+            if (time < move.startupTime)
+            {
+                pose = Quaternion.Slerp(Quaternion.identity, windup, Mathf.SmoothStep(0f, 1f, time / move.startupTime));
+            }
+            else if (time < move.ActiveEnd)
+            {
+                pose = Quaternion.Slerp(windup, strike, (time - move.startupTime) / move.activeTime);
+            }
+            else
+            {
+                pose = Quaternion.Slerp(strike, Quaternion.identity, Mathf.SmoothStep(0f, 1f, (time - move.ActiveEnd) / Mathf.Max(0.01f, move.recoveryTime)));
+            }
+
+            robotRoot.localRotation = pose;
+        }
+
+        public void ClearSwing()
+        {
+            robotRoot.localRotation = Quaternion.identity;
         }
 
         /// <summary>Visor and lights brighten as an attack charges, so every attack can be seen coming.</summary>
@@ -104,7 +138,7 @@ namespace TransformersUltimateBattle
             }
         }
 
-        /// <summary>Rotor blades, hover lean, and the melee swing.</summary>
+        /// <summary>Rotor blades and hover lean.</summary>
         public void Animate(float dt, Vector3 localVelocity)
         {
             if (alt)
@@ -119,12 +153,6 @@ namespace TransformersUltimateBattle
                     Quaternion lean = Quaternion.Euler(localVelocity.z * 0.8f, 0f, -localVelocity.x * 1f);
                     altRoot.localRotation = Quaternion.Slerp(altRoot.localRotation, lean, Mathf.Clamp01(6f * dt));
                 }
-            }
-            else if (swing > 0f)
-            {
-                swing = Mathf.Max(0f, swing - dt);
-                float amount = Mathf.Sin(Mathf.PI * swing / SwingTime);
-                robotRoot.localRotation = Quaternion.Euler(16f * amount, -28f * amount, 0f);
             }
         }
 

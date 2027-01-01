@@ -62,6 +62,8 @@ namespace TransformersUltimateBattle
 
         /// <summary>Walking speed multiplier while attacking. 1 is normal.</summary>
         public float MoveScale { get; set; } = 1f;
+        /// <summary>True during a melee swing or stagger, so Jump cannot cut it short.</summary>
+        public bool JumpLocked { get; set; }
         public float WalkSpeed => walkSpeed * SpeedScale;
         /// <summary>Team boost on walking speed. Kept apart from MoveScale, which attacks reset.</summary>
         public float SpeedScale { get; set; } = 1f;
@@ -176,6 +178,7 @@ namespace TransformersUltimateBattle
             lungeSpeed = 0f;
             freezeTimer = 0f;
             MoveScale = 1f;
+            JumpLocked = false;
             forcedVerticalVelocity = null;
             facingOverride = false;
             facingReturnTimer = 0f;
@@ -456,7 +459,7 @@ namespace TransformersUltimateBattle
                 jumpCutAvailable = false;
             }
 
-            if (grounded && input.JumpPressedThisFrame)
+            if (grounded && input.JumpPressedThisFrame && !JumpLocked)
             {
                 verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
                 jumpCutAvailable = true;

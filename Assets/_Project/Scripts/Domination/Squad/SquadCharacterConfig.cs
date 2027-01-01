@@ -76,7 +76,10 @@ namespace TransformersUltimateBattle
         [Header("Melee (0 damage = none)")]
         [Min(0f)] public float meleeDamage = 0f;
         [Min(0f)] public float meleeReach = 4.5f;
+        [Tooltip("Shortest time between the starts of two swings.")]
         [Min(0.1f)] public float meleeInterval = 0.8f;
+        [Tooltip("Move set and stagger rules, shared with the heroes. Empty = default values.")]
+        public MeleeConfig melee = null;
 
         [Header("Support Beam (0 = none)")]
         [Tooltip("Health per second given to one ally.")]

@@ -4,8 +4,9 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Pop-out arm melee for Robot Mode: three-hit combo, tracked lunge, and a hit area that sweeps with the arm.
-    /// Pressing Melee in alt-mode or mid-transform cancels into Robot Mode and swings on the same frame.
+    /// Pop-out arm melee for Robot Mode with a small move set: tap = Side Swipe, hold and release = Overhead Slam,
+    /// Melee + Jump = Uppercut, and Melee out of a fast alt-mode = Lunge Stab.
+    /// Swings are commitments: nothing cancels one, and taking damage before its hit window closes staggers the hero.
     /// Runs after CharacterFormController (40) and before BasicLocomotion (60) so the lunge starts at once.
     /// </summary>
     [DefaultExecutionOrder(50)]
@@ -31,20 +32,30 @@ namespace TransformersUltimateBattle
         readonly RaycastHit[] sweepHits = new RaycastHit[MaxOverlaps];
 
         MeleeConfig runtimeConfig;
+        PlayerHealth health;
+        MeleeMoveKind moveKind;
         bool swinging;
         float swingTime;
         float hitstopTimer;
-        float bufferTimer;
-        int comboIndex;
-        float comboTimer;
+        float staggerTimer;
         bool impactPlayed;
+
+        // Input: a press becomes a move once it is clear which one is meant.
+        bool pressing;
+        float holdTime;
+        float jumpTimer;
+        bool moveQueued;
+        MeleeMoveKind queuedMove;
+        float queueTimer;
+        float vehicleTimer;
+        float vehicleSpeed;
+
+        bool tilted;
+        Quaternion tiltRest;
+        Quaternion tiltPose;
         IDamageableTarget lungeTarget;
         Vector3 swingAim;
         Vector3 swingForward;
-        Vector2 currentAngles;
-        float currentExtend;
-        Vector2 poseFromAngles;
-        float poseFromExtend;
         float settleTimer;
         Quaternion settleFrom;
         Transform pivot;
@@ -53,15 +64,20 @@ namespace TransformersUltimateBattle
         Material popOutMaterial;
         Transform arm;
         Renderer gunRenderer;
+        AudioSource hitAudio;
+        AudioClip hitClip;
         Vector3 armRestPosition;
         Quaternion armRestRotation;
 
         public MeleeConfig Config => config != null ? config : runtimeConfig;
         public bool IsSwinging => swinging;
-        /// <summary>True while a swing still has to finish its hit window before a transform may start.</summary>
-        public bool HoldsTransform => swinging && Config.transformCancelAfterHit && !CanCancel;
-        MeleeHit Hit => Config.GetHit(comboIndex);
-        bool CanCancel => hitstopTimer <= 0f && swingTime >= Hit.ActiveEnd + Config.cancelDelay;
+        public bool IsStaggered => staggerTimer > 0f;
+        /// <summary>Swinging or staggered: no shooting, jumping, transforming, or second swing.</summary>
+        public bool IsBusy => swinging || staggerTimer > 0f;
+        /// <summary>True while a transform has to wait. The press is kept and runs as soon as the hero is free.</summary>
+        public bool HoldsTransform => IsBusy;
+        public MeleeMoveKind CurrentMove => moveKind;
+        MeleeMove Move => Config.GetMove(moveKind);
 
         void Awake()
         {
@@ -109,6 +125,8 @@ namespace TransformersUltimateBattle
                 form.FormChanged -= OnFormChanged;
             }
 
+            BindHealth(null);
+            vehicleTimer = 0f;
             CancelSwing();
         }
 
@@ -117,6 +135,11 @@ namespace TransformersUltimateBattle
             if (popOutMaterial != null)
             {
                 Destroy(popOutMaterial);
+            }
+
+            if (hitClip != null)
+            {
+                Destroy(hitClip);
             }
         }
 
@@ -127,9 +150,10 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            BindHealth(PlayerHealth.Instance);
             if (GamePauseState.IsPaused)
             {
-                bufferTimer = 0f;
+                ClearInput();
                 return;
             }
 
@@ -140,13 +164,11 @@ namespace TransformersUltimateBattle
             }
 
             float dt = Time.deltaTime;
-            if (input.MeleePressedThisFrame)
+            RestoreTilt();
+            ReadMeleeInput(dt);
+            if (staggerTimer > 0f)
             {
-                bufferTimer = Mathf.Max(Config.inputBufferTime, 0.01f);
-            }
-            else if (hitstopTimer <= 0f)
-            {
-                bufferTimer = Mathf.Max(0f, bufferTimer - dt);
+                TickStagger(dt);
             }
 
             if (swinging)
@@ -155,54 +177,178 @@ namespace TransformersUltimateBattle
             }
             else
             {
-                comboTimer = Mathf.Max(0f, comboTimer - dt);
                 TickArmSettle(dt);
             }
 
-            if (bufferTimer <= 0f)
+            if (moveQueued && !IsBusy)
+            {
+                StartSwing(queuedMove);
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (staggerTimer > 0f && !tilted && !GamePauseState.IsPaused)
+            {
+                // Tips back at once, then eases upright by the time control returns.
+                float amount = Mathf.Clamp01(staggerTimer / Mathf.Max(0.01f, Config.StaggerDuration));
+                tiltRest = transform.rotation;
+                tiltPose = Quaternion.AngleAxis(-Config.staggerTiltDegrees * amount, transform.right) * tiltRest;
+                transform.rotation = tiltPose;
+                tilted = true;
+            }
+        }
+
+        /// <summary>The tilt only exists between LateUpdate and the next Update, so movement never sees it.</summary>
+        void RestoreTilt()
+        {
+            if (!tilted)
             {
                 return;
             }
 
-            if (!swinging)
+            tilted = false;
+            // Something else, such as a respawn, may have turned the hero since. That wins.
+            if (Quaternion.Angle(transform.rotation, tiltPose) < 0.5f)
             {
-                int next = comboTimer > 0f ? NextHit() : 0;
-                float entrySpeed = form.IsAltMode || form.IsTransforming ? form.PlanarVelocity.magnitude : 0f;
+                transform.rotation = tiltRest;
+            }
+        }
+
+        // ---------------------------------------------------------------- Input
+
+        /// <summary>
+        /// Uppercut and Lunge Stab are clear on the press. Side Swipe and Overhead Slam depend on how long the button
+        /// was held, so they start on release. A move chosen while busy waits for a short buffer time.
+        /// </summary>
+        void ReadMeleeInput(float dt)
+        {
+            vehicleTimer = Mathf.Max(0f, vehicleTimer - dt);
+            jumpTimer = input.JumpPressedThisFrame ? Mathf.Max(Config.uppercutChordTime, 0.01f) : Mathf.Max(0f, jumpTimer - dt);
+            if (moveQueued && hitstopTimer <= 0f)
+            {
+                queueTimer -= dt;
+                moveQueued = queueTimer > 0f;
+            }
+
+            if (input.MeleePressedThisFrame)
+            {
+                // Melee in alt-mode or mid-transform lands in Robot Mode at once. This also clears older input.
                 form.CancelIntoRobot();
-                StartSwing(next, entrySpeed);
+                pressing = true;
+                holdTime = 0f;
             }
-            else if (hitstopTimer <= 0f && swingTime >= Hit.ActiveEnd + Hit.recoveryTime * Config.comboChainStart)
+            else if (pressing)
             {
-                StartSwing(NextHit(), 0f);
+                holdTime += dt;
+            }
+
+            if (!pressing)
+            {
+                return;
+            }
+
+            if (jumpTimer > 0f)
+            {
+                jumpTimer = 0f;
+                QueueMove(MeleeMoveKind.Uppercut);
+            }
+            else if (input.MeleePressedThisFrame && vehicleTimer > 0f && vehicleSpeed >= Config.lungeStabMinSpeed)
+            {
+                QueueMove(MeleeMoveKind.LungeStab);
+            }
+            else if (!input.MeleeHeld)
+            {
+                bool held = holdTime >= Config.overheadHoldTime;
+                QueueMove(held ? MeleeMoveKind.OverheadSlam
+                    : FindAirTarget(Config.aimUpAngle) != null ? MeleeMoveKind.Uppercut : MeleeMoveKind.SideSwipe);
             }
         }
 
-        int NextHit()
+        void QueueMove(MeleeMoveKind kind)
         {
-            return (comboIndex + 1) % Config.ComboLength;
+            pressing = false;
+            moveQueued = true;
+            queuedMove = kind;
+            queueTimer = Mathf.Max(Config.InputBufferTime, 0.01f);
         }
 
-        /// <summary>Fire or Reload cuts recovery short. A queued melee press wins, so mashing keeps the combo going.</summary>
-        public bool TryCancelForGun()
+        void ClearInput()
         {
-            if (!swinging || !Config.fireCancel || !CanCancel || bufferTimer > 0f)
+            pressing = false;
+            moveQueued = false;
+            jumpTimer = 0f;
+        }
+
+        // ---------------------------------------------------------------- Stagger
+
+        void BindHealth(PlayerHealth next)
+        {
+            if (health == next)
             {
-                return false;
+                return;
             }
 
+            if (health != null)
+            {
+                health.Damaged -= OnDamaged;
+            }
+
+            health = next;
+            if (health != null)
+            {
+                health.Damaged += OnDamaged;
+            }
+        }
+
+        void OnDamaged(float amount)
+        {
+            if (swinging && swingTime < Move.ActiveEnd && amount > Config.staggerDamageThreshold)
+            {
+                Stagger();
+            }
+        }
+
+        /// <summary>Interrupts the swing and takes control away for a moment.</summary>
+        void Stagger()
+        {
             EndSwing();
-            return true;
+            ClearInput();
+            staggerTimer = Config.StaggerDuration;
+            if (locomotion != null)
+            {
+                locomotion.ClearAttackMotion();
+                if (staggerTimer > 0f)
+                {
+                    locomotion.MoveScale = 0f;
+                    locomotion.JumpLocked = true;
+                    locomotion.SetFacingOverride(transform.forward, Config.meleeTurnSpeed);
+                }
+            }
         }
 
-        /// <summary>Drops the current swing and any queued one. Safe to call at any time.</summary>
+        void TickStagger(float dt)
+        {
+            staggerTimer = Mathf.Max(0f, staggerTimer - dt);
+            if (staggerTimer <= 0f)
+            {
+                ReleaseBody();
+            }
+        }
+
+        // ---------------------------------------------------------------- Swing
+
+        /// <summary>
+        /// Drops the current swing, stagger, and any queued input. For resets only: respawn, hero swap, and match end.
+        /// </summary>
         public void CancelSwing()
         {
-            bufferTimer = 0f;
-            comboTimer = 0f;
+            ClearInput();
+            staggerTimer = 0f;
+            RestoreTilt();
             if (swinging)
             {
                 EndSwing();
-                comboTimer = 0f;
             }
 
             if (locomotion != null)
@@ -217,21 +363,15 @@ namespace TransformersUltimateBattle
         {
             // Also covers respawn and hero swap, which both force Robot Mode through this event.
             CancelSwing();
+            vehicleTimer = next == CharacterForm.Robot ? Config.lungeStabWindow : 0f;
+            vehicleSpeed = form.PlanarVelocity.magnitude;
         }
 
-        void StartSwing(int index, float entrySpeed)
+        void StartSwing(MeleeMoveKind kind)
         {
-            // Each swing starts from wherever the arm is now, so chained hits never snap back to idle.
-            poseFromAngles = currentAngles;
-            poseFromExtend = swinging ? currentExtend : 0f;
             settleTimer = 0f;
-            bufferTimer = 0f;
-            comboIndex = index;
-            if (!swinging)
-            {
-                poseFromAngles = Hit.swingStart;
-            }
-
+            moveQueued = false;
+            moveKind = kind;
             swinging = true;
             if (TryGetComponent(out TeamMember teamMember))
             {
@@ -245,10 +385,12 @@ namespace TransformersUltimateBattle
 
             swingAim = AimForward();
             swingForward = swingAim;
-            StartLunge(entrySpeed);
+            MeleeMove move = Move;
+            StartLunge(move);
             if (locomotion != null)
             {
                 locomotion.MoveScale = Config.meleeMoveScale;
+                locomotion.JumpLocked = true;
                 locomotion.SetFacingOverride(swingForward, Config.meleeTurnSpeed);
             }
 
@@ -257,6 +399,9 @@ namespace TransformersUltimateBattle
                 gunRenderer.enabled = false;
             }
 
+            RobotWeaponController.ApplyMaterialColor(popOutMaterial, move.color);
+            trail.startWidth = move.trailWidth;
+            trail.time = Config.slashTrailTime;
             pivot.gameObject.SetActive(true);
             ApplyPose();
             trail.Clear();
@@ -266,7 +411,6 @@ namespace TransformersUltimateBattle
         {
             swinging = false;
             hitstopTimer = 0f;
-            comboTimer = Config.comboResetTime;
             lungeTarget = null;
             struckThisSwing.Clear();
             ReleaseBody();
@@ -289,12 +433,13 @@ namespace TransformersUltimateBattle
             }
         }
 
-        /// <summary>Hands movement and facing back to the player once the hit window is over.</summary>
+        /// <summary>Hands movement and facing back to the player once the swing or stagger is over.</summary>
         void ReleaseBody()
         {
             if (locomotion != null)
             {
                 locomotion.MoveScale = 1f;
+                locomotion.JumpLocked = false;
                 locomotion.SetForcedVerticalVelocity(null);
                 locomotion.ClearFacingOverride(Config.facingReturnTime);
             }
@@ -341,26 +486,22 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            MeleeHit hit = Hit;
+            MeleeMove move = Move;
             float previous = swingTime;
             swingTime += dt;
-            if (previous < hit.ActiveEnd)
+            // Magnetism ends when the swing can hit, so a sidestep after that is a real dodge.
+            if (previous < (move.lungeThroughActive ? move.ActiveEnd : move.startupTime))
             {
                 TrackTarget();
             }
 
             // Interval test, so a slow frame can never step over the whole active window.
-            if (swingTime >= hit.windupTime && previous < hit.ActiveEnd)
+            if (swingTime >= move.startupTime && previous < move.ActiveEnd)
             {
-                StrikeTargets(Sweep(hit, previous), Sweep(hit, swingTime));
+                StrikeTargets(move, Sweep(move, previous), Sweep(move, swingTime));
             }
 
-            if (previous < hit.ActiveEnd && swingTime >= hit.ActiveEnd)
-            {
-                ReleaseBody();
-            }
-
-            if (swingTime >= hit.TotalTime && hitstopTimer <= 0f)
+            if (swingTime >= move.TotalTime && hitstopTimer <= 0f)
             {
                 EndSwing();
                 return;
@@ -370,9 +511,9 @@ namespace TransformersUltimateBattle
         }
 
         /// <summary>Swing progress through the hit window: fast at the start, easing out at the end.</summary>
-        static float Sweep(MeleeHit hit, float time)
+        static float Sweep(MeleeMove move, float time)
         {
-            float t = 1f - Mathf.Clamp01((time - hit.windupTime) / hit.activeTime);
+            float t = 1f - Mathf.Clamp01((time - move.startupTime) / move.activeTime);
             return 1f - t * t;
         }
 
@@ -380,17 +521,16 @@ namespace TransformersUltimateBattle
         /// Pushes an upright capsule out along several angles between the last and current arm positions.
         /// It reaches below the feet, so cars and other low targets are covered too.
         /// </summary>
-        void StrikeTargets(float fromSweep, float toSweep)
+        void StrikeTargets(MeleeMove move, float fromSweep, float toSweep)
         {
-            MeleeHit hit = Hit;
-            float fromYaw = Mathf.Lerp(hit.swingStart.y, hit.swingEnd.y, fromSweep);
-            float toYaw = Mathf.Lerp(hit.swingStart.y, hit.swingEnd.y, toSweep);
+            float fromYaw = Mathf.Lerp(move.swingStart.y, move.swingEnd.y, fromSweep);
+            float toYaw = Mathf.Lerp(move.swingStart.y, move.swingEnd.y, toSweep);
             int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(toYaw - fromYaw) / SweepStepDegrees));
-            float radius = Config.meleeSweepRadius;
-            float top = Mathf.Max(Config.heightAboveFeet - radius, radius - Config.depthBelowFeet);
-            Vector3 low = transform.position + Vector3.up * (radius - Config.depthBelowFeet);
+            float radius = move.sweepRadius * Config.HitboxScale;
+            float top = Mathf.Max(move.heightAboveFeet - radius, radius - move.depthBelowFeet);
+            Vector3 low = transform.position + Vector3.up * (radius - move.depthBelowFeet);
             Vector3 high = transform.position + Vector3.up * top;
-            float distance = Mathf.Max(0.01f, Config.reach - radius);
+            float distance = Mathf.Max(0.01f, Config.reach * move.reachScale - radius);
             bool landed = false;
             for (int i = 0; i <= steps; i++)
             {
@@ -398,17 +538,17 @@ namespace TransformersUltimateBattle
                 int count = Physics.CapsuleCastNonAlloc(low, high, radius, direction, sweepHits, distance, hitMask, QueryTriggerInteraction.Ignore);
                 for (int h = 0; h < count; h++)
                 {
-                    landed |= TryStrike(sweepHits[h].collider, hit);
+                    landed |= TryStrike(sweepHits[h].collider, move);
                 }
             }
 
             if (landed)
             {
-                PlayImpact(hit);
+                PlayImpact(move);
             }
         }
 
-        bool TryStrike(Collider candidate, MeleeHit hit)
+        bool TryStrike(Collider candidate, MeleeMove move)
         {
             IDamageableTarget target = candidate.GetComponentInParent<IDamageableTarget>();
             if (target == null || !target.IsAlive || struckThisSwing.Contains(target) || TeamMember.AreAllies(this, candidate))
@@ -425,7 +565,7 @@ namespace TransformersUltimateBattle
             }
 
             struckThisSwing.Add(target);
-            if (!target.ApplyDamage(Config.damage * hit.damageScale))
+            if (!target.ApplyDamage(Config.damage * move.damageScale))
             {
                 return false;
             }
@@ -435,12 +575,15 @@ namespace TransformersUltimateBattle
                 reactive.ApplyMeleeHit(new MeleeImpact
                 {
                     direction = FeelMath.Flatten(toTarget, swingForward),
-                    hitstopTime = hit.hitstopTime,
+                    hitstopTime = move.hitstopTime,
                     reactionTime = Config.hitReactionTime,
                     flinchDegrees = Config.hitFlinchDegrees,
                     flashTime = Config.hitFlashTime,
-                    knockbackSpeed = hit.knockbackSpeed,
-                    knockbackTime = Config.knockbackTime
+                    knockbackSpeed = move.knockbackSpeed,
+                    knockbackTime = Config.knockbackTime,
+                    launchSpeed = move.launchSpeed,
+                    armorBreak = move.armorBreak,
+                    staggerTime = Config.armorStaggerTime
                 });
             }
 
@@ -448,7 +591,7 @@ namespace TransformersUltimateBattle
         }
 
         /// <summary>Hitstop, lunge stop, and camera feedback. Once per swing, however many targets it catches.</summary>
-        void PlayImpact(MeleeHit hit)
+        void PlayImpact(MeleeMove move)
         {
             if (impactPlayed)
             {
@@ -456,16 +599,22 @@ namespace TransformersUltimateBattle
             }
 
             impactPlayed = true;
-            hitstopTimer = hit.hitstopTime;
+            hitstopTimer = move.hitstopTime;
+            if (hitAudio != null)
+            {
+                hitAudio.pitch = move.hitSoundPitch;
+                hitAudio.PlayOneShot(hitClip, Config.hitSoundVolume);
+            }
+
             if (locomotion != null)
             {
-                locomotion.FreezeThenEaseLunge(hit.hitstopTime, Config.lungeHitEaseTime);
+                locomotion.FreezeThenEaseLunge(move.hitstopTime, Config.lungeHitEaseTime);
             }
 
             if (weapon != null)
             {
                 weapon.KickCamera(Config.cameraKickPitch, Config.cameraKickYaw);
-                weapon.ShakeCamera(hit.meleeTrauma, Config.traumaDecay, Config.shakeMaxDegrees * Config.shakeAmount, Config.shakeFrequency);
+                weapon.ShakeCamera(move.cameraTrauma, Config.traumaDecay, Config.shakeMaxDegrees * Config.shakeAmount, Config.shakeFrequency);
             }
         }
 
@@ -500,16 +649,21 @@ namespace TransformersUltimateBattle
             return true;
         }
 
-        void StartLunge(float entrySpeed)
+        void StartLunge(MeleeMove move)
         {
-            float distance = Config.lungeDistance
-                + Config.transformMeleeLungeBonus * Mathf.Clamp01(entrySpeed / Mathf.Max(1f, Config.transformMeleeBonusSpeed));
-            lungeTarget = FindLungeTarget();
+            float distance = Config.lungeDistance * move.lungeScale;
+            if (moveKind == MeleeMoveKind.LungeStab)
+            {
+                distance += Config.transformMeleeLungeBonus * Mathf.Clamp01(vehicleSpeed / Mathf.Max(1f, Config.transformMeleeBonusSpeed));
+            }
+
+            lungeTarget = moveKind == MeleeMoveKind.Uppercut ? FindAirTarget(Config.lungeAssistAngle) : null;
+            lungeTarget ??= FindLungeTarget();
             if (lungeTarget != null)
             {
                 Vector3 toTarget = PlanarTo(lungeTarget);
                 float gap = toTarget.magnitude;
-                swingAim = toTarget / gap;
+                swingAim = FeelMath.Flatten(toTarget, swingAim);
                 swingForward = swingAim;
                 distance = Mathf.Clamp(gap - Config.lungeStopDistance, 0f, distance);
             }
@@ -519,8 +673,14 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            locomotion.StartLunge(swingForward, distance, Config.lungeDuration);
-            bool dive = lungeTarget != null && !locomotion.IsGrounded && lungeTarget.AimPoint.y < transform.position.y;
+            float duration = move.lungeThroughActive ? move.ActiveEnd : Mathf.Min(Config.lungeDuration, move.startupTime);
+            locomotion.StartLunge(swingForward, distance, duration);
+            if (move.riseSpeed > 0f && locomotion.IsGrounded)
+            {
+                locomotion.SetVerticalVelocity(move.riseSpeed);
+            }
+
+            bool dive = move.riseSpeed <= 0f && lungeTarget != null && !locomotion.IsGrounded && lungeTarget.AimPoint.y < transform.position.y;
             locomotion.SetForcedVerticalVelocity(dive ? Config.airMeleeVerticalSpeed : (float?)null);
         }
 
@@ -552,6 +712,42 @@ namespace TransformersUltimateBattle
             Vector3 planar = target.AimPoint - transform.position;
             planar.y = 0f;
             return planar;
+        }
+
+        /// <summary>The airborne enemy closest to the crosshair that an Uppercut could reach, or null.</summary>
+        IDamageableTarget FindAirTarget(float maxAngle)
+        {
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                return null;
+            }
+
+            MeleeMove move = Config.uppercut;
+            float hop = move.riseSpeed * move.riseSpeed / (2f * HitReaction.LaunchGravity);
+            float top = move.heightAboveFeet + hop + 1f;
+            float range = Config.lungeAssistRange;
+            IDamageableTarget best = null;
+            float bestAngle = maxAngle;
+            int count = Physics.OverlapCapsuleNonAlloc(transform.position, transform.position + Vector3.up * top, range, overlaps, hitMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                IDamageableTarget target = overlaps[i].GetComponentInParent<IDamageableTarget>();
+                if (target == null || !target.IsAlive || TeamMember.AreAllies(this, overlaps[i]))
+                {
+                    continue;
+                }
+
+                float rise = target.AimPoint.y - transform.position.y;
+                float angle = Vector3.Angle(cam.transform.forward, target.AimPoint - cam.transform.position);
+                if (rise >= Config.airborneHeight && rise <= top && PlanarTo(target).magnitude <= range && angle < bestAngle && HasClearPath(target))
+                {
+                    bestAngle = angle;
+                    best = target;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>Scores targets by angle and distance. The one under the crosshair wins close calls.</summary>
@@ -632,23 +828,23 @@ namespace TransformersUltimateBattle
 
         void ApplyPose()
         {
-            MeleeHit hit = Hit;
-            if (swingTime < hit.windupTime)
+            MeleeMove move = Move;
+            Vector2 angles = move.swingStart;
+            float extend = 1f;
+            if (swingTime < move.startupTime)
             {
-                float t = Mathf.SmoothStep(0f, 1f, swingTime / hit.windupTime);
-                currentAngles = Vector2.Lerp(poseFromAngles, hit.swingStart, t);
-                currentExtend = Mathf.Lerp(poseFromExtend, 1f, t);
+                extend = Mathf.SmoothStep(0f, 1f, swingTime / move.startupTime);
             }
             else
             {
-                currentAngles = Vector2.Lerp(hit.swingStart, hit.swingEnd, Sweep(hit, swingTime));
-                currentExtend = swingTime < hit.ActiveEnd || hit.recoveryTime <= 0f
-                    ? 1f
-                    : 1f - Mathf.SmoothStep(0f, 1f, (swingTime - hit.ActiveEnd) / hit.recoveryTime);
+                angles = Vector2.Lerp(move.swingStart, move.swingEnd, Sweep(move, swingTime));
+                if (swingTime >= move.ActiveEnd && move.recoveryTime > 0f)
+                {
+                    extend = 1f - Mathf.SmoothStep(0f, 1f, (swingTime - move.ActiveEnd) / move.recoveryTime);
+                }
             }
 
-            float extend = currentExtend;
-            Quaternion swing = Quaternion.Euler(currentAngles.x, currentAngles.y, 0f);
+            Quaternion swing = Quaternion.Euler(angles.x, angles.y, 0f);
             pivot.localRotation = swing;
 
             float armLength = 0f;
@@ -658,12 +854,12 @@ namespace TransformersUltimateBattle
                 PoseArm(Quaternion.Slerp(Quaternion.identity, swing * ArmForward, extend));
             }
 
-            Vector3 size = Config.popOutSize;
+            Vector3 size = Config.popOutSize * move.bladeScale;
             size.z = Mathf.Max(0.01f, size.z * extend);
             popOut.localScale = size;
             popOut.localPosition = new Vector3(0f, 0f, armLength + size.z * 0.5f);
             trail.transform.localPosition = new Vector3(0f, 0f, armLength + size.z);
-            trail.emitting = swingTime >= hit.windupTime && swingTime < hit.ActiveEnd + 0.02f;
+            trail.emitting = swingTime >= move.startupTime && swingTime < move.ActiveEnd + 0.02f;
         }
 
         void BuildPopOut()
@@ -684,7 +880,7 @@ namespace TransformersUltimateBattle
                 ? arm.localPosition + Vector3.up * (arm.localScale.y * 0.5f)
                 : new Vector3(1f, 2.9f, 0f);
 
-            popOutMaterial = RobotWeaponController.CreateUnlitMaterial(Config.color);
+            popOutMaterial = RobotWeaponController.CreateUnlitMaterial(Config.sideSwipe.color);
 
             GameObject blade = GameObject.CreatePrimitive(PrimitiveType.Cube);
             blade.name = "Blade";
@@ -703,13 +899,37 @@ namespace TransformersUltimateBattle
             trail.sharedMaterial = popOutMaterial;
             trail.time = Config.slashTrailTime;
             trail.minVertexDistance = 0.05f;
-            trail.startWidth = Config.slashTrailWidth;
+            trail.startWidth = Config.sideSwipe.trailWidth;
             trail.endWidth = 0f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             trail.receiveShadows = false;
             trail.emitting = false;
 
             pivot.gameObject.SetActive(false);
+            BuildHitSound();
+        }
+
+        /// <summary>A short synthetic clang, so the greybox needs no audio files. Each move plays it at its own pitch.</summary>
+        void BuildHitSound()
+        {
+            const int rate = 22050;
+            const float seconds = 0.22f;
+            var samples = new float[(int)(rate * seconds)];
+            var noise = new System.Random(5);
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = i / (float)rate;
+                float thump = Mathf.Sin(2f * Mathf.PI * (110f * t - 120f * t * t)) * Mathf.Exp(-14f * t);
+                float ring = Mathf.Sin(2f * Mathf.PI * 740f * t) * Mathf.Exp(-26f * t);
+                float crack = ((float)noise.NextDouble() * 2f - 1f) * Mathf.Exp(-70f * t);
+                samples[i] = Mathf.Clamp(thump * 0.6f + ring * 0.2f + crack * 0.35f, -1f, 1f) * (1f - t / seconds);
+            }
+
+            hitClip = AudioClip.Create("MeleeHit", samples.Length, 1, rate, false);
+            hitClip.SetData(samples, 0);
+            hitAudio = gameObject.AddComponent<AudioSource>();
+            hitAudio.playOnAwake = false;
+            hitAudio.spatialBlend = 0f;
         }
     }
 }
