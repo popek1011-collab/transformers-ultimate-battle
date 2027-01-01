@@ -33,6 +33,11 @@ namespace TransformersUltimateBattle.Editor
         [MenuItem("MetalShift/Rebuild Sandbox Arena")]
         public static void RebuildFromMenu()
         {
+            if (PlayModeGuard.Blocks())
+            {
+                return;
+            }
+
             BuildAll();
             EditorUtility.DisplayDialog("Sandbox Arena", "SandboxArena, Torque/Kestrel prefabs, and build scene list are ready.", "OK");
         }
