@@ -216,6 +216,7 @@ namespace TransformersUltimateBattle
 
             Director.Sparks(AimPoint, 8);
             impact.knockbackSpeed *= MeleePush;
+            impact.launchSpeed *= MeleePush;
             impact.flinchDegrees *= Mathf.Lerp(0.3f, 1f, MeleePush);
             if (MeleePush <= 0f)
             {
@@ -362,7 +363,8 @@ namespace TransformersUltimateBattle
         protected void Walk(Vector3 wish, float dt)
         {
             Vector3 planar = reaction.Sliding || reaction.Stunned ? reaction.KnockbackVelocity : Vector3.MoveTowards(Velocity, wish, 30f * dt);
-            vertical = controller.isGrounded ? -6f : Mathf.Max(-45f, Mathf.Min(vertical, 0f) - 30f * dt);
+            vertical = reaction.Launched ? reaction.LiftVelocity
+                : controller.isGrounded ? -6f : Mathf.Max(-45f, Mathf.Min(vertical, 0f) - 30f * dt);
             controller.Move((planar + Vector3.up * vertical) * dt);
             Vector3 actual = controller.velocity;
             actual.y = 0f;
