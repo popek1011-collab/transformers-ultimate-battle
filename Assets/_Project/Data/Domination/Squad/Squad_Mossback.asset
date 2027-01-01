@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Mossback
   team: 0
   role: 0
-  maxHealth: 180
+  maxHealth: 320
   robotSpeed: 6
   altSpeed: 13.5
   flies: 0

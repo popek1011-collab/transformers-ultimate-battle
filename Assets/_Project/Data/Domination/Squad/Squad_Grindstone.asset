@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Grindstone
   team: 1
   role: 2
-  maxHealth: 125
+  maxHealth: 220
   robotSpeed: 7.5
   altSpeed: 17
   flies: 0

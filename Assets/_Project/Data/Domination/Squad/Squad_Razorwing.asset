@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Razorwing
   team: 1
   role: 4
-  maxHealth: 90
+  maxHealth: 160
   robotSpeed: 7
   altSpeed: 18
   flies: 1

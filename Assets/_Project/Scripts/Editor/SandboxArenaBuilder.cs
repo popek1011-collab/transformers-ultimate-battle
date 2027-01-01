@@ -873,7 +873,7 @@ namespace TransformersUltimateBattle.Editor
             var healthObject = new GameObject("PlayerHealth");
             PlayerHealth health = healthObject.AddComponent<PlayerHealth>();
             SerializedObject healthSo = new SerializedObject(health);
-            healthSo.FindProperty("maxHealth").floatValue = 120f;
+            healthSo.FindProperty("maxHealth").floatValue = 210f;
             healthSo.FindProperty("regenDelay").floatValue = 4f;
             healthSo.FindProperty("regenPerSecond").floatValue = 18f;
             healthSo.FindProperty("respawnDelay").floatValue = 3f;
