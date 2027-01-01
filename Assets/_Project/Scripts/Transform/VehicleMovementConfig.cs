@@ -2,6 +2,14 @@ using UnityEngine;
 
 namespace TransformersUltimateBattle
 {
+    /// <summary>What starts a drift in the car.</summary>
+    public enum DriftMode
+    {
+        Automatic = 0,
+        Button = 1,
+        Both = 2
+    }
+
     /// <summary>
     /// Data-driven arcade car tuning for Torque GroundVehicle form.
     /// Every driving knob stays on this asset so Inspector tweaks do not require code changes.
@@ -33,6 +41,8 @@ namespace TransformersUltimateBattle
         public AnimationCurve turnFadeCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
         [Tooltip("Keyboard only: seconds for steering to reach full strength.")]
         [Min(0f)] public float steerResponse = 0.08f;
+        [Tooltip("The stick must point at least this far from the car's nose to brake. 150 brakes only within 30 degrees of straight back. Lower it to brake on back diagonals too.")]
+        [Range(0f, 180f)] public float brakeInputAngle = 150f;
         [Range(90f, 180f)] public float reverseEngageAngle = 128f;
         [Min(0f)] public float reverseEngageSpeed = 3.2f;
 
@@ -40,13 +50,20 @@ namespace TransformersUltimateBattle
         [Tooltip("How fast sideways sliding is turned back into forward speed (m/s per second).")]
         [Min(0f)] public float lateralGrip = 48f;
 
-        [Header("Drift (hold B / Circle, Left Ctrl or C while steering)")]
+        [Header("Drift")]
         public bool driftEnabled = true;
+        [Tooltip("Automatic: hard turns on the gas drift by themselves. Button: hold B / Circle, Left Ctrl or C while steering. Both: either one.")]
+        public DriftMode driftMode = DriftMode.Automatic;
+        [Tooltip("Automatic drift starts when the stick points at least this far from the car's nose. Lower drifts more often. Keyboard diagonals are 45 degrees.")]
+        [Range(5f, 120f)] public float autoDriftAngle = 35f;
+        [Tooltip("Automatic drift ends once the nose is this close to where the stick points. Keep it below Auto Drift Angle.")]
+        [Range(0f, 90f)] public float autoDriftExitAngle = 15f;
         [Min(0f)] public float driftGrip = 15f;
         [Min(1f)] public float driftTurnMultiplier = 1.25f;
         [Min(0.01f)] public float driftRecoverTime = 0.15f;
         [Tooltip("Lowest share of speed a drift can scrub down to.")]
         [Range(0.5f, 1f)] public float driftSpeedKeep = 0.85f;
+        [Tooltip("Slowest speed (m/s) that can start a drift.")]
         [Min(0f)] public float driftMinSpeed = 6f;
 
         [Header("Grounding")]
