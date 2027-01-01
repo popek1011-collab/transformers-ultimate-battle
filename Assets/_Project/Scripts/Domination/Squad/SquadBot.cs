@@ -63,6 +63,7 @@ namespace TransformersUltimateBattle
         float bob;
 
         // How it fights.
+        PveUnit pveTarget;
         TeamMember ally;
         bool allyHurt;
         bool allyVisible;
@@ -81,7 +82,10 @@ namespace TransformersUltimateBattle
         public SquadCharacterConfig Character => character;
         public SquadRole Role => character.role;
         public Team Team => character.team;
+        /// <summary>The hero or bot being fought. Empty while the bot fights a PvE unit instead.</summary>
         public TeamMember Target { get; private set; }
+        /// <summary>Set by the director: this bot may go after the Flux Core Warden.</summary>
+        public bool RaidsBoss { get; set; }
         public FluxCoreCache Assigned { get; private set; }
         public float AssignedAt { get; private set; }
         public bool IsAlive => alive;
@@ -91,6 +95,11 @@ namespace TransformersUltimateBattle
         public Vector3 Velocity => planar;
         public Vector3 AimPoint => transform.position + controller.center;
         public float Height => controller.height;
+        bool HasFoe => Target != null || pveTarget != null;
+        bool FoeInSight => Target != null ? targetVisible && Target.IsAlive : pveTarget != null && pveTarget.IsAlive;
+        Vector3 FoePosition => Target != null ? Target.transform.position : pveTarget.transform.position;
+        Vector3 FoeAimPoint => Target != null ? Target.AimPoint : pveTarget.AimPoint;
+        Vector3 FoeVelocity => Target != null ? Target.Velocity : pveTarget.Velocity;
         bool Flying => alt && character.flies;
         WeaponConfig Weapon => alt ? character.altWeapon : character.robotWeapon;
 
@@ -173,10 +182,16 @@ namespace TransformersUltimateBattle
 
         // ---------------------------------------------------------------- Health
 
-        /// <summary>Damage through the shared target contract. Only the player's weapons use it.</summary>
+        /// <summary>Shows the player's hit marker for a PvE unit. Never a knockout, so the KO counter stays about rivals.</summary>
+        public static void ReportPlayerHit()
+        {
+            HitByPlayer?.Invoke(null, false);
+        }
+
+        /// <summary>Damage through the shared target contract. Only the player's guns and melee use it, so their boost is added here.</summary>
         public bool ApplyDamage(float amount)
         {
-            if (Team == Team.Vanguard || !TakeHit(amount))
+            if (Team == Team.Vanguard || !TakeHit(amount * PveDirector.DamageScale(Team.Vanguard)))
             {
                 return false;
             }
@@ -226,6 +241,8 @@ namespace TransformersUltimateBattle
             alive = false;
             respawnTimer = squad.Rules.playerRespawnDelay;
             Target = null;
+            pveTarget = null;
+            RaidsBoss = false;
             Assigned = null;
             ally = null;
             reaction.RestorePose(transform);
@@ -280,6 +297,7 @@ namespace TransformersUltimateBattle
                 : Assigned != null ? Assigned.transform.position : transform.position;
             ChooseTarget();
             ChooseGoal();
+            AvoidSlam();
             ChooseForm();
             ChoosePath();
         }
@@ -316,7 +334,21 @@ namespace TransformersUltimateBattle
                 bestScore = score;
             }
 
-            targetVisible = best != null;
+            PveUnit unit = ChoosePveTarget(best);
+            if (unit != pveTarget)
+            {
+                pveTarget = unit;
+                reactionTimer = skill.reactionDelay;
+                StopAttack();
+            }
+
+            targetVisible = best != null && unit == null;
+            if (unit != null)
+            {
+                Target = null;
+                return;
+            }
+
             if (best != null)
             {
                 lastSeen = Time.time;
@@ -334,10 +366,62 @@ namespace TransformersUltimateBattle
             }
         }
 
+        /// <summary>
+        /// The Guardian of the assigned cache, a hostile trooper nearby, or the Warden for raiders. Null while a rival
+        /// at the assigned cache, or a closer one anywhere, matters more.
+        /// </summary>
+        PveUnit ChoosePveTarget(TeamMember rival)
+        {
+            PveDirector pve = PveDirector.Instance;
+            // Raiders keep shooting the Warden while rivals are around, unless their own cache is at stake.
+            bool raiding = RaidsBoss && Assigned != null && Assigned.Owner != Team;
+            if (pve == null || !pve.IsRunning || (!raiding && rival != null && Planar(rival.transform.position, anchor) <= config.cacheWatchRadius))
+            {
+                return null;
+            }
+
+            PveUnit best = null;
+            float bestScore = rival != null ? Vector3.Distance(transform.position, rival.transform.position) : float.MaxValue;
+            for (int i = 0; i < PveUnit.Living.Count; i++)
+            {
+                PveUnit unit = PveUnit.Living[i];
+                float distance = Vector3.Distance(transform.position, unit.transform.position);
+                // Staying on the same unit keeps bots from switching back and forth.
+                float score = unit == pveTarget ? distance * 0.7f : distance;
+                score *= raiding && unit.Kind == PveKind.Boss ? 0.6f : 1f;
+                if (unit.Team != Team && distance <= PveRange(unit, pve.Config) && score < bestScore && CanSee(unit.AimPoint))
+                {
+                    best = unit;
+                    bestScore = score;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>How close a PvE unit must be before this bot fights it. 0 for units that are not its job.</summary>
+        float PveRange(PveUnit unit, PveConfig pve)
+        {
+            switch (unit.Kind)
+            {
+                case PveKind.Trooper:
+                    return pve.botTrooperRange;
+                case PveKind.Guardian:
+                    return Assigned != null && ((PveGuardian)unit).Cache == Assigned ? pve.botGuardianRange : 0f;
+                default:
+                    return RaidsBoss ? config.sightRange : 0f;
+            }
+        }
+
         bool CanSee(TeamMember other)
         {
+            return CanSee(other.AimPoint);
+        }
+
+        bool CanSee(Vector3 point)
+        {
             Vector3 eye = transform.position + Vector3.up * (controller.height * 0.85f);
-            return !SquadWaypointGraph.IsBlocked(eye, other.AimPoint);
+            return !SquadWaypointGraph.IsBlocked(eye, point);
         }
 
         /// <summary>The most hurt teammate, or the Tank or Brawler while everybody is fine.</summary>
@@ -439,6 +523,43 @@ namespace TransformersUltimateBattle
             goal = RingSpot();
         }
 
+        /// <summary>Steps out of the marked floor area before the Warden's slam lands. Hovering bots are safe already.</summary>
+        void AvoidSlam()
+        {
+            PveBoss boss = PveDirector.Instance != null ? PveDirector.Instance.Boss : null;
+            if (boss == null || !boss.IsSlamming || Flying)
+            {
+                return;
+            }
+
+            float safe = PveDirector.Instance.Config.slamRadius + 1.2f;
+            Vector3 center = boss.transform.position;
+            Vector3 away = transform.position - center;
+            away.y = 0f;
+            if (away.magnitude >= safe)
+            {
+                // Already outside: wait there instead of walking back in.
+                goal = Planar(goal, center) < safe ? transform.position : goal;
+                return;
+            }
+
+            away = away.sqrMagnitude > 0.01f ? away.normalized : transform.forward;
+            for (int i = 0; i < 5; i++)
+            {
+                // Straight out first, then to the sides if cover is in the way.
+                float turn = (i + 1) / 2 * 40f * (i % 2 == 0 ? 1f : -1f);
+                goal = center + Quaternion.Euler(0f, turn, 0f) * away * safe;
+                goal.y = transform.position.y;
+                if (SquadWaypointGraph.IsPathClear(transform.position, goal))
+                {
+                    break;
+                }
+            }
+
+            // Picks a fresh spot once the slam is over.
+            localSpotUntil = 0f;
+        }
+
         /// <summary>A spot inside the assigned ring. Moves around while there, keeping the preferred range if it can.</summary>
         Vector3 RingSpot()
         {
@@ -452,8 +573,8 @@ namespace TransformersUltimateBattle
                     float angle = Random.Range(0f, Mathf.PI * 2f);
                     float radius = Random.Range(RingInner, RingOuter);
                     Vector3 spot = anchor + new Vector3(Mathf.Sin(angle) * radius, 0f, Mathf.Cos(angle) * radius);
-                    float score = Target != null
-                        ? Mathf.Abs(Planar(spot, Target.transform.position) - (character.preferredRange.x + character.preferredRange.y) * 0.5f)
+                    float score = HasFoe
+                        ? Mathf.Abs(Planar(spot, FoePosition) - (character.preferredRange.x + character.preferredRange.y) * 0.5f)
                         : Random.value;
                     if (score < bestScore)
                     {
@@ -645,7 +766,7 @@ namespace TransformersUltimateBattle
             toWaypoint.y = 0f;
             float gap = toWaypoint.magnitude;
             bool last = path.Count == 0 || pathIndex == path.Count - 1;
-            float maxSpeed = alt ? character.altSpeed : character.robotSpeed;
+            float maxSpeed = (alt ? character.altSpeed : character.robotSpeed) * PveDirector.SpeedScale(Team);
             float speed = last ? Mathf.Min(maxSpeed, Mathf.Max(0f, gap - 0.4f) * 3f) : maxSpeed;
             Vector3 direction = gap > 0.05f ? toWaypoint / gap : Vector3.zero;
             if (Time.time < sidestepUntil)
@@ -763,9 +884,9 @@ namespace TransformersUltimateBattle
         {
             Vector3 look = wish;
             bool drives = alt && !character.flies;
-            if (!drives && Target != null)
+            if (!drives && HasFoe)
             {
-                look = Target.transform.position - transform.position;
+                look = FoePosition - transform.position;
             }
 
             look.y = 0f;
@@ -794,6 +915,21 @@ namespace TransformersUltimateBattle
                 {
                     away = distance > 0.05f ? away / distance : transform.right;
                     push += away * (1f - distance / config.separationDistance);
+                }
+            }
+
+            for (int i = 0; i < PveUnit.Living.Count; i++)
+            {
+                PveUnit unit = PveUnit.Living[i];
+                Vector3 away = transform.position - unit.transform.position;
+                float rise = Mathf.Abs(away.y);
+                away.y = 0f;
+                float distance = away.magnitude;
+                float reach = unit.Radius + 2f;
+                if (rise < unit.Height && distance < reach)
+                {
+                    away = distance > 0.05f ? away / distance : transform.right;
+                    push += away * (1f - distance / reach);
                 }
             }
 
@@ -833,19 +969,21 @@ namespace TransformersUltimateBattle
                 spread = Mathf.MoveTowards(spread, weapon.spreadDegrees, weapon.spreadRecoveryRate * dt);
             }
 
-            bool ready = Target != null && targetVisible && Target.IsAlive && !reaction.Stunned;
+            bool ready = FoeInSight && !reaction.Stunned;
             if (ready && reactionTimer > 0f)
             {
                 reactionTimer -= dt;
                 ready = false;
             }
 
-            if (character.HasBeam && TickBeam(ready, dt))
+            // Beams and melee are for rivals. PvE units are fought with guns.
+            bool rivalReady = ready && Target != null;
+            if (character.HasBeam && TickBeam(rivalReady, dt))
             {
                 return;
             }
 
-            if (ready && TickMelee())
+            if (rivalReady && TickMelee())
             {
                 return;
             }
@@ -886,7 +1024,7 @@ namespace TransformersUltimateBattle
 
         bool CanShoot(WeaponConfig weapon)
         {
-            Vector3 toTarget = Target.AimPoint - transform.position;
+            Vector3 toTarget = FoeAimPoint - transform.position;
             float distance = toTarget.magnitude;
             toTarget.y = 0f;
             float angle = alt && !character.flies ? config.altFireAngle : RobotFireAngle;
@@ -896,9 +1034,9 @@ namespace TransformersUltimateBattle
         void Shoot(WeaponConfig weapon)
         {
             Vector3 muzzle = body.Muzzle;
-            Vector3 aim = Target.AimPoint;
+            Vector3 aim = FoeAimPoint;
             float flight = Vector3.Distance(muzzle, aim) / config.projectileSpeed;
-            aim += Target.Velocity * (flight * config.aimAhead);
+            aim += FoeVelocity * (flight * config.aimAhead);
             Vector2 miss = Random.insideUnitCircle * (skill.aimError + spread);
             Quaternion rotation = Quaternion.LookRotation(aim - muzzle, Vector3.up) * Quaternion.Euler(miss.y, miss.x, 0f);
             EnemyProjectile.SpawnForTeam(muzzle, rotation * Vector3.forward, config.projectileSpeed, weapon.damage, config.projectileRadius,
@@ -1016,7 +1154,7 @@ namespace TransformersUltimateBattle
             if (character.Drains)
             {
                 member.NotifyAttacked();
-                Target.TakeHit((alt ? character.altDrainPerSecond : character.drainPerSecond) * config.beamInterval, member, Target.AimPoint);
+                Target.TakeHit((alt ? character.altDrainPerSecond : character.drainPerSecond) * config.beamInterval, member, Target.AimPoint, false);
             }
 
             ally.Heal((alt ? character.altHealPerSecond : character.healPerSecond) * config.beamInterval);

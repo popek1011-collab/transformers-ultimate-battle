@@ -62,7 +62,9 @@ namespace TransformersUltimateBattle
 
         /// <summary>Walking speed multiplier while attacking. 1 is normal.</summary>
         public float MoveScale { get; set; } = 1f;
-        public float WalkSpeed => walkSpeed;
+        public float WalkSpeed => walkSpeed * SpeedScale;
+        /// <summary>Team boost on walking speed. Kept apart from MoveScale, which attacks reset.</summary>
+        public float SpeedScale { get; set; } = 1f;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
         public Vector3 PlanarVelocity => planarVelocity;
@@ -118,7 +120,7 @@ namespace TransformersUltimateBattle
             overspeedDecay = 0f;
 
             // Whatever is left after the lunge should be a walk, not leftover car speed.
-            planarVelocity = Vector3.ClampMagnitude(planarVelocity, walkSpeed);
+            planarVelocity = Vector3.ClampMagnitude(planarVelocity, WalkSpeed);
         }
 
         /// <summary>Bends the lunge toward a moving target and limits how much farther it may go.</summary>
@@ -182,7 +184,7 @@ namespace TransformersUltimateBattle
         /// <summary>Lets speed from an alt-mode run down over a set time instead of snapping to a walk.</summary>
         public void BeginOverspeed(float decayTime, float turnRate)
         {
-            float extra = planarVelocity.magnitude - walkSpeed;
+            float extra = planarVelocity.magnitude - WalkSpeed;
             overspeedDecay = extra > 0f ? extra / Mathf.Max(0.01f, decayTime) : 0f;
             overspeedTurnRate = turnRate;
         }
@@ -397,7 +399,7 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            Vector3 target = wish * (walkSpeed * MoveScale);
+            Vector3 target = wish * (WalkSpeed * MoveScale);
             float accel;
 
             if (grounded)
@@ -423,7 +425,7 @@ namespace TransformersUltimateBattle
         bool TickOverspeed(Vector3 wish, float dt)
         {
             float speed = planarVelocity.magnitude;
-            if (overspeedDecay <= 0f || speed <= walkSpeed || Vector3.Dot(wish, planarVelocity) < -0.2f * speed)
+            if (overspeedDecay <= 0f || speed <= WalkSpeed || Vector3.Dot(wish, planarVelocity) < -0.2f * speed)
             {
                 overspeedDecay = 0f;
                 return false;
@@ -435,7 +437,7 @@ namespace TransformersUltimateBattle
                 direction = Vector3.RotateTowards(direction, wish.normalized, overspeedTurnRate * Mathf.Deg2Rad * dt, 0f);
             }
 
-            planarVelocity = direction * Mathf.Max(walkSpeed, speed - overspeedDecay * dt);
+            planarVelocity = direction * Mathf.Max(WalkSpeed, speed - overspeedDecay * dt);
             return true;
         }
 

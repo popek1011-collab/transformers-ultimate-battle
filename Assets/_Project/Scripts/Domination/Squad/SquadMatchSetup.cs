@@ -41,6 +41,9 @@ namespace TransformersUltimateBattle
         public DominationConfig Rules => match.Config;
         public SquadWaypointGraph Graph => graph;
         public Material HealMaterial => healMaterial;
+        /// <summary>False until the player has pressed START and both teams exist.</summary>
+        public bool IsRunning => running;
+        public static bool IsNormalDifficulty => choseNormal;
         /// <summary>Torque is the Vanguard Brawler, Kestrel the Marksman.</summary>
         public static SquadRole HeroRole => choseKestrel ? SquadRole.Marksman : SquadRole.Brawler;
 
@@ -238,6 +241,11 @@ namespace TransformersUltimateBattle
                     {
                         space = Mathf.Min(space, Vector3.Distance(member.transform.position, point.position));
                     }
+                }
+
+                for (int u = 0; u < PveUnit.Living.Count; u++)
+                {
+                    space = Mathf.Min(space, Vector3.Distance(PveUnit.Living[u].transform.position, point.position));
                 }
 
                 if (space >= SpawnClearance)

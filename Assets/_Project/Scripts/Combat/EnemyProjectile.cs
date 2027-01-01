@@ -21,6 +21,7 @@ namespace TransformersUltimateBattle
         static int nextTeamBolt;
 
         TeamMember attacker;
+        PveUnit pveAttacker;
         LineRenderer teamTrail;
         Renderer bodyRenderer;
         bool pooled;
@@ -40,19 +41,34 @@ namespace TransformersUltimateBattle
         {
             EnemyProjectile bolt = TakeFromPool(limit);
             bolt.attacker = attacker;
-            bolt.velocity = direction.normalized * speed;
-            bolt.damage = damage;
-            bolt.radius = radius;
-            bolt.lifeRemaining = lifetime;
-            bolt.spent = false;
-            bolt.bodyRenderer.sharedMaterial = material;
-            bolt.teamTrail.sharedMaterial = material;
-            bolt.teamTrail.startWidth = radius * 1.3f;
-            bolt.teamTrail.endWidth = radius * 0.2f;
-            bolt.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction, Vector3.up));
-            bolt.transform.localScale = Vector3.one * (radius * 1.8f);
-            bolt.gameObject.SetActive(true);
-            bolt.ShowTeamTrail();
+            bolt.pveAttacker = null;
+            bolt.Launch(origin, direction, speed, damage, radius, lifetime, material);
+        }
+
+        /// <summary>A bolt from a PvE unit, out of the same pool. Neutral bolts hit both teams but no neutral unit.</summary>
+        public static void SpawnForPve(Vector3 origin, Vector3 direction, float speed, float damage, float radius, float lifetime, PveUnit attacker, Material material, int limit)
+        {
+            EnemyProjectile bolt = TakeFromPool(limit);
+            bolt.attacker = null;
+            bolt.pveAttacker = attacker;
+            bolt.Launch(origin, direction, speed, damage, radius, lifetime, material);
+        }
+
+        void Launch(Vector3 origin, Vector3 direction, float speed, float damage, float radius, float lifetime, Material material)
+        {
+            velocity = direction.normalized * speed;
+            this.damage = damage;
+            this.radius = radius;
+            lifeRemaining = lifetime;
+            spent = false;
+            bodyRenderer.sharedMaterial = material;
+            teamTrail.sharedMaterial = material;
+            teamTrail.startWidth = radius * 1.3f;
+            teamTrail.endWidth = radius * 0.2f;
+            transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction, Vector3.up));
+            transform.localScale = Vector3.one * (radius * 1.8f);
+            gameObject.SetActive(true);
+            ShowTeamTrail();
         }
 
         static EnemyProjectile TakeFromPool(int limit)
@@ -106,32 +122,32 @@ namespace TransformersUltimateBattle
             int count = Physics.SphereCastNonAlloc(transform.position, radius, direction, TeamHits, step, ~0, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             TeamMember victim = null;
+            PveUnit pveVictim = null;
+            Team? side = attacker != null ? attacker.Team : pveAttacker != null ? pveAttacker.Team : null;
             Vector3 point = transform.position;
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = TeamHits[i];
                 TeamMember unit = hit.collider.GetComponentInParent<TeamMember>();
-                if (hit.distance >= nearest || (unit != null && attacker != null && unit.Team == attacker.Team))
+                PveUnit pveUnit = unit == null ? hit.collider.GetComponentInParent<PveUnit>() : null;
+                if (hit.distance >= nearest || (unit != null && unit.Team == side) || (pveUnit != null && pveUnit.Team == side))
                 {
                     continue;
                 }
 
                 nearest = hit.distance;
                 victim = unit;
+                pveVictim = pveUnit;
                 // Unity reports no point when the bolt already starts inside something.
                 point = hit.distance > 0f ? hit.point : transform.position;
             }
 
             if (nearest < float.MaxValue)
             {
-                if (victim != null)
-                {
-                    victim.TakeHit(damage, attacker, point);
-                }
-
+                Strike(victim, pveVictim, point);
                 if (SquadMatchSetup.Instance != null)
                 {
-                    SquadMatchSetup.Instance.Sparks(point, victim != null ? 5 : 2);
+                    SquadMatchSetup.Instance.Sparks(point, victim != null || pveVictim != null ? 5 : 2);
                 }
 
                 gameObject.SetActive(false);
@@ -144,6 +160,20 @@ namespace TransformersUltimateBattle
             if (lifeRemaining <= 0f)
             {
                 gameObject.SetActive(false);
+            }
+        }
+
+        void Strike(TeamMember victim, PveUnit pveVictim, Vector3 point)
+        {
+            if (victim != null)
+            {
+                _ = attacker != null
+                    ? victim.TakeHit(damage, attacker, point)
+                    : pveAttacker != null && victim.TakePveHit(damage, pveAttacker.Team, point);
+            }
+            else if (pveVictim != null)
+            {
+                _ = attacker != null ? pveVictim.TakeHit(damage, attacker) : pveVictim.TakePveHit(damage, pveAttacker);
             }
         }
 

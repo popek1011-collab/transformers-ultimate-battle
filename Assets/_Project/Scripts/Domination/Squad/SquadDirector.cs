@@ -208,9 +208,17 @@ namespace TransformersUltimateBattle
                 }
             }
 
+            bool raidersPicked = false;
             for (int i = 0; i < orders.Count; i++)
             {
                 Order order = orders[i];
+                if (order.job != Job.Defend && !raidersPicked)
+                {
+                    // Defenders are chosen first, so the Warden never costs the team a cache.
+                    raidersPicked = true;
+                    PickRaiders();
+                }
+
                 while (count[order.cache] < order.need && TakeBest(free, order, out SquadBot bot))
                 {
                     Assign(bot, order.cache);
@@ -223,12 +231,49 @@ namespace TransformersUltimateBattle
                 }
             }
 
+            if (!raidersPicked)
+            {
+                PickRaiders();
+            }
+
             for (int i = 0; i < free.Count; i++)
             {
                 Assign(free[i], SpareCache(free[i]));
             }
 
             Remember();
+        }
+
+        /// <summary>
+        /// Lets a few bots go after the Warden. Bots already working at its cache come first, then the nearest free
+        /// ones. Everybody else keeps to the caches.
+        /// </summary>
+        void PickRaiders()
+        {
+            PveDirector pve = PveDirector.Instance;
+            bool active = pve != null && pve.Boss != null;
+            int slots = active ? pve.Config.bossBotsPerTeam : 0;
+            int cache = active ? System.Array.IndexOf(caches, pve.BossCache) : -1;
+            for (int i = 0; i < bots.Count; i++)
+            {
+                SquadBot bot = bots[i];
+                bool there = cache >= 0 && slots > 0 && bot.IsAlive && bot.Role != SquadRole.Support && bot.Assigned == caches[cache] && !free.Contains(bot);
+                bot.RaidsBoss = there;
+                slots -= there ? 1 : 0;
+            }
+
+            if (cache < 0)
+            {
+                return;
+            }
+
+            var order = new Order { job = Job.Attack, cache = cache, need = config.maxPerCache };
+            while (slots > 0 && count[cache] < order.need && TakeBest(free, order, out SquadBot raider))
+            {
+                Assign(raider, cache);
+                raider.RaidsBoss = true;
+                slots--;
+            }
         }
 
         /// <summary>

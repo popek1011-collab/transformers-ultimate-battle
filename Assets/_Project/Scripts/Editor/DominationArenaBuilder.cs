@@ -16,6 +16,10 @@ namespace TransformersUltimateBattle.Editor
         public const string ScenePath = "Assets/_Project/Scenes/DominationArena.unity";
         public const string ConfigPath = "Assets/_Project/Data/Domination/DominationConfig.asset";
         internal const string SquadFolder = "Assets/_Project/Data/Domination/Squad/";
+        const string PveConfigPath = "Assets/_Project/Data/Domination/Pve/PveConfig.asset";
+        const string PvePrefabFolder = "Assets/_Project/Prefabs/Pve";
+        /// <summary>Unity's built-in Ignore Raycast layer. Game rays pass their own masks, so only the camera skips it.</summary>
+        internal const int PveLayer = 2;
         const string BotPrefabPath = "Assets/_Project/Prefabs/Squad/SquadBot_Greybox.prefab";
         const string MaterialFolder = "Assets/_Project/Art/Materials/";
 
@@ -114,7 +118,8 @@ namespace TransformersUltimateBattle.Editor
             Link(matchLinks, "playerHealth", health);
             LinkArray(matchLinks, "heroes", heroes);
             matchLinks.ApplyModifiedPropertiesWithoutUndo();
-            BuildSquads(match, switcher, health);
+            SquadMatchSetup squad = BuildSquads(match, switcher, health);
+            PveDirector pve = BuildPve(match, squad);
 
             SandboxArenaBuilder.CreateHud();
             SandboxArenaBuilder.CreateCrosshairHud();
@@ -123,6 +128,9 @@ namespace TransformersUltimateBattle.Editor
             var hudLinks = new SerializedObject(new GameObject("DominationHUD").AddComponent<DominationHUD>());
             Link(hudLinks, "match", match);
             hudLinks.ApplyModifiedPropertiesWithoutUndo();
+            var pveHudLinks = new SerializedObject(new GameObject("PveHUD").AddComponent<PveHud>());
+            Link(pveHudLinks, "director", pve);
+            pveHudLinks.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -345,7 +353,7 @@ namespace TransformersUltimateBattle.Editor
         }
 
         /// <summary>Loads the 5v5 tuning and wires the match setup. The bots themselves are created when a match starts.</summary>
-        static void BuildSquads(DominationMatchController match, SandboxCharacterSwitcher switcher, PlayerHealth health)
+        static SquadMatchSetup BuildSquads(DominationMatchController match, SandboxCharacterSwitcher switcher, PlayerHealth health)
         {
             var setupObject = new GameObject("SquadMatch");
             SquadWaypointGraph graph = setupObject.AddComponent<SquadWaypointGraph>();
@@ -374,7 +382,8 @@ namespace TransformersUltimateBattle.Editor
                 characters[i] = AssetDatabase.LoadAssetAtPath<SquadCharacterConfig>(SquadFolder + "Squad_" + SquadNames[i] + ".asset");
             }
 
-            var links = new SerializedObject(setupObject.AddComponent<SquadMatchSetup>());
+            SquadMatchSetup setup = setupObject.AddComponent<SquadMatchSetup>();
+            var links = new SerializedObject(setup);
             Link(links, "config", LoadOrCreate<SquadMatchConfig>(SquadFolder + "SquadMatchConfig.asset"));
             Link(links, "match", match);
             Link(links, "graph", graph);
@@ -383,6 +392,52 @@ namespace TransformersUltimateBattle.Editor
             Link(links, "botPrefab", LoadOrCreateBotPrefab());
             LinkArray(links, "characters", characters);
             links.ApplyModifiedPropertiesWithoutUndo();
+            return setup;
+        }
+
+        /// <summary>Wires Guardians, trooper waves, and the Warden. The units themselves are created when a match starts.</summary>
+        static PveDirector BuildPve(DominationMatchController match, SquadMatchSetup squad)
+        {
+            PveDirector director = new GameObject("PveMatch").AddComponent<PveDirector>();
+            var links = new SerializedObject(director);
+            Link(links, "config", LoadOrCreate<PveConfig>(PveConfigPath));
+            Link(links, "match", match);
+            Link(links, "squad", squad);
+            Link(links, "guardianPrefab", LoadOrCreatePvePrefab<PveGuardian>("Guardian_Greybox"));
+            Link(links, "trooperPrefab", LoadOrCreatePvePrefab<PveTrooper>("Trooper_Greybox"));
+            Link(links, "bossPrefab", LoadOrCreatePvePrefab<PveBoss>("Warden_Greybox"));
+            Link(links, "shellMaterial", LoadMaterial("Kestrel_White"));
+            links.ApplyModifiedPropertiesWithoutUndo();
+
+            // The chase camera looks past PvE units, the same way it looks past bots.
+            ThirdPersonCameraRig rig = Object.FindAnyObjectByType<ThirdPersonCameraRig>();
+            if (rig == null)
+            {
+                Report("The scene has no camera rig.");
+                return director;
+            }
+
+            var cameraLinks = new SerializedObject(rig);
+            Property(cameraLinks, "collisionMask").intValue &= ~(1 << PveLayer);
+            cameraLinks.ApplyModifiedPropertiesWithoutUndo();
+            return director;
+        }
+
+        static T LoadOrCreatePvePrefab<T>(string name) where T : PveUnit
+        {
+            string path = PvePrefabFolder + "/" + name + ".prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                SandboxArenaBuilder.CreateFolder(PvePrefabFolder);
+                var draft = new GameObject(name) { layer = PveLayer };
+                draft.AddComponent<CharacterController>();
+                draft.AddComponent<T>();
+                prefab = PrefabUtility.SaveAsPrefabAsset(draft, path);
+                Object.DestroyImmediate(draft);
+            }
+
+            return prefab != null ? prefab.GetComponent<T>() : null;
         }
 
         static SquadBot LoadOrCreateBotPrefab()
