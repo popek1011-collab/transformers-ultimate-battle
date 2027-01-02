@@ -76,6 +76,14 @@ namespace TransformersUltimateBattle
             gameObject.SetActive(false);
         }
 
+        /// <summary>Changes sides, with the colors and the marker shape to match.</summary>
+        protected void SetSide(Team? side)
+        {
+            team = side;
+            body.SetSide(Director, side);
+            marker.SetSide(side);
+        }
+
         public virtual void Spawn(Vector3 position, Quaternion rotation)
         {
             controller.enabled = false;

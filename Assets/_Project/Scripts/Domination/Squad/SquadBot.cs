@@ -585,7 +585,7 @@ namespace TransformersUltimateBattle
         void AvoidSlam()
         {
             PveBoss boss = PveDirector.Instance != null ? PveDirector.Instance.Boss : null;
-            if (boss == null || !boss.IsSlamming || Flying)
+            if (boss == null || !boss.IsSlamming || boss.Team == Team || Flying)
             {
                 return;
             }
