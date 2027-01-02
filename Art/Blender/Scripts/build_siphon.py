@@ -36,10 +36,11 @@ P, G, S, C, K, T, L, X, A = range(9)
 
 ROBOT_HEIGHT = 4.40  # sole to helmet fin tip
 
-# Robot tow boom, before scaling to ROBOT_HEIGHT
-BOOM_ROOT = (0.100, 0.330, 2.060)
-BOOM_KNEE = (0.560, 0.620, 2.440)
-BOOM_TIP = (0.690, 0.650, 2.200)
+# Robot tow boom, before scaling to ROBOT_HEIGHT. Folded behind the left shoulder: keep it all below the chin (about 2.15)
+# so it stays clear of the over-the-shoulder camera
+BOOM_ROOT = (0.100, 0.405, 2.035)
+BOOM_KNEE = (0.440, 0.500, 2.045)
+BOOM_TIP = (0.300, 0.560, 1.860)
 
 # Truck sizes in metres. Y runs from the nose (negative) to the tail
 AXLE_ROWS = (-1.58, 0.86, 1.72)
@@ -284,9 +285,9 @@ def build_drone(p):
 
 
 def build_robot_boom(p):
-    """Folding boom: rises from the backpack over the left shoulder, then drops to the coil and hook."""
+    """Folded boom: runs out behind the left shoulder, then doubles back down to the coil and hook."""
     a, b, c = Vector(BOOM_ROOT), Vector(BOOM_KNEE), Vector(BOOM_TIP)
-    p.tube((a.x - 0.010, a.y - 0.070, a.z), (a.x + 0.010, a.y + 0.070, a.z), [0.060, 0.072, 0.072, 0.060], 12, S)
+    p.tube((a.x - 0.010, a.y - 0.090, a.z), (a.x + 0.010, a.y + 0.070, a.z), [0.060, 0.072, 0.072, 0.060], 12, S)
     truck.beam(p, a, a.lerp(b, 0.56), (0.080, 0.100), (0.076, 0.090), P, 0.016)
     truck.beam(p, a.lerp(b, 0.50), b, (0.056, 0.066), (0.054, 0.062), G, 0.012)
     truck.beam(p, a.lerp(b, 0.50), a.lerp(b, 0.57), (0.096, 0.108), (0.096, 0.108), S, 0.016)

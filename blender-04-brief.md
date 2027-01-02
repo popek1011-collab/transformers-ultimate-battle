@@ -8,7 +8,7 @@ Build first-pass, game-ready, low-poly models of three Syndicate characters, rob
 ## Source art (on `main`, checked out into this branch)
 - `docs/concept-art/shredline.jpg`, `grindstone.jpg`, `siphon.jpg`
 - `docs/concept-art/syndicate-notes.md` (separate parts, and which view to trust when a sheet disagrees with itself)
-- `docs/ROSTER.md` for naming rules. The notes win over its older air alt-modes for Shredline (listed there as Razorwind) and Siphon.
+- `docs/ROSTER.md` for naming rules. Updated in this slice: Shredline (formerly Razorwind) is a sport bike and Siphon is a tow truck.
 
 ## Characters
 
@@ -22,6 +22,11 @@ Build first-pass, game-ready, low-poly models of three Syndicate characters, rob
 - Robots are tall, lean and serious like Kestrel, never chibi. Grindstone is the broad one, but still upright.
 - Robots get light wear and tear. Vehicles stay clean.
 - No off-limits names or symbols, no faction badges, no medical cross.
+
+## Decisions from review
+- Shredline's 3.2 m bike is fine for now. Vehicle scale gets tuned in playtest.
+- Siphon's tow boom is folded back behind his left shoulder, below head height, so it doesn't block the camera.
+- Grindstone's Scrap Sprayer on the rig's right side is approved.
 
 ## Deliverables
 1. `Art/Blender/Scripts/build_shredline.py`, `build_grindstone.py`, `build_siphon.py`: each rebuilds its character from an empty scene. Reuse `mech_toolkit.py`, `mech_parts.py` and the `build_*.py` patterns.
