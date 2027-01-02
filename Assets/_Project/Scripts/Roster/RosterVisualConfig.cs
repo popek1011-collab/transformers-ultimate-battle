@@ -3,6 +3,34 @@ using UnityEngine;
 
 namespace TransformersUltimateBattle
 {
+    /// <summary>A gun in the player's hands. 0 keeps the Squad weapon's value. Bots never use this.</summary>
+    [Serializable]
+    public sealed class PlayerGunOverride
+    {
+        [Min(0f)] public float damage = 0f;
+        [Tooltip("Shots per second.")]
+        [Min(0f)] public float fireRate = 0f;
+        [Min(0)] public int magazineSize = 0;
+        [Min(0f)] public float reloadTime = 0f;
+        [Min(0f)] public float range = 0f;
+        [Tooltip("Spread of a rested gun, in degrees.")]
+        [Min(0f)] public float spread = 0f;
+        [Tooltip("Spread after holding Fire, in degrees.")]
+        [Min(0f)] public float maxSpread = 0f;
+
+        /// <summary>Changes the given weapon, so only pass a runtime copy.</summary>
+        public void ApplyTo(WeaponConfig weapon)
+        {
+            weapon.damage = damage > 0f ? damage : weapon.damage;
+            weapon.fireRate = fireRate > 0f ? fireRate : weapon.fireRate;
+            weapon.magazineSize = magazineSize > 0 ? magazineSize : weapon.magazineSize;
+            weapon.reloadTime = reloadTime > 0f ? reloadTime : weapon.reloadTime;
+            weapon.range = range > 0f ? range : weapon.range;
+            weapon.spreadDegrees = spread > 0f ? spread : weapon.spreadDegrees;
+            weapon.maxSpreadDegrees = Mathf.Max(weapon.spreadDegrees, maxSpread > 0f ? maxSpread : weapon.maxSpreadDegrees);
+        }
+    }
+
     /// <summary>How one of the ten characters looks. Health, speed, and weapons stay in its SquadCharacterConfig.</summary>
     [Serializable]
     public sealed class RosterEntry
@@ -36,8 +64,12 @@ namespace TransformersUltimateBattle
         [Header("Player")]
         [Tooltip("Keep the tuned guns, second weapon, and driving or flight feel of the base player prefab. On for Torque and Kestrel.")]
         public bool keepHeroTuning = false;
-        [Tooltip("The Squad weapons are tuned for groups of bots. Their damage is multiplied by this in the player's hands. 1 = same as the bots.")]
-        [Min(0.1f)] public float playerDamageScale = 3f;
+        [Tooltip("Extra multiplier on the player's gun damage, after the values below. 1 = off.")]
+        [Min(0.1f)] public float playerDamageScale = 1f;
+        [Tooltip("The player's robot gun. 0 = same as the bots' Squad weapon. Not used with Keep Hero Tuning.")]
+        public PlayerGunOverride playerRobotGun = new PlayerGunOverride();
+        [Tooltip("The player's alt-mode gun. 0 = same as the bots' Squad weapon. Not used with Keep Hero Tuning.")]
+        public PlayerGunOverride playerAltGun = new PlayerGunOverride();
 
         public bool IsPlaceholder => robotModel == null || altModel == null;
     }
@@ -82,6 +114,12 @@ namespace TransformersUltimateBattle
         [Header("Support Beam (Player)")]
         [Tooltip("The player's drain beam picks a visible enemy within this many degrees of the crosshair.")]
         [Range(5f, 90f)] public float beamAimDegrees = 35f;
+
+        [Header("Tanks")]
+        [Tooltip("Driving feel of the player's tank mode, used for every Tank.")]
+        public VehicleMovementConfig tankVehicle = null;
+        [Tooltip("The deployable wall of every Tank, player and bot.")]
+        public TankShieldConfig tankShield = null;
 
         [Header("Characters")]
         public RosterEntry[] entries = new RosterEntry[0];

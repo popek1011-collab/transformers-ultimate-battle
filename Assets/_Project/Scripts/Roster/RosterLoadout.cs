@@ -30,7 +30,7 @@ namespace TransformersUltimateBattle
             RobotWeaponController weapon = hero.GetComponent<RobotWeaponController>();
             BasicLocomotion locomotion = hero.GetComponent<BasicLocomotion>();
             TeamMember member = hero.GetComponent<TeamMember>();
-            form.ApplyRoster(character, entry, roster.transformBlendTime);
+            form.ApplyRoster(character, entry, roster.transformBlendTime, character.role == SquadRole.Tank ? roster.tankVehicle : null);
             health.SetMaxHealth(character.maxHealth);
             member.SetTeam(character.team);
             member.SetHeroSpeedScale(1f);
@@ -45,12 +45,19 @@ namespace TransformersUltimateBattle
             }
             else
             {
-                weapon.ApplyLoadout(ForPlayer(character.robotWeapon, entry), ForPlayer(character.altWeapon, entry), AltLabel(character.altWeapon), beam);
+                weapon.ApplyLoadout(ForPlayer(character.robotWeapon, entry, entry.playerRobotGun), ForPlayer(character.altWeapon, entry, entry.playerAltGun), AltLabel(character.altWeapon), beam);
             }
 
             if (character.HasBeam)
             {
                 hero.AddComponent<PlayerSupportBeam>().Setup(character, roster);
+            }
+
+            Material teamMaterial = SquadMatchSetup.Instance.MaterialFor(character.team);
+            TankShield shield = TankShield.AddTo(hero, character, roster, teamMaterial);
+            if (shield != null)
+            {
+                hero.AddComponent<TankShieldHud>().Setup(shield, RobotWeaponController.ReadMaterialColor(teamMaterial));
             }
 
             ApplyMelee(hero.GetComponent<RobotMeleeController>(), character);
@@ -68,11 +75,12 @@ namespace TransformersUltimateBattle
             field.SetValue(melee, character.melee);
         }
 
-        static WeaponConfig ForPlayer(WeaponConfig source, RosterEntry entry)
+        static WeaponConfig ForPlayer(WeaponConfig source, RosterEntry entry, PlayerGunOverride values)
         {
             WeaponConfig copy = Object.Instantiate(source);
             copy.name = source.name + " (player)";
             copy.displayName = source.displayName.ToUpperInvariant();
+            values.ApplyTo(copy);
             copy.damage *= entry.playerDamageScale;
             return copy;
         }

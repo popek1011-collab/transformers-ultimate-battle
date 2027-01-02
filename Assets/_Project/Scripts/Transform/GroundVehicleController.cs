@@ -18,9 +18,11 @@ namespace TransformersUltimateBattle
         [SerializeField] Transform leanRoot = null;
 
         readonly WallSlide walls = new WallSlide();
+        readonly TankRam ram = new TankRam();
         readonly float[] wheelHeights = new float[4];
 
         CharacterController controller;
+        TeamMember member;
         Vector3 planarVelocity;
         float verticalVelocity;
         float currentSpeed;
@@ -56,6 +58,7 @@ namespace TransformersUltimateBattle
         void Awake()
         {
             controller = GetComponent<CharacterController>();
+            member = GetComponent<TeamMember>();
             if (input == null)
             {
                 input = GetComponent<PlayerInputRouter>();
@@ -199,7 +202,7 @@ namespace TransformersUltimateBattle
 
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if (moving)
+            if (moving && !ram.TryRam(member, config, hit, planarVelocity))
             {
                 walls.AddHit(hit);
             }
@@ -218,6 +221,13 @@ namespace TransformersUltimateBattle
             bool braking = hasInput && !reversing && WantsBrake(moveInput, headingError);
             float throttle = reversing ? -Mathf.Clamp01(-moveInput.y) : (hasInput && !braking ? wish.magnitude : 0f);
 
+            // Tracks: nearly stopped, the hull turns on the spot first and then drives off.
+            bool pivoting = config.pivotTurnSpeed > 0f && grounded && throttle > 0f && speed < config.pivotMaxSpeed;
+            if (pivoting && Mathf.Abs(headingError) > config.pivotDriveAngle)
+            {
+                throttle = 0f;
+            }
+
             bool drifting = WantsDrift(headingError, throttle, speed, grounded);
             driftAmount = drifting ? 1f : Mathf.MoveTowards(driftAmount, 0f, dt / Mathf.Max(0.01f, config.driftRecoverTime));
 
@@ -225,7 +235,7 @@ namespace TransformersUltimateBattle
             bool brakingStraight = braking && Mathf.Abs(headingError) >= config.reverseEngageAngle;
             if (hasInput && !reversing && !brakingStraight)
             {
-                Turn(headingError, speed / Mathf.Max(0.1f, topSpeed), grounded, dt);
+                Turn(headingError, speed / Mathf.Max(0.1f, topSpeed), grounded, pivoting, dt);
                 forward = FeelMath.Flatten(transform.forward, Vector3.forward);
             }
             else
@@ -309,13 +319,18 @@ namespace TransformersUltimateBattle
             return autoDrifting || held;
         }
 
-        void Turn(float headingError, float speed01, bool grounded, float dt)
+        void Turn(float headingError, float speed01, bool grounded, bool pivoting, float dt)
         {
             float turnRate = config.airYawDegrees;
             if (grounded)
             {
                 float fade = Mathf.Clamp01(config.turnFadeCurve.Evaluate(Mathf.Clamp01(speed01)));
                 turnRate = config.turnSpeedDegrees * Mathf.Lerp(1f, config.highSpeedTurnScale, fade) * Mathf.Lerp(1f, config.driftTurnMultiplier, driftAmount);
+            }
+
+            if (pivoting)
+            {
+                turnRate = config.pivotTurnSpeed;
             }
 
             float sign = Mathf.Sign(headingError);

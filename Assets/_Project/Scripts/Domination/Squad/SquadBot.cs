@@ -40,6 +40,7 @@ namespace TransformersUltimateBattle
         SquadNameplate nameplate;
         LineRenderer beam;
         LineRenderer drainBeam;
+        TankShield shield;
 
         float health;
         bool alive;
@@ -154,6 +155,7 @@ namespace TransformersUltimateBattle
                 drainBeam = config.Drains ? CreateBeam("DrainBeam", owner.MaterialFor(config.team)) : null;
             }
 
+            shield = TankShield.AddTo(gameObject, config, owner.Roster, owner.MaterialFor(config.team));
             nameplate = gameObject.AddComponent<SquadNameplate>();
             nameplate.Setup(this, owner);
             ComeAlive();
@@ -351,10 +353,21 @@ namespace TransformersUltimateBattle
             }
 
             ChooseTarget();
+            RaiseShield();
             ChooseGoal();
             AvoidSlam();
             ChooseForm();
             ChoosePath();
+        }
+
+        /// <summary>Tanks only: plants the wall toward a visible enemy while standing in the assigned cache.</summary>
+        void RaiseShield()
+        {
+            if (shield != null && FoeInSight && Assigned != null && Assigned.Contains(transform.position)
+                && Vector3.Distance(transform.position, FoePosition) <= shield.Config.botEnemyRange)
+            {
+                shield.TryDeploy(FoePosition - transform.position);
+            }
         }
 
         void ChooseTarget()
@@ -603,7 +616,8 @@ namespace TransformersUltimateBattle
                 }
             }
 
-            goal = RingSpot();
+            // A Tank stays behind its own wall while it stands.
+            goal = shield != null && shield.IsUp && Assigned.Contains(shield.Cover) ? shield.Cover : RingSpot();
         }
 
         /// <summary>Steps out of the marked floor area before the Warden's slam lands. Hovering bots are safe already.</summary>

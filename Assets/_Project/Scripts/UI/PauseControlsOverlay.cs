@@ -427,6 +427,7 @@ namespace TransformersUltimateBattle
                 "Melee                 F or V  (hold, release = Slam)",
                 "Swap Weapon           Q or Mouse Wheel",
                 "Transform             Left Shift or E",
+                "Shield (Tanks)        Left Alt",
                 "Swap Hero             " + (heroLocked ? "After the match" : "1 Torque  /  2 Kestrel"),
                 "Pause                 Esc"
             });
@@ -442,6 +443,7 @@ namespace TransformersUltimateBattle
                 "Melee                 R3  (hold, release = Slam)",
                 "Swap Weapon           D-Pad Up / Down",
                 "Transform             Y / Triangle",
+                "Shield (Tanks)        RB / R1",
                 "Swap Hero             " + (heroLocked ? "After the match" : "D-Pad Left / Right"),
                 "Pause                 Start / Menu"
             });
@@ -481,7 +483,7 @@ namespace TransformersUltimateBattle
 
             for (int i = 0; i < lines.Length; i++)
             {
-                Text line = CreateLabel(column.transform, "Line" + i, 20, TextAnchor.MiddleLeft, new Vector2(24f, -60f - i * 33f), new Vector2(452f, 36f), new Vector2(0f, 1f));
+                Text line = CreateLabel(column.transform, "Line" + i, 20, TextAnchor.MiddleLeft, new Vector2(24f, -60f - i * 30f), new Vector2(452f, 36f), new Vector2(0f, 1f));
                 line.text = lines[i];
             }
         }

@@ -161,9 +161,9 @@ namespace TransformersUltimateBattle
         /// <summary>
         /// Turns this hero into one of the roster characters for a match: name, size, and alt-mode speed. Works on copies
         /// of the tuning assets made for this match, so the assets never change. Heroes that keep their own tuning
-        /// only get a copy if their height was changed.
+        /// only get a copy if their height was changed. Tanks pass their own driving config, which replaces the car's.
         /// </summary>
-        public void ApplyRoster(SquadCharacterConfig character, RosterEntry entry, float blendTime)
+        public void ApplyRoster(SquadCharacterConfig character, RosterEntry entry, float blendTime, VehicleMovementConfig tankVehicle)
         {
             characterDisplayName = character.displayName;
             characterRoleLabel = character.role.ToString();
@@ -177,17 +177,17 @@ namespace TransformersUltimateBattle
                 }
                 else
                 {
-                    CopyVehicleConfig(character, entry);
+                    CopyVehicleConfig(character, entry, tankVehicle);
                 }
             }
 
             ApplyCollider(currentForm);
         }
 
-        void CopyVehicleConfig(SquadCharacterConfig character, RosterEntry entry)
+        void CopyVehicleConfig(SquadCharacterConfig character, RosterEntry entry, VehicleMovementConfig tankVehicle)
         {
             Destroy(rosterVehicleConfig);
-            rosterVehicleConfig = Instantiate(vehicleConfig);
+            rosterVehicleConfig = Instantiate(tankVehicle != null ? tankVehicle : vehicleConfig);
             rosterVehicleConfig.name = character.displayName + "_Vehicle (this match)";
             rosterVehicleConfig.robotColliderHeight = entry.robotHeight;
             rosterVehicleConfig.robotColliderCenter = new Vector3(0f, entry.robotHeight * 0.5f, 0f);
@@ -196,7 +196,10 @@ namespace TransformersUltimateBattle
                 rosterVehicleConfig.robotColliderRadius = character.robotRadius;
                 rosterVehicleConfig.colliderHeight = character.altHeight;
                 rosterVehicleConfig.colliderRadius = character.altRadius;
-                rosterVehicleConfig.maxSpeed = character.altSpeed;
+                if (tankVehicle == null)
+                {
+                    rosterVehicleConfig.maxSpeed = character.altSpeed;
+                }
             }
 
             vehicleConfig = rosterVehicleConfig;

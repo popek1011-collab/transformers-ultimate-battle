@@ -111,7 +111,21 @@ namespace TransformersUltimateBattle.Editor
             }
 
             entry.FindPropertyRelative("keepHeroTuning").boolValue = character.displayName == "Torque" || character.displayName == "Kestrel";
-            entry.FindPropertyRelative("playerDamageScale").floatValue = 3f;
+            entry.FindPropertyRelative("playerDamageScale").floatValue = 1f;
+            ClearGun(entry.FindPropertyRelative("playerRobotGun"));
+            ClearGun(entry.FindPropertyRelative("playerAltGun"));
+        }
+
+        /// <summary>A new list entry starts as a copy of the last one, so its gun values are set back to "same as the bots".</summary>
+        static void ClearGun(SerializedProperty gun)
+        {
+            string[] values = { "damage", "fireRate", "reloadTime", "range", "spread", "maxSpread" };
+            for (int i = 0; i < values.Length; i++)
+            {
+                gun.FindPropertyRelative(values[i]).floatValue = 0f;
+            }
+
+            gun.FindPropertyRelative("magazineSize").intValue = 0;
         }
 
         static void FillModel(SerializedProperty link, string file)
@@ -132,6 +146,11 @@ namespace TransformersUltimateBattle.Editor
             if (RosterLoadout.MeleeConfigField == null)
             {
                 problems.Add("RobotMeleeController no longer has a 'config' field, so the player would use the base melee settings. Update RosterLoadout.cs.");
+            }
+
+            if (config.tankVehicle == null || config.tankShield == null)
+            {
+                problems.Add("RosterVisualConfig has no Tank Vehicle or Tank Shield link. Use Tank_VehicleConfig and TankShieldConfig.");
             }
 
             for (int i = 0; i < DominationArenaBuilder.SquadNames.Length; i++)

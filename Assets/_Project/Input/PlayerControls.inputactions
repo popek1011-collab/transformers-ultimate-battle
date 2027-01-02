@@ -348,6 +348,17 @@
                 },
                 {
                     "name": "",
+                    "id": "b1000000-0000-4000-8000-0000000000a1",
+                    "path": "<Keyboard>/leftAlt",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Ability1",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "b1000000-0000-4000-8000-000000000018",
                     "path": "<Gamepad>/leftShoulder",
                     "interactions": "",

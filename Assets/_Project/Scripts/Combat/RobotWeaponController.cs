@@ -608,7 +608,21 @@ namespace TransformersUltimateBattle
                 range += Vector3.Distance(cameraRay.origin, muzzleOrigin);
             }
 
-            if (!RaycastIgnoringOwner(cameraRay.origin, direction, range, out RaycastHit hit))
+            bool found = RaycastIgnoringOwner(cameraRay.origin, direction, range, out RaycastHit hit);
+            if (teamMember != null)
+            {
+                // Starts level with the hero, so a wall between the chase camera and the hero never stops a shot.
+                float reach = found ? hit.distance : range;
+                float body = Mathf.Clamp(Vector3.Dot(teamMember.AimPoint - cameraRay.origin, direction), 0f, reach);
+                float boosted = config.damage * PveDirector.DamageScale(teamMember.Team);
+                if (TankShieldWall.TryBlockShot(teamMember.Team, cameraRay.origin + direction * body, cameraRay.origin + direction * reach, boosted, out Vector3 blocked))
+                {
+                    SquadBot.ReportPlayerHit();
+                    return blocked;
+                }
+            }
+
+            if (!found)
             {
                 return cameraRay.origin + direction * range;
             }
@@ -1101,6 +1115,11 @@ namespace TransformersUltimateBattle
             {
                 material.SetColor("_Color", color);
             }
+        }
+
+        internal static Color ReadMaterialColor(Material material)
+        {
+            return material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : material.color;
         }
 
         internal static Material CreateUnlitMaterial(Color color)
