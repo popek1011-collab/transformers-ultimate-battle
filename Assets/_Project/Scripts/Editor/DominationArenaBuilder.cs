@@ -208,8 +208,12 @@ namespace TransformersUltimateBattle.Editor
             {
                 { GreyboxKind.LowCover, LoadMaterial("Greybox_LowCover") },
                 { GreyboxKind.HighCover, LoadMaterial("Greybox_HighCover") },
-                { GreyboxKind.Platform, LoadMaterial("Greybox_Platform") }
+                { GreyboxKind.Platform, LoadMaterial("Greybox_Platform") },
+                { GreyboxKind.LaneWall, LoadMaterial("Greybox_LaneWall") },
+                { GreyboxKind.Bridge, LoadMaterial("Greybox_Bridge") }
             };
+
+            Material bridgeFaded = LoadMaterial("Greybox_Bridge_Faded");
 
             Transform arena = new GameObject("DominationArena").transform;
             const float half = DominationArenaLayout.HalfSize;
@@ -233,6 +237,13 @@ namespace TransformersUltimateBattle.Editor
                 GreyboxPiece piece = pieces[i];
                 GameObject box = SandboxArenaBuilder.CreateBox(arena, piece.name, piece.center, piece.size, kinds[piece.kind]);
                 box.transform.rotation = Quaternion.Euler(piece.pitch, piece.yaw, 0f);
+                if (piece.kind == GreyboxKind.Bridge)
+                {
+                    // The chase camera sits above the bridges, so they turn see-through when they hide the hero.
+                    var fade = new SerializedObject(box.AddComponent<CameraSeeThrough>());
+                    Link(fade, "fadedMaterial", bridgeFaded);
+                    fade.ApplyModifiedPropertiesWithoutUndo();
+                }
             }
 
             MarkBase(arena, "Base_Vanguard", -1f, vanguard);

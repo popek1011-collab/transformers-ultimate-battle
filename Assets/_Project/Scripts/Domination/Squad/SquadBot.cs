@@ -513,7 +513,14 @@ namespace TransformersUltimateBattle
             fromCache.y = 0f;
             spot = anchor + Vector3.ClampMagnitude(fromCache, config.chaseDistance);
             float limit = squad.Rules.airArenaHalfExtent - 1f;
-            return new Vector3(Mathf.Clamp(spot.x, -limit, limit), 0.05f, Mathf.Clamp(spot.z, -limit, limit));
+            spot = new Vector3(Mathf.Clamp(spot.x, -limit, limit), 0.05f, Mathf.Clamp(spot.z, -limit, limit));
+            // Stays on the cache's side of the lane walls.
+            for (int i = 0; i < 4 && !SquadWaypointGraph.IsAirPathClear(anchor, spot, AirHeight); i++)
+            {
+                spot = Vector3.Lerp(spot, anchor, 0.3f);
+            }
+
+            return spot;
         }
 
         void ChooseForm()
@@ -569,21 +576,21 @@ namespace TransformersUltimateBattle
             controller.radius = radius;
             controller.center = new Vector3(0f, height * 0.5f + controller.skinWidth * 0.5f, 0f);
             body.Show(altForm);
+            if (character.flies)
+            {
+                // Routes differ between walking and flying.
+                path.Clear();
+            }
+
             StopAttack();
         }
 
         void ChoosePath()
         {
-            if (Flying)
-            {
-                path.Clear();
-                return;
-            }
-
             float distance = Planar(transform.position, goal);
             bool flank = Role == SquadRole.Speedster && distance > 25f;
             bool sameLevel = Mathf.Abs(goal.y - transform.position.y) < 1.2f || transform.position.y > goal.y;
-            if (!flank && Time.time >= forceGraphUntil && sameLevel && SquadWaypointGraph.IsPathClear(transform.position, goal))
+            if (!flank && Time.time >= forceGraphUntil && (Flying || sameLevel) && IsWayClear(goal))
             {
                 path.Clear();
                 return;
@@ -591,7 +598,7 @@ namespace TransformersUltimateBattle
 
             if (path.Count == 0 || Planar(path[path.Count - 1], goal) > 3f)
             {
-                squad.Graph.FindPath(transform.position, goal, flank, path);
+                squad.Graph.FindPath(transform.position, goal, flank, Flying ? AirHeight : 0f, path);
                 pathIndex = 0;
             }
             else
@@ -600,11 +607,21 @@ namespace TransformersUltimateBattle
             }
 
             while (pathIndex + 1 < path.Count
-                && Mathf.Abs(path[pathIndex + 1].y - transform.position.y) < 1f
-                && SquadWaypointGraph.IsPathClear(transform.position, path[pathIndex + 1]))
+                && (Flying || Mathf.Abs(path[pathIndex + 1].y - transform.position.y) < 1f)
+                && IsWayClear(path[pathIndex + 1]))
             {
                 pathIndex++;
             }
+        }
+
+        /// <summary>Middle of a hovering body at its lowest: over high cover, but under bridges and between lane walls.</summary>
+        float AirHeight => config.hoverHeight.x + 0.4f;
+
+        bool IsWayClear(Vector3 point)
+        {
+            return Flying
+                ? SquadWaypointGraph.IsAirPathClear(transform.position, point, AirHeight)
+                : SquadWaypointGraph.IsPathClear(transform.position, point);
         }
 
         // ---------------------------------------------------------------- Movement
@@ -702,12 +719,31 @@ namespace TransformersUltimateBattle
                 bob += dt;
                 float height = (config.hoverHeight.x + config.hoverHeight.y) * 0.5f
                     + Mathf.Sin(bob * 0.9f) * (config.hoverHeight.y - config.hoverHeight.x) * 0.45f;
-                height = landing ? config.landingHeight : Mathf.Min(height, config.softCeiling);
+                height = landing ? config.landingHeight : Mathf.Min(height, Mathf.Min(config.softCeiling, RoofLimit()));
                 vertical = Mathf.Clamp((height - transform.position.y) * 3f, -config.climbSpeed, config.climbSpeed);
                 return;
             }
 
             vertical = controller.isGrounded ? -6f : Mathf.Max(-45f, Mathf.Min(vertical, 0f) - config.gravity * dt);
+        }
+
+        /// <summary>Highest safe spot under any bridge here or just ahead, so flyers dip before they reach it.</summary>
+        float RoofLimit()
+        {
+            const float step = 4f;
+            float speed = planar.magnitude;
+            Vector3 ahead = speed > 1f ? planar / speed : Vector3.zero;
+            float reach = speed > 1f ? speed * config.roofLookAhead : 0f;
+            float roof = float.MaxValue;
+            for (float distance = 0f; distance <= reach; distance += step)
+            {
+                Vector3 point = transform.position + ahead * distance;
+                // Ramps and platforms are lower than this and do not count as roofs.
+                point.y = Mathf.Max(point.y + 0.1f, config.landingHeight + 2f);
+                roof = Mathf.Min(roof, SquadWaypointGraph.RoofAbove(point, 8f));
+            }
+
+            return roof - character.altHeight - config.roofClearance;
         }
 
         void KeepInside()
