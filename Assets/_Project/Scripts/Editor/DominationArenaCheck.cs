@@ -29,7 +29,39 @@ namespace TransformersUltimateBattle.Editor
                 CheckCharacters(new SerializedObject(setups[0]).FindProperty("characters"));
             }
 
+            List<PveDirector> directors = Check<PveDirector>(scene, 1, "config", "match", "squad", "guardianPrefab", "trooperPrefab", "bossPrefab", "shellMaterial");
+            Check<PveHud>(scene, 1, "director");
+            if (directors.Count > 0)
+            {
+                CheckPve(new SerializedObject(directors[0]));
+            }
+
+            List<ThirdPersonCameraRig> rigs = Check<ThirdPersonCameraRig>(scene, 1);
+            if (rigs.Count > 0 && (new SerializedObject(rigs[0]).FindProperty("collisionMask").intValue & (1 << DominationArenaBuilder.PveLayer)) != 0)
+            {
+                Report("the camera would stop at PvE units. Build the arena again.");
+            }
+
             return errors;
+        }
+
+        static void CheckPve(SerializedObject director)
+        {
+            string[] prefabs = { "guardianPrefab", "trooperPrefab", "bossPrefab" };
+            for (int i = 0; i < prefabs.Length; i++)
+            {
+                var unit = director.FindProperty(prefabs[i]).objectReferenceValue as PveUnit;
+                if (unit != null && unit.gameObject.layer != DominationArenaBuilder.PveLayer)
+                {
+                    Report(unit.name + " is not on the Ignore Raycast layer, so the camera would stop at it.");
+                }
+            }
+
+            var config = director.FindProperty("config").objectReferenceValue as PveConfig;
+            if (config != null && config.guardianLeash < config.guardianAggro)
+            {
+                Report("Guardian Leash is shorter than Guardian Aggro in PveConfig, so Guardians would drop targets right away.");
+            }
         }
 
         /// <summary>The lanes only work if no flyer can climb over their walls.</summary>

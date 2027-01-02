@@ -73,7 +73,7 @@ namespace TransformersUltimateBattle
             float roof = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
-                if (Hits[i].collider.GetComponentInParent<TeamMember>() == null)
+                if (!TeamMember.IsUnit(Hits[i].collider))
                 {
                     roof = Mathf.Min(roof, point.y + Hits[i].distance);
                 }
@@ -86,7 +86,7 @@ namespace TransformersUltimateBattle
         {
             for (int i = 0; i < count; i++)
             {
-                if (Hits[i].collider.GetComponentInParent<TeamMember>() == null)
+                if (!TeamMember.IsUnit(Hits[i].collider))
                 {
                     return true;
                 }

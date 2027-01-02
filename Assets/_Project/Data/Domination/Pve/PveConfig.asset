@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b206000000000010, type: 3}
+  m_Name: PveConfig
+  m_EditorClassIdentifier: 
+  enabled: 1
+  guardianHealth: 100
+  guardianHeight: 3.2
+  guardianAggro: 14
+  guardianLeash: 18
+  guardianDamage: 5
+  guardianInterval: 1.2
+  guardianReturnDelay: 20
+  guardianOffset: 4
+  trooperHealth: 40
+  trooperHeight: 2.6
+  trooperSpeed: 5.5
+  trooperDamage: 3
+  trooperInterval: 1
+  trooperRange: 12
+  trooperLifetime: 75
+  firstWaveTime: 20
+  waveInterval: 30
+  troopersPerWave: 2
+  maxTroopersPerTeam: 6
+  bossMatchTime: 80
+  bossScoreShare: 0.4
+  bossWarningTime: 10
+  bossHealth: 700
+  bossHeight: 6.5
+  bossRoam: 10
+  bossSpeed: 2.5
+  bossShotDamage: 8
+  bossShotInterval: 1.5
+  bossShotRange: 20
+  slamDamage: 20
+  slamRadius: 7
+  slamInterval: 6
+  slamTelegraph: 1.2
+  slamHeight: 2.5
+  bossStayTime: 90
+  buffDuration: 45
+  buffDamage: 1.25
+  buffSpeed: 1.2
+  easyDamageToPlayer: 0.35
+  easyDamageToVanguardBots: 0.7
+  easyTelegraph: 1
+  normalTelegraph: 0.5
+  bossBotsPerTeam: 2
+  botGuardianRange: 26
+  botTrooperRange: 18
+  shotSpeed: 32
+  shotRadius: 0.2
+  aimError: 2.5
+  neutralColor: {r: 0.95, g: 0.96, b: 1, a: 1}
+  amberColor: {r: 1, g: 0.66, b: 0.12, a: 1}
+  dangerColor: {r: 1, g: 0.34, b: 0.1, a: 1}
+  markerDistance: 60

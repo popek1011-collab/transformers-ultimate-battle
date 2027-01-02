@@ -54,6 +54,8 @@ namespace TransformersUltimateBattle
         public float VerticalVelocity => velocity.y;
         public float CurrentSpeed => velocity.magnitude;
         public bool SimulationEnabled => simulationEnabled;
+        /// <summary>Team boost on level flight speed. Climbing and the flight ceiling stay the same.</summary>
+        public float SpeedScale { get; set; } = 1f;
 
         void Awake()
         {
@@ -231,7 +233,7 @@ namespace TransformersUltimateBattle
                 float ahead = direction.y >= 0f ? config.maxSpeed : config.reverseSpeed;
                 float x = direction.x / Mathf.Max(0.1f, config.strafeSpeed);
                 float y = direction.y / Mathf.Max(0.1f, ahead);
-                float speed = amount / Mathf.Sqrt(x * x + y * y);
+                float speed = amount / Mathf.Sqrt(x * x + y * y) * SpeedScale;
                 target = (forward * direction.y + right * direction.x) * speed;
                 stopping = config.airAccelTime;
             }

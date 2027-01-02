@@ -129,21 +129,59 @@ namespace TransformersUltimateBattle
             graceUntil = 0f;
         }
 
-        /// <summary>Damage from a 5v5 bot. Teammates never hurt each other, and difficulty scales the rest.</summary>
-        public bool TakeHit(float amount, TeamMember attacker, Vector3 point)
+        /// <summary>
+        /// Damage from a 5v5 bot. Teammates never hurt each other, and difficulty scales the rest. The Warden boost is
+        /// added here, once. Support drains pass false for boosted.
+        /// </summary>
+        public bool TakeHit(float amount, TeamMember attacker, Vector3 point, bool boosted = true)
         {
             if (attacker == null || attacker.team == team || !IsAlive)
             {
                 return false;
             }
 
-            amount *= SquadMatchSetup.DamageScale(attacker, this);
+            amount *= SquadMatchSetup.DamageScale(attacker, this) * (boosted ? PveDirector.DamageScale(attacker.team) : 1f);
+            return Hurt(amount, point);
+        }
+
+        /// <summary>Damage from a PvE unit. Neutral units pass no team. Respawn grace blocks it completely.</summary>
+        public bool TakePveHit(float amount, Team? source, Vector3 point)
+        {
+            return source != team && IsAlive && !HasRespawnGrace && Hurt(amount * PveDirector.DamageShare(this), point);
+        }
+
+        bool Hurt(float amount, Vector3 point)
+        {
             if (squadBot != null)
             {
                 return squadBot.TakeHit(amount);
             }
 
             return IsPlayer && PlayerHealth.Instance != null && PlayerHealth.Instance.ApplyDamage(amount, point);
+        }
+
+        /// <summary>Team boost for a hero in every form. Tuning assets stay untouched. Bots read their own boost.</summary>
+        public void SetHeroSpeedScale(float scale)
+        {
+            if (!IsPlayer)
+            {
+                return;
+            }
+
+            if (TryGetComponent(out BasicLocomotion locomotion))
+            {
+                locomotion.SpeedScale = scale;
+            }
+
+            if (TryGetComponent(out GroundVehicleController car))
+            {
+                car.SpeedScale = scale;
+            }
+
+            if (TryGetComponent(out AirVehicleController air))
+            {
+                air.SpeedScale = scale;
+            }
         }
 
         public void Heal(float amount)
@@ -158,7 +196,10 @@ namespace TransformersUltimateBattle
             }
         }
 
-        /// <summary>True if both belong to units on the same team. Always false in the sandbox, which has no teams.</summary>
+        /// <summary>
+        /// True if the first belongs to a team and the second to a unit of that team, troopers included. Always false
+        /// in the sandbox, which has no teams.
+        /// </summary>
         public static bool AreAllies(Component a, Component b)
         {
             if (ActiveMembers.Count == 0 || a == null || b == null)
@@ -168,7 +209,19 @@ namespace TransformersUltimateBattle
 
             TeamMember first = a.GetComponentInParent<TeamMember>();
             TeamMember second = b.GetComponentInParent<TeamMember>();
+            if (first != null && second == null)
+            {
+                PveUnit unit = b.GetComponentInParent<PveUnit>();
+                return unit != null && unit.Team == first.team;
+            }
+
             return first != null && second != null && first.team == second.team;
+        }
+
+        /// <summary>A hero, a bot, or a PvE unit, as opposed to a wall.</summary>
+        public static bool IsUnit(Collider hit)
+        {
+            return hit.GetComponentInParent<TeamMember>() != null || hit.GetComponentInParent<PveUnit>() != null;
         }
     }
 }

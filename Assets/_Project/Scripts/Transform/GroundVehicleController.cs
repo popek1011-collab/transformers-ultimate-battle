@@ -50,6 +50,8 @@ namespace TransformersUltimateBattle
         public bool IsGrounded => groundedTimer > 0f;
         public bool IsDrifting => driftAmount > 0.5f;
         public bool SimulationEnabled => simulationEnabled;
+        /// <summary>Team boost on driving speed. The config asset stays as tuned.</summary>
+        public float SpeedScale { get; set; } = 1f;
 
         void Awake()
         {
@@ -208,7 +210,7 @@ namespace TransformersUltimateBattle
             FeelMath.CameraAxes(ResolveCamera(), transform, out Vector3 camForward, out Vector3 camRight);
             Vector3 wish = Vector3.ClampMagnitude(camForward * moveInput.y + camRight * moveInput.x, 1f);
             Vector3 forward = FeelMath.Flatten(transform.forward, Vector3.forward);
-            float topSpeed = config.TopSpeed;
+            float topSpeed = config.TopSpeed * SpeedScale;
             float speed = planarVelocity.magnitude;
             bool hasInput = wish.sqrMagnitude > 0.0001f;
             float headingError = hasInput ? Vector3.SignedAngle(forward, wish, Vector3.up) : 0f;
@@ -275,7 +277,7 @@ namespace TransformersUltimateBattle
             }
             else if (throttle < 0f)
             {
-                target = config.reverseSpeed * throttle;
+                target = config.reverseSpeed * SpeedScale * throttle;
                 rate = topSpeed / Mathf.Max(0.05f, along > 0f ? config.brakeTime : config.accelTime);
             }
 
