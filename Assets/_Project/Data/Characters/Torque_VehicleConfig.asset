@@ -14,30 +14,115 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxSpeed: 17
   reverseSpeed: 5.5
-  acceleration: 46
-  brakeDeceleration: 86
-  coastDeceleration: 38
-  brakeInputDeceleration: 98
+  accelTime: 0.4
+  accelCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1.4
+      inSlope: -0.55
+      outSlope: -0.55
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.85
+      inSlope: -0.55
+      outSlope: -0.55
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  brakeTime: 0.2
+  coastTime: 0.45
   moveDeadzone: 0.12
+  stickExponent: 1.3
   turnSpeedDegrees: 268
-  highSpeedTurnScale: 0.74
-  steerAlignDegrees: 6
+  highSpeedTurnScale: 0.75
+  turnFadeCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 1
+      outSlope: 1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 1
+      outSlope: 1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  steerResponse: 0.08
   reverseEngageAngle: 128
   reverseEngageSpeed: 3.2
+  lateralGrip: 48
+  driftEnabled: 1
+  driftGrip: 15
+  driftTurnMultiplier: 1.25
+  driftRecoverTime: 0.15
+  driftSpeedKeep: 0.85
+  driftMinSpeed: 6
   gravity: -56
   groundedStickForce: -32
   downforce: 28
   groundProbeDistance: 0.42
-  slopeSlideSpeed: 3.5
-  lateralGrip: 48
+  groundSnapDistance: 0.5
+  groundCoyoteTime: 0.08
   airControl: 0.16
-  wallSlideRetain: 0.78
+  airYawDegrees: 60
+  wallSlideRetain: 0.85
   colliderHeight: 1.48
   colliderRadius: 0.92
-  bodyRollDegrees: 10
-  bodyPitchDegrees: 6
-  leanRecover: 12
+  bodyRollDegrees: 9
+  bodyPitchDegrees: 5
   leanResponse: 16
+  suspensionDepth: 0.1
+  suspensionFrequency: 3.2
+  suspensionDamping: 0.55
+  landingCompression: 0.12
+  maxTerrainTilt: 28
+  dustRate: 22
+  dustColor: {r: 0.72, g: 0.66, b: 0.55, a: 1}
+  kidAssist: 0
+  kidAssistSpeedScale: 0.85
+  ledgeGuard: 0
+  ledgeGuardProbe: 1.5
+  ledgeGuardSpeed: 4
+  ledgeGuardDrop: 1.2
+  vehicleFovMin: 64
+  vehicleFovMax: 70
+  fovSmoothTime: 0.2
+  lookAheadMax: 1
+  lookAheadSmoothTime: 0.15
+  cameraRecenter:
+    enabled: 0
+    delay: 1.5
+    degreesPerSecond: 60
+  transformFeel:
+    momentumKeep: 1
+    overspeedDecayTime: 0.35
+    overspeedTurnRate: 240
+    visualBlendTime: 0.18
+    framingSmoothTime: 0.18
+    transformClearanceCheck: 1
+    transformClearanceRadius: 1
   robotColliderHeight: 4.8
   robotColliderRadius: 0.85
   robotColliderCenter: {x: 0, y: 2.4, z: 0}

@@ -3,8 +3,8 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Family-friendly arcade car: camera-guided steering, planted road grip, crisp brakes,
-    /// fast top speed, wall sliding, and strong downward stick so Car Mode stays weighty.
+    /// Family-friendly arcade car: camera-guided steering, punchy launch, planted grip, optional drift,
+    /// crisp brakes, and wall sliding. Weight comes from visual suspension, never from the collider.
     /// </summary>
     [DefaultExecutionOrder(60)]
     [RequireComponent(typeof(CharacterController))]
@@ -17,19 +17,37 @@ namespace TransformersUltimateBattle
         [SerializeField] TransformVisualBlend visualBlend = null;
         [SerializeField] Transform leanRoot = null;
 
+        readonly WallSlide walls = new WallSlide();
+        readonly float[] wheelHeights = new float[4];
+
         CharacterController controller;
         Vector3 planarVelocity;
         float verticalVelocity;
         float currentSpeed;
+        float steerRamp;
+        float steerSign;
+        float driftAmount;
+        float groundedTimer;
+        float yawRate;
+        float forwardAcceleration;
         float leanRoll;
         float leanPitch;
+        float terrainRoll;
+        float terrainPitch;
+        float bodyOffset;
+        float bodyOffsetVelocity;
+        Vector3 leanRestPosition;
+        bool leanRestCached;
+        bool moving;
         bool simulationEnabled;
+        ParticleSystem dust;
 
         public VehicleMovementConfig Config => config;
         public Vector3 PlanarVelocity => planarVelocity;
         public float VerticalVelocity => verticalVelocity;
         public float CurrentSpeed => currentSpeed;
-        public bool IsGrounded => controller != null && (controller.isGrounded || ProbeRoad());
+        public bool IsGrounded => groundedTimer > 0f;
+        public bool IsDrifting => driftAmount > 0.5f;
         public bool SimulationEnabled => simulationEnabled;
 
         void Awake()
@@ -78,6 +96,10 @@ namespace TransformersUltimateBattle
         public void SetSimulationEnabled(bool enabled)
         {
             simulationEnabled = enabled;
+            steerRamp = 0f;
+            driftAmount = 0f;
+            groundedTimer = 0f;
+            FeelVisuals.SetRate(dust, 0f);
             if (!enabled)
             {
                 ResetLean();
@@ -95,7 +117,7 @@ namespace TransformersUltimateBattle
             }
             else
             {
-                currentSpeed = Vector3.Dot(planarVelocity, Flatten(transform.forward));
+                currentSpeed = Vector3.Dot(planarVelocity, FeelMath.Flatten(transform.forward, Vector3.forward));
             }
         }
 
@@ -106,42 +128,44 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
-            if (!simulationEnabled || controller == null || input == null || config == null)
+            float dt = Time.deltaTime;
+            if (!simulationEnabled || controller == null || input == null || config == null || dt <= 0f)
             {
                 return;
             }
 
-            Vector2 moveInput = ReadMoveInput();
+            Vector2 moveInput = FeelMath.ShapeStick(Vector2.ClampMagnitude(input.Move, 1f), config.moveDeadzone, input.IsGamepadActive ? config.stickExponent : 1f);
             bool grounded = controller.isGrounded || ProbeRoad();
-            SteerAndDrive(moveInput, grounded);
-            UpdateVerticalVelocity(grounded);
+            float speedBefore = currentSpeed;
+            float yawBefore = transform.eulerAngles.y;
+            SteerAndDrive(moveInput, grounded, dt);
+            float fallSpeed = -verticalVelocity;
+            UpdateVerticalVelocity(grounded, dt);
 
-            Vector3 motion = planarVelocity;
-            motion.y = verticalVelocity;
-            Vector3 before = transform.position;
-            CollisionFlags flags = controller.Move(motion * Time.deltaTime);
-            Vector3 delta = transform.position - before;
-            delta.y = 0f;
-
-            if ((flags & CollisionFlags.Sides) != 0)
+            bool wasGrounded = groundedTimer > 0f;
+            CollisionFlags flags = MoveBody((planarVelocity + Vector3.up * verticalVelocity) * dt);
+            bool landed = (flags & CollisionFlags.Below) != 0;
+            if (!landed && grounded && verticalVelocity <= 0f)
             {
-                SlideAlongWalls(delta);
+                landed = SnapToGround();
             }
-            else if (Time.deltaTime > 0.0001f)
+
+            walls.Resolve(ref planarVelocity, config.wallSlideRetain, dt);
+            currentSpeed = Vector3.Dot(planarVelocity, FeelMath.Flatten(transform.forward, Vector3.forward));
+
+            if (landed && verticalVelocity < 0f)
             {
-                Vector3 actual = delta / Time.deltaTime;
-                if (actual.sqrMagnitude + 0.01f < planarVelocity.sqrMagnitude)
+                if (!wasGrounded)
                 {
-                    planarVelocity = Vector3.Lerp(planarVelocity, actual, 0.55f);
+                    bodyOffsetVelocity -= Mathf.Clamp(fallSpeed, 0f, 30f) * config.landingCompression;
                 }
-            }
 
-            ApplyLateralGrip(grounded || (flags & CollisionFlags.Below) != 0);
-            currentSpeed = Vector3.Dot(planarVelocity, Flatten(transform.forward));
-
-            if ((flags & CollisionFlags.Below) != 0 && verticalVelocity < 0f)
-            {
                 verticalVelocity = config.groundedStickForce;
+            }
+            else if (!landed && grounded && verticalVelocity < 0f)
+            {
+                // Driving off a real ledge: drop the stick force so the car arcs instead of slamming down.
+                verticalVelocity = Mathf.Max(verticalVelocity, -2f);
             }
 
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
@@ -149,150 +173,172 @@ namespace TransformersUltimateBattle
                 verticalVelocity = 0f;
             }
 
-            UpdateLean(moveInput);
+            groundedTimer = landed ? Mathf.Max(config.groundCoyoteTime, 0.001f) : Mathf.Max(0f, groundedTimer - dt);
+            yawRate = Mathf.DeltaAngle(yawBefore, transform.eulerAngles.y) / dt;
+            forwardAcceleration = (currentSpeed - speedBefore) / dt;
+            UpdateBody(dt);
+            UpdateDust(moveInput);
             if (visualBlend != null && !visualBlend.IsBlending)
             {
-                visualBlend.SpinWheels(currentSpeed, Time.deltaTime);
+                visualBlend.SpinWheels(currentSpeed, dt);
             }
         }
 
-        Vector2 ReadMoveInput()
+        CollisionFlags MoveBody(Vector3 motion)
         {
-            Vector2 moveInput = input.Move;
-            if (moveInput.magnitude < config.moveDeadzone)
-            {
-                return Vector2.zero;
-            }
-
-            return Vector2.ClampMagnitude(moveInput, 1f);
+            walls.BeginMove();
+            moving = true;
+            CollisionFlags flags = controller.Move(motion);
+            moving = false;
+            return flags;
         }
 
-        void SteerAndDrive(Vector2 moveInput, bool grounded)
+        void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            Vector3 wish = CameraRelativeWish(moveInput);
-            Vector3 forward = Flatten(transform.forward);
-            float throttle = 0f;
-            bool reversing = false;
-            bool braking = false;
-
-            if (wish.sqrMagnitude > 0.0001f)
+            if (moving)
             {
-                float headingError = Vector3.SignedAngle(forward, wish, Vector3.up);
-                float absError = Mathf.Abs(headingError);
-                reversing = moveInput.y < -0.35f && absError >= config.reverseEngageAngle && Mathf.Abs(currentSpeed) <= config.reverseEngageSpeed;
-                braking = !reversing && moveInput.y < -0.35f && currentSpeed > config.reverseEngageSpeed;
-
-                if (!reversing)
-                {
-                    float speed01 = Mathf.Clamp01(Mathf.Abs(currentSpeed) / Mathf.Max(0.1f, config.maxSpeed));
-                    float turnRate = config.turnSpeedDegrees * Mathf.Lerp(1f, config.highSpeedTurnScale, speed01);
-                    float maxStep = turnRate * Time.deltaTime;
-                    float step = Mathf.Clamp(headingError, -maxStep, maxStep);
-                    if (Mathf.Abs(headingError) <= config.steerAlignDegrees)
-                    {
-                        step = headingError;
-                    }
-
-                    transform.Rotate(0f, step, 0f, Space.World);
-                    forward = Flatten(transform.forward);
-                    throttle = braking ? 0f : Mathf.Clamp01(wish.magnitude);
-                }
-                else
-                {
-                    throttle = -Mathf.Clamp01(-moveInput.y);
-                }
+                walls.AddHit(hit);
             }
+        }
 
-            float targetSpeed;
-            float accel;
-            if (braking)
+        void SteerAndDrive(Vector2 moveInput, bool grounded, float dt)
+        {
+            FeelMath.CameraAxes(ResolveCamera(), transform, out Vector3 camForward, out Vector3 camRight);
+            Vector3 wish = Vector3.ClampMagnitude(camForward * moveInput.y + camRight * moveInput.x, 1f);
+            Vector3 forward = FeelMath.Flatten(transform.forward, Vector3.forward);
+            float topSpeed = config.TopSpeed;
+            float speed = planarVelocity.magnitude;
+            bool hasInput = wish.sqrMagnitude > 0.0001f;
+            float headingError = hasInput ? Vector3.SignedAngle(forward, wish, Vector3.up) : 0f;
+            bool reversing = hasInput && moveInput.y < -0.35f && Mathf.Abs(headingError) >= config.reverseEngageAngle && currentSpeed <= config.reverseEngageSpeed;
+            bool braking = hasInput && !reversing && moveInput.y < -0.35f && currentSpeed > config.reverseEngageSpeed;
+            float throttle = reversing ? -Mathf.Clamp01(-moveInput.y) : (hasInput && !braking ? wish.magnitude : 0f);
+
+            bool drifting = config.driftEnabled && grounded && input.DescendHeld && throttle > 0f
+                && speed >= config.driftMinSpeed && (driftAmount > 0f || Mathf.Abs(headingError) > 4f);
+            driftAmount = drifting ? 1f : Mathf.MoveTowards(driftAmount, 0f, dt / Mathf.Max(0.01f, config.driftRecoverTime));
+
+            // Pulling straight back brakes in a line, so the car reverses instead of spinning around.
+            bool brakingStraight = braking && Mathf.Abs(headingError) >= config.reverseEngageAngle;
+            if (hasInput && !reversing && !brakingStraight)
             {
-                targetSpeed = 0f;
-                accel = grounded ? config.brakeInputDeceleration : config.brakeInputDeceleration * 0.45f;
-            }
-            else if (Mathf.Abs(throttle) > 0.01f)
-            {
-                if (throttle >= 0f)
-                {
-                    targetSpeed = config.maxSpeed * throttle;
-                    accel = currentSpeed < targetSpeed ? config.acceleration : config.brakeDeceleration;
-                }
-                else
-                {
-                    targetSpeed = -config.reverseSpeed * Mathf.Abs(throttle);
-                    accel = config.acceleration * 0.75f;
-                }
+                Turn(headingError, speed / Mathf.Max(0.1f, topSpeed), grounded, dt);
+                forward = FeelMath.Flatten(transform.forward, Vector3.forward);
             }
             else
             {
-                targetSpeed = 0f;
-                accel = grounded ? config.coastDeceleration : config.coastDeceleration * 0.4f;
+                steerRamp = 0f;
             }
 
-            currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, accel * Time.deltaTime);
-            if (grounded && Mathf.Abs(throttle) < 0.01f && !braking && Mathf.Abs(currentSpeed) < 0.08f)
-            {
-                currentSpeed = 0f;
-            }
-
-            Vector3 drive = Flatten(transform.forward) * currentSpeed;
             if (!grounded)
             {
-                float airAccel = config.acceleration * Mathf.Clamp01(config.airControl);
-                planarVelocity = Vector3.MoveTowards(planarVelocity, drive, airAccel * Time.deltaTime);
-            }
-            else
-            {
-                Vector3 right = Vector3.Cross(Vector3.up, Flatten(transform.forward));
-                if (right.sqrMagnitude < 0.0001f)
+                // Airborne: keep momentum, with only a light nudge from the stick.
+                if (hasInput)
                 {
-                    right = transform.right;
+                    float nudge = topSpeed / Mathf.Max(0.05f, config.accelTime) * config.airControl;
+                    planarVelocity = Vector3.MoveTowards(planarVelocity, wish * Mathf.Max(topSpeed, speed), nudge * dt);
                 }
 
-                right.Normalize();
-                float lateral = Vector3.Dot(planarVelocity, right);
-                lateral = Mathf.MoveTowards(lateral, 0f, config.lateralGrip * Time.deltaTime);
-                planarVelocity = drive + right * lateral;
-            }
-        }
-
-        void ApplyLateralGrip(bool grounded)
-        {
-            if (!grounded || config == null)
-            {
+                currentSpeed = Vector3.Dot(planarVelocity, forward);
                 return;
             }
 
-            Vector3 forward = Flatten(transform.forward);
             Vector3 right = Vector3.Cross(Vector3.up, forward);
-            if (right.sqrMagnitude < 0.0001f)
+            float along = Vector3.Dot(planarVelocity, forward);
+            float lateral = Vector3.Dot(planarVelocity, right);
+            float grip = Mathf.Lerp(config.lateralGrip, config.driftGrip, driftAmount);
+            float gripped = Mathf.MoveTowards(lateral, 0f, grip * dt);
+            if (throttle > 0f && along > 0f)
             {
-                return;
+                // Grip steers momentum instead of eating it, so corners never cost speed by themselves.
+                along = Mathf.Sqrt(Mathf.Max(0f, along * along + lateral * lateral - gripped * gripped));
             }
 
-            right.Normalize();
-            float forwardSpeed = Vector3.Dot(planarVelocity, forward);
-            float lateral = Vector3.Dot(planarVelocity, right);
-            lateral = Mathf.MoveTowards(lateral, 0f, config.lateralGrip * Time.deltaTime);
-            planarVelocity = forward * forwardSpeed + right * lateral;
+            float target = 0f;
+            float rate = topSpeed / Mathf.Max(0.05f, braking ? config.brakeTime : config.coastTime);
+            if (throttle > 0f)
+            {
+                float slip = speed > 0.1f ? Mathf.Clamp01(Mathf.Abs(gripped) / speed) : 0f;
+                float total = topSpeed * throttle * Mathf.Lerp(1f, config.driftSpeedKeep, slip * driftAmount);
+                target = Mathf.Sqrt(Mathf.Max(0f, total * total - gripped * gripped));
+                if (LedgeAhead(forward, along))
+                {
+                    target = Mathf.Min(target, config.ledgeGuardSpeed);
+                    rate = topSpeed / Mathf.Max(0.05f, config.brakeTime);
+                }
+
+                if (along < target)
+                {
+                    rate = topSpeed / Mathf.Max(0.05f, config.accelTime) * Mathf.Max(0.05f, config.accelCurve.Evaluate(Mathf.Clamp01(Mathf.Abs(along) / topSpeed)));
+                }
+            }
+            else if (throttle < 0f)
+            {
+                target = config.reverseSpeed * throttle;
+                rate = topSpeed / Mathf.Max(0.05f, along > 0f ? config.brakeTime : config.accelTime);
+            }
+
+            along = Mathf.MoveTowards(along, target, rate * dt);
+            planarVelocity = forward * along + right * gripped;
+            currentSpeed = along;
         }
 
-        void UpdateVerticalVelocity(bool grounded)
+        void Turn(float headingError, float speed01, bool grounded, float dt)
         {
-            if (grounded && verticalVelocity < 0f)
+            float turnRate = config.airYawDegrees;
+            if (grounded)
+            {
+                float fade = Mathf.Clamp01(config.turnFadeCurve.Evaluate(Mathf.Clamp01(speed01)));
+                turnRate = config.turnSpeedDegrees * Mathf.Lerp(1f, config.highSpeedTurnScale, fade) * Mathf.Lerp(1f, config.driftTurnMultiplier, driftAmount);
+            }
+
+            float sign = Mathf.Sign(headingError);
+            if (sign != steerSign || Mathf.Abs(headingError) < 0.5f)
+            {
+                steerRamp = 0f;
+                steerSign = sign;
+            }
+
+            bool ramped = !input.IsGamepadActive && config.steerResponse > 0f;
+            steerRamp = ramped ? Mathf.MoveTowards(steerRamp, 1f, dt / config.steerResponse) : 1f;
+            float maxStep = turnRate * steerRamp * dt;
+            transform.Rotate(0f, Mathf.Clamp(headingError, -maxStep, maxStep), 0f, Space.World);
+        }
+
+        bool LedgeAhead(Vector3 forward, float speed)
+        {
+            if (!config.LedgeGuardActive || speed <= 0f)
+            {
+                return false;
+            }
+
+            Vector3 origin = transform.position + forward * (controller.radius + config.ledgeGuardProbe) + Vector3.up * 0.8f;
+            return !Physics.Raycast(origin, Vector3.down, 0.8f + config.ledgeGuardDrop, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        void UpdateVerticalVelocity(bool grounded, float dt)
+        {
+            if (grounded && verticalVelocity <= 0f)
             {
                 verticalVelocity = config.groundedStickForce;
+                return;
             }
 
-            verticalVelocity += config.gravity * Time.deltaTime;
-            if (!grounded)
+            verticalVelocity += (config.gravity - Mathf.Abs(config.downforce)) * dt;
+        }
+
+        /// <summary>Follows small bumps and slope crests. Anything deeper counts as a real ledge.</summary>
+        bool SnapToGround()
+        {
+            float radius = controller.radius * 0.8f;
+            Vector3 origin = transform.position + Vector3.up * (radius + 0.1f);
+            if (!Physics.SphereCast(origin, radius, Vector3.down, out RaycastHit hit, 0.1f + config.groundSnapDistance, ~0, QueryTriggerInteraction.Ignore)
+                || Vector3.Angle(hit.normal, Vector3.up) > controller.slopeLimit)
             {
-                verticalVelocity -= Mathf.Abs(config.downforce) * Time.deltaTime;
+                return false;
             }
-            else
-            {
-                verticalVelocity -= Mathf.Abs(config.downforce) * 0.35f * Time.deltaTime;
-            }
+
+            return (controller.Move(Vector3.down * (hit.distance + 0.02f)) & CollisionFlags.Below) != 0;
         }
 
         bool ProbeRoad()
@@ -313,35 +359,8 @@ namespace TransformersUltimateBattle
             return hit.collider != null && hit.transform != transform && !hit.transform.IsChildOf(transform);
         }
 
-        void SlideAlongWalls(Vector3 actualPlanarDelta)
-        {
-            Vector3 remaining = planarVelocity;
-            remaining.y = 0f;
-            Vector3 origin = transform.position + controller.center;
-            float radius = Mathf.Max(0.2f, controller.radius * 0.92f);
-            Vector3 direction = remaining.sqrMagnitude > 0.0001f ? remaining.normalized : Flatten(transform.forward);
-            if (Physics.SphereCast(origin, radius, direction, out RaycastHit hit, controller.radius + 0.35f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (hit.collider != null && hit.transform != transform && !hit.transform.IsChildOf(transform))
-                {
-                    Vector3 slide = Vector3.ProjectOnPlane(remaining, hit.normal);
-                    slide.y = 0f;
-                    planarVelocity = slide * config.wallSlideRetain;
-                    ApplyLateralGrip(true);
-                    currentSpeed = Vector3.Dot(planarVelocity, Flatten(transform.forward));
-                    return;
-                }
-            }
-
-            if (Time.deltaTime > 0.0001f)
-            {
-                planarVelocity = (actualPlanarDelta / Time.deltaTime) * config.wallSlideRetain;
-                ApplyLateralGrip(true);
-                currentSpeed = Vector3.Dot(planarVelocity, Flatten(transform.forward));
-            }
-        }
-
-        void UpdateLean(Vector2 moveInput)
+        /// <summary>Tilts and bounces the visible car only. The collider stays upright and simple.</summary>
+        void UpdateBody(float dt)
         {
             if (leanRoot == null && visualBlend != null)
             {
@@ -353,57 +372,137 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            float targetRoll = -moveInput.x * config.bodyRollDegrees;
-            float accelHint = 0f;
-            if (config.acceleration > 0.01f)
+            if (!leanRestCached)
             {
-                accelHint = Mathf.Clamp((config.maxSpeed * moveInput.y - currentSpeed) / config.maxSpeed, -1f, 1f);
+                leanRestPosition = leanRoot.localPosition;
+                leanRestCached = true;
             }
 
-            float targetPitch = -accelHint * config.bodyPitchDegrees;
-            leanRoll = Mathf.Lerp(leanRoll, targetRoll, 1f - Mathf.Exp(-config.leanResponse * Time.deltaTime));
-            leanPitch = Mathf.Lerp(leanPitch, targetPitch, 1f - Mathf.Exp(-config.leanResponse * Time.deltaTime));
-            leanRoot.localRotation = Quaternion.Euler(leanPitch, 0f, leanRoll);
+            float topSpeed = Mathf.Max(0.1f, config.maxSpeed);
+            float corner = Mathf.Clamp(yawRate / config.turnSpeedDegrees * (currentSpeed / topSpeed), -1f, 1f);
+            float surge = Mathf.Clamp(forwardAcceleration * config.accelTime / topSpeed, -1f, 1f);
+            float blend = FeelMath.Smooth(config.leanResponse, dt);
+            leanRoll = Mathf.Lerp(leanRoll, corner * config.bodyRollDegrees, blend);
+            leanPitch = Mathf.Lerp(leanPitch, -surge * config.bodyPitchDegrees, blend);
+
+            SampleTerrain(out float pitch, out float roll, out float ride);
+            terrainPitch = Mathf.Lerp(terrainPitch, pitch, blend);
+            terrainRoll = Mathf.Lerp(terrainRoll, roll, blend);
+
+            float depth = config.suspensionDepth;
+            float omega = 2f * Mathf.PI * config.suspensionFrequency;
+            for (float left = dt; left > 0f; left -= 0.008f)
+            {
+                float step = Mathf.Min(left, 0.008f);
+                bodyOffsetVelocity += (-omega * omega * (bodyOffset - ride) - 2f * config.suspensionDamping * omega * bodyOffsetVelocity) * step;
+                bodyOffset += bodyOffsetVelocity * step;
+            }
+
+            if (Mathf.Abs(bodyOffset) > depth)
+            {
+                bodyOffset = Mathf.Clamp(bodyOffset, -depth, depth);
+                bodyOffsetVelocity = 0f;
+            }
+
+            leanRoot.localPosition = leanRestPosition + Vector3.up * bodyOffset;
+            leanRoot.localRotation = Quaternion.Euler(terrainPitch, 0f, terrainRoll) * Quaternion.Euler(leanPitch, 0f, leanRoll);
+            if (visualBlend != null && !visualBlend.IsBlending)
+            {
+                for (int i = 0; i < wheelHeights.Length; i++)
+                {
+                    visualBlend.SetWheelOffset(i, Mathf.Clamp(wheelHeights[i] - bodyOffset, -depth, depth));
+                }
+            }
+        }
+
+        /// <summary>Casts down at each wheel, then splits the result into body tilt and per-wheel travel.</summary>
+        void SampleTerrain(out float pitch, out float roll, out float ride)
+        {
+            pitch = 0f;
+            roll = 0f;
+            ride = 0f;
+            int count = visualBlend != null ? Mathf.Min(visualBlend.WheelCount, wheelHeights.Length) : 0;
+            for (int i = 0; i < wheelHeights.Length; i++)
+            {
+                wheelHeights[i] = 0f;
+            }
+
+            if (count < 4 || groundedTimer <= 0f)
+            {
+                return;
+            }
+
+            float front = 0f, rear = 0f, left = 0f, right = 0f, length = 0f, width = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 rest = visualBlend.WheelRestPosition(i);
+                Vector3 origin = transform.TransformPoint(new Vector3(rest.x, 0.9f, rest.z));
+                float height = 0f;
+                if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 2.2f, ~0, QueryTriggerInteraction.Ignore)
+                    && !hit.transform.IsChildOf(transform) && hit.normal.y > 0.5f)
+                {
+                    height = Mathf.Clamp(hit.point.y - transform.position.y, -1.2f, 0.8f);
+                }
+
+                wheelHeights[i] = height;
+                front += rest.z > 0f ? height * 0.5f : 0f;
+                rear += rest.z > 0f ? 0f : height * 0.5f;
+                right += rest.x > 0f ? height * 0.5f : 0f;
+                left += rest.x > 0f ? 0f : height * 0.5f;
+                length += Mathf.Abs(rest.z) * 0.5f;
+                width += Mathf.Abs(rest.x) * 0.5f;
+            }
+
+            float limit = config.maxTerrainTilt;
+            pitch = Mathf.Clamp(-Mathf.Atan2(front - rear, Mathf.Max(0.1f, length)) * Mathf.Rad2Deg, -limit, limit);
+            roll = Mathf.Clamp(Mathf.Atan2(right - left, Mathf.Max(0.1f, width)) * Mathf.Rad2Deg, -limit, limit);
+            float mean = (front + rear) * 0.5f;
+            ride = Mathf.Clamp(mean, -config.suspensionDepth, config.suspensionDepth);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 rest = visualBlend.WheelRestPosition(i);
+                float plane = mean + (front - rear) * rest.z / Mathf.Max(0.1f, length) + (right - left) * rest.x / Mathf.Max(0.1f, width);
+                wheelHeights[i] = wheelHeights[i] - plane + ride;
+            }
+        }
+
+        void UpdateDust(Vector2 moveInput)
+        {
+            if (config.dustRate <= 0f)
+            {
+                FeelVisuals.SetRate(dust, 0f);
+                return;
+            }
+
+            if (dust == null)
+            {
+                dust = FeelVisuals.CreateDust(transform, new Vector3(0f, 0.15f, -1.4f), config.dustColor);
+            }
+
+            float speed01 = Mathf.Clamp01(planarVelocity.magnitude / Mathf.Max(0.1f, config.maxSpeed));
+            bool hardStop = moveInput.y < -0.35f && currentSpeed > config.reverseEngageSpeed;
+            float boost = 1f + driftAmount * 1.5f + (hardStop ? 1f : 0f);
+            FeelVisuals.SetRate(dust, groundedTimer > 0f && speed01 > 0.15f ? config.dustRate * speed01 * boost : 0f);
         }
 
         void ResetLean()
         {
             leanRoll = 0f;
             leanPitch = 0f;
-            if (leanRoot != null)
+            terrainRoll = 0f;
+            terrainPitch = 0f;
+            bodyOffset = 0f;
+            bodyOffsetVelocity = 0f;
+            if (leanRoot != null && leanRestCached)
             {
+                leanRoot.localPosition = leanRestPosition;
                 leanRoot.localRotation = Quaternion.identity;
             }
         }
 
-        Vector3 CameraRelativeWish(Vector2 moveInput)
+        Transform ResolveCamera()
         {
-            Vector3 forward = Vector3.forward;
-            Vector3 right = Vector3.right;
-            Transform cam = cameraTransform != null ? cameraTransform : (Camera.main != null ? Camera.main.transform : null);
-            if (cam != null)
-            {
-                forward = cam.forward;
-                right = cam.right;
-            }
-
-            forward.y = 0f;
-            right.y = 0f;
-            if (forward.sqrMagnitude < 0.0001f)
-            {
-                forward = transform.forward;
-                forward.y = 0f;
-            }
-
-            forward.Normalize();
-            right.Normalize();
-            return Vector3.ClampMagnitude(forward * moveInput.y + right * moveInput.x, 1f);
-        }
-
-        static Vector3 Flatten(Vector3 value)
-        {
-            value.y = 0f;
-            return value.sqrMagnitude > 0.0001f ? value.normalized : Vector3.forward;
+            return cameraTransform != null ? cameraTransform : (Camera.main != null ? Camera.main.transform : null);
         }
     }
 }

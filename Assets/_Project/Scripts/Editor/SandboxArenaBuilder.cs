@@ -67,10 +67,10 @@ namespace TransformersUltimateBattle.Editor
             Material enemyDarkMat = GetOrCreateMaterial("Assets/_Project/Art/Materials/Enemy_Dark.mat", new Color(0.08f, 0.08f, 0.1f), 0.2f);
             WeaponConfig weapon = GetOrCreateWeaponConfig();
             WeaponConfig vehicleWeapon = GetOrCreateVehicleWeaponConfig();
-            VehicleMovementConfig vehicleConfig = GetOrCreateVehicleConfig();
+            VehicleMovementConfig vehicleConfig = LoadTuning<VehicleMovementConfig>(VehicleConfigPath);
             WeaponConfig kestrelRobotWeapon = GetOrCreateKestrelRobotWeaponConfig();
             WeaponConfig kestrelAirWeapon = GetOrCreateKestrelAirWeaponConfig();
-            AirFlightConfig flightConfig = GetOrCreateFlightConfig();
+            AirFlightConfig flightConfig = LoadTuning<AirFlightConfig>(FlightConfigPath);
             EnemyBotConfig enemyConfig = GetOrCreateEnemyConfig();
 
             GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat, weapon, LoadTuning<WeaponConfig>(SecondaryWeaponPath), vehicleWeapon, vehicleConfig, LoadTuning<MeleeConfig>(MeleeConfigPath));
@@ -234,48 +234,6 @@ namespace TransformersUltimateBattle.Editor
             return weapon;
         }
 
-        static VehicleMovementConfig GetOrCreateVehicleConfig()
-        {
-            VehicleMovementConfig config = AssetDatabase.LoadAssetAtPath<VehicleMovementConfig>(VehicleConfigPath);
-            if (config == null)
-            {
-                config = ScriptableObject.CreateInstance<VehicleMovementConfig>();
-                AssetDatabase.CreateAsset(config, VehicleConfigPath);
-            }
-
-            config.maxSpeed = 17f;
-            config.reverseSpeed = 5.5f;
-            config.acceleration = 46f;
-            config.brakeDeceleration = 86f;
-            config.coastDeceleration = 38f;
-            config.brakeInputDeceleration = 98f;
-            config.moveDeadzone = 0.12f;
-            config.turnSpeedDegrees = 268f;
-            config.highSpeedTurnScale = 0.74f;
-            config.steerAlignDegrees = 6f;
-            config.reverseEngageAngle = 128f;
-            config.reverseEngageSpeed = 3.2f;
-            config.gravity = -56f;
-            config.groundedStickForce = -32f;
-            config.downforce = 28f;
-            config.groundProbeDistance = 0.42f;
-            config.slopeSlideSpeed = 3.5f;
-            config.lateralGrip = 48f;
-            config.airControl = 0.16f;
-            config.wallSlideRetain = 0.78f;
-            config.colliderHeight = 1.48f;
-            config.colliderRadius = 0.92f;
-            config.bodyRollDegrees = 10f;
-            config.bodyPitchDegrees = 6f;
-            config.leanRecover = 12f;
-            config.leanResponse = 16f;
-            config.robotColliderHeight = 4.8f;
-            config.robotColliderRadius = 0.85f;
-            config.robotColliderCenter = new Vector3(0f, 2.4f, 0f);
-            EditorUtility.SetDirty(config);
-            return config;
-        }
-
         static WeaponConfig GetOrCreateKestrelRobotWeaponConfig()
         {
             WeaponConfig weapon = AssetDatabase.LoadAssetAtPath<WeaponConfig>(KestrelRobotWeaponPath);
@@ -326,43 +284,6 @@ namespace TransformersUltimateBattle.Editor
             weapon.muzzleFlashDuration = 0.03f;
             EditorUtility.SetDirty(weapon);
             return weapon;
-        }
-
-        static AirFlightConfig GetOrCreateFlightConfig()
-        {
-            AirFlightConfig config = AssetDatabase.LoadAssetAtPath<AirFlightConfig>(FlightConfigPath);
-            if (config == null)
-            {
-                config = ScriptableObject.CreateInstance<AirFlightConfig>();
-                AssetDatabase.CreateAsset(config, FlightConfigPath);
-            }
-
-            config.maxSpeed = 20f;
-            config.reverseSpeed = 8.5f;
-            config.strafeSpeed = 14f;
-            config.acceleration = 46f;
-            config.hoverDamping = 9.5f;
-            config.verticalSpeed = 12.5f;
-            config.moveDeadzone = 0.12f;
-            config.yawTurnSpeed = 220f;
-            config.cameraAimWeight = 1f;
-            config.bankRollDegrees = 28f;
-            config.pitchTiltDegrees = 16f;
-            config.leanResponse = 12f;
-            config.minGroundClearance = 1.2f;
-            config.softCeiling = 11f;
-            config.hardCeiling = 11.5f;
-            config.arenaHalfExtent = 22.4f;
-            config.ceilingSoftness = 1.5f;
-            config.wallSoftness = 1.4f;
-            config.wallSlideRetain = 0.9f;
-            config.colliderHeight = 1.35f;
-            config.colliderRadius = 1.05f;
-            config.robotColliderHeight = 4.4f;
-            config.robotColliderRadius = 0.68f;
-            config.robotColliderCenter = new Vector3(0f, 2.2f, 0f);
-            EditorUtility.SetDirty(config);
-            return config;
         }
 
         /// <summary>Loads a hand-tuned asset as is. A rebuild must not reset designer values.</summary>
@@ -482,7 +403,6 @@ namespace TransformersUltimateBattle.Editor
             formSo.FindProperty("allowedAltMode").enumValueIndex = (int)AltModeKind.GroundVehicle;
             formSo.FindProperty("characterDisplayName").stringValue = "Torque";
             formSo.FindProperty("characterRoleLabel").stringValue = "Ground";
-            formSo.FindProperty("transformDuration").floatValue = 0.36f;
             formSo.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject blendSo = new SerializedObject(visualBlend);
@@ -580,7 +500,6 @@ namespace TransformersUltimateBattle.Editor
             formSo.FindProperty("allowedAltMode").enumValueIndex = (int)AltModeKind.AirVehicle;
             formSo.FindProperty("characterDisplayName").stringValue = "Kestrel";
             formSo.FindProperty("characterRoleLabel").stringValue = "Air";
-            formSo.FindProperty("transformDuration").floatValue = 0.36f;
             formSo.ApplyModifiedPropertiesWithoutUndo();
 
             return root;
@@ -840,12 +759,9 @@ namespace TransformersUltimateBattle.Editor
             rigSo.FindProperty("vehicleShoulderOffset").vector3Value = new Vector3(0f, 1.35f, -8.8f);
             rigSo.FindProperty("vehiclePitchBias").floatValue = 7f;
             rigSo.FindProperty("robotFov").floatValue = 60f;
-            rigSo.FindProperty("vehicleFov").floatValue = 70f;
             rigSo.FindProperty("airPivotOffset").vector3Value = new Vector3(0f, 2.85f, 0f);
             rigSo.FindProperty("airShoulderOffset").vector3Value = new Vector3(0f, 1.55f, -9.6f);
             rigSo.FindProperty("airPitchBias").floatValue = 4f;
-            rigSo.FindProperty("airFov").floatValue = 74f;
-            rigSo.FindProperty("framingSmoothTime").floatValue = 0.18f;
             rigSo.FindProperty("fovPunchRecover").floatValue = 10f;
             rigSo.ApplyModifiedPropertiesWithoutUndo();
             rig.SetFollowTarget(player.transform);

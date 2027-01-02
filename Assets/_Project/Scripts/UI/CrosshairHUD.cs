@@ -20,7 +20,12 @@ namespace TransformersUltimateBattle
         RectTransform[] arms;
         Image[] armImages;
         Image[] hitmarkerImages;
+        const float HeightBarLength = 120f;
+
         Image centerPip;
+        Image heightTrack;
+        Image heightNotch;
+        AirVehicleController air;
         Text ammoLabel;
         Text weaponModeLabel;
         Text stowedLabel;
@@ -74,6 +79,7 @@ namespace TransformersUltimateBattle
             }
 
             UpdateCrosshair();
+            UpdateHeightMarker();
             UpdateHitmarker();
             UpdateAmmo();
         }
@@ -141,6 +147,30 @@ namespace TransformersUltimateBattle
             {
                 centerPip.enabled = !vehicle;
                 centerPip.color = idleColor;
+            }
+        }
+
+        /// <summary>Small bar beside the crosshair while hovering. The notch turns amber at the soft ceiling.</summary>
+        void UpdateHeightMarker()
+        {
+            if (heightTrack == null)
+            {
+                return;
+            }
+
+            bool show = form != null && form.IsAirVehicle;
+            if (show && (air == null || air.gameObject != form.gameObject))
+            {
+                air = form.GetComponent<AirVehicleController>();
+            }
+
+            show = show && air != null && air.Config != null && air.Config.showHeightMarker;
+            heightTrack.enabled = show;
+            heightNotch.enabled = show;
+            if (show)
+            {
+                heightNotch.rectTransform.anchoredPosition = new Vector2(150f, (air.Height01 - 0.5f) * HeightBarLength);
+                heightNotch.color = air.AtSoftCeiling ? vehicleColor : idleColor;
             }
         }
 
@@ -264,6 +294,14 @@ namespace TransformersUltimateBattle
             {
                 armImages[i] = arms[i].GetComponent<Image>();
             }
+
+            RectTransform track = CreateArm(root.transform, "HeightTrack", new Vector2(2f, HeightBarLength));
+            track.anchoredPosition = new Vector2(150f, 0f);
+            heightTrack = track.GetComponent<Image>();
+            heightTrack.color = new Color(0.95f, 0.97f, 1f, 0.25f);
+            heightTrack.enabled = false;
+            heightNotch = CreateArm(root.transform, "HeightNotch", new Vector2(14f, 4f)).GetComponent<Image>();
+            heightNotch.enabled = false;
 
             hitmarkerImages = new Image[4];
             hitmarkerImages[0] = CreateHitTick(root.transform, "Hit_NE", new Vector2(10f, 10f), 45f);

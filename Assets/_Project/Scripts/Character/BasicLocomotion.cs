@@ -42,8 +42,27 @@ namespace TransformersUltimateBattle
         Vector3 planarVelocity;
         bool jumpCutAvailable;
         bool simulationEnabled = true;
-        Vector3 lungeVelocity;
-        float lungeTimer;
+        float overspeedDecay;
+        float overspeedTurnRate;
+        bool lunging;
+        Vector3 lungeDirection;
+        float lungeDistance;
+        float lungeRoom;
+        float lungeDuration;
+        float lungeTime;
+        float lungeSpeed;
+        float lungeEaseRate;
+        float freezeTimer;
+        bool facingOverride;
+        Vector3 facingDirection;
+        float facingTurnSpeed;
+        float facingReturnTimer;
+        float? forcedVerticalVelocity;
+        readonly RaycastHit[] lungeHits = new RaycastHit[16];
+
+        /// <summary>Walking speed multiplier while attacking. 1 is normal.</summary>
+        public float MoveScale { get; set; } = 1f;
+        public float WalkSpeed => walkSpeed;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
         public Vector3 PlanarVelocity => planarVelocity;
@@ -77,22 +96,118 @@ namespace TransformersUltimateBattle
             simulationEnabled = enabled;
             if (!enabled)
             {
-                ClearLunge();
+                ClearAttackMotion();
+                overspeedDecay = 0f;
             }
         }
 
-        /// <summary>Short melee step-in added on top of normal movement, so momentum is untouched.</summary>
-        public void StartLunge(Vector3 velocity, float duration)
+        /// <summary>
+        /// Melee step-in. It replaces forward speed instead of adding to it, eases out along its path,
+        /// and stops short of walls. Sideways input still works.
+        /// </summary>
+        public void StartLunge(Vector3 direction, float distance, float duration)
         {
-            velocity.y = 0f;
-            lungeVelocity = velocity;
-            lungeTimer = duration;
+            lungeDirection = FeelMath.Flatten(direction, transform.forward);
+            lungeDistance = LimitByWalls(lungeDirection, Mathf.Max(0f, distance));
+            lungeRoom = lungeDistance;
+            lungeDuration = Mathf.Max(0.02f, duration);
+            lungeTime = 0f;
+            lungeSpeed = 0f;
+            lungeEaseRate = 0f;
+            lunging = true;
+            overspeedDecay = 0f;
+
+            // Whatever is left after the lunge should be a walk, not leftover car speed.
+            planarVelocity = Vector3.ClampMagnitude(planarVelocity, walkSpeed);
         }
 
-        public void ClearLunge()
+        /// <summary>Bends the lunge toward a moving target and limits how much farther it may go.</summary>
+        public void SteerLunge(Vector3 direction, float room)
         {
-            lungeVelocity = Vector3.zero;
-            lungeTimer = 0f;
+            if (lunging)
+            {
+                lungeDirection = FeelMath.Flatten(direction, lungeDirection);
+                lungeRoom = Mathf.Max(0f, room);
+            }
+        }
+
+        /// <summary>Local hitstop: holds the hero in place, then eases out whatever lunge was left.</summary>
+        public void FreezeThenEaseLunge(float freezeTime, float easeTime)
+        {
+            freezeTimer = freezeTime;
+            if (lunging)
+            {
+                lungeEaseRate = lungeSpeed / Mathf.Max(0.001f, easeTime);
+                if (lungeEaseRate <= 0f)
+                {
+                    lunging = false;
+                }
+            }
+        }
+
+        /// <summary>Turns the body toward an attack target instead of the camera until cleared.</summary>
+        public void SetFacingOverride(Vector3 direction, float degreesPerSecond)
+        {
+            facingOverride = true;
+            facingDirection = FeelMath.Flatten(direction, transform.forward);
+            facingTurnSpeed = degreesPerSecond;
+        }
+
+        public void ClearFacingOverride(float returnTime)
+        {
+            if (facingOverride)
+            {
+                facingOverride = false;
+                facingReturnTimer = returnTime;
+            }
+        }
+
+        /// <summary>Holds a fixed fall speed for a dive attack. Null returns to normal gravity.</summary>
+        public void SetForcedVerticalVelocity(float? velocity)
+        {
+            forcedVerticalVelocity = velocity;
+        }
+
+        public void ClearAttackMotion()
+        {
+            lunging = false;
+            lungeSpeed = 0f;
+            freezeTimer = 0f;
+            MoveScale = 1f;
+            forcedVerticalVelocity = null;
+            facingOverride = false;
+            facingReturnTimer = 0f;
+        }
+
+        /// <summary>Lets speed from an alt-mode run down over a set time instead of snapping to a walk.</summary>
+        public void BeginOverspeed(float decayTime, float turnRate)
+        {
+            float extra = planarVelocity.magnitude - walkSpeed;
+            overspeedDecay = extra > 0f ? extra / Mathf.Max(0.01f, decayTime) : 0f;
+            overspeedTurnRate = turnRate;
+        }
+
+        float LimitByWalls(Vector3 direction, float distance)
+        {
+            if (controller == null || distance <= 0f)
+            {
+                return distance;
+            }
+
+            float radius = controller.radius * 0.9f;
+            Vector3 middle = transform.position + controller.center;
+            Vector3 half = Vector3.up * Mathf.Max(0f, controller.height * 0.5f - radius - 0.2f);
+            int count = Physics.CapsuleCastNonAlloc(middle - half, middle + half, radius, direction, lungeHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = lungeHits[i];
+                if (hit.distance > 0f && hit.normal.y < 0.6f && !hit.transform.IsChildOf(transform) && hit.collider.GetComponentInParent<IDamageableTarget>() == null)
+                {
+                    distance = Mathf.Min(distance, Mathf.Max(0f, hit.distance - 0.05f));
+                }
+            }
+
+            return distance;
         }
 
         public void SetPlanarVelocity(Vector3 velocity)
@@ -108,7 +223,8 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
-            if (!simulationEnabled || controller == null || input == null)
+            float dt = Time.deltaTime;
+            if (!simulationEnabled || controller == null || input == null || dt <= 0f)
             {
                 return;
             }
@@ -120,25 +236,30 @@ namespace TransformersUltimateBattle
             UpdatePlanarVelocity(wish, grounded);
             UpdateVerticalVelocity(grounded);
 
-            if (faceCameraForward)
+            if (facingOverride)
             {
-                AlignToCameraNow();
+                RotateToward(facingDirection, facingTurnSpeed * dt);
+            }
+            else if (faceCameraForward)
+            {
+                if (facingReturnTimer > 0f)
+                {
+                    ReturnFacingToCamera(dt);
+                }
+                else
+                {
+                    AlignToCameraNow();
+                }
             }
             else if (wish.sqrMagnitude > 0.0001f)
             {
-                RotateToward(wish);
+                RotateToward(wish, turnSpeedDegrees * dt);
             }
 
-            Vector3 motion = planarVelocity;
-            motion.y = verticalVelocity;
-            Vector3 step = motion * Time.deltaTime;
-            if (lungeTimer > 0f)
-            {
-                step += lungeVelocity * Mathf.Min(lungeTimer, Time.deltaTime);
-                lungeTimer -= Time.deltaTime;
-            }
-
-            CollisionFlags flags = controller.Move(step);
+            bool frozenInAir = freezeTimer > 0f && !grounded;
+            Vector3 motion = AttackMotion(planarVelocity, dt);
+            motion.y = frozenInAir ? 0f : verticalVelocity;
+            CollisionFlags flags = controller.Move(motion * dt);
 
             if ((flags & CollisionFlags.Below) != 0 && verticalVelocity < 0f)
             {
@@ -153,6 +274,44 @@ namespace TransformersUltimateBattle
             }
         }
 
+        /// <summary>Applies hitstop and the lunge on top of the player's own movement.</summary>
+        Vector3 AttackMotion(Vector3 planar, float dt)
+        {
+            if (freezeTimer > 0f)
+            {
+                freezeTimer -= dt;
+                return Vector3.zero;
+            }
+
+            if (!lunging)
+            {
+                return planar;
+            }
+
+            if (lungeEaseRate > 0f)
+            {
+                lungeSpeed = Mathf.MoveTowards(lungeSpeed, 0f, lungeEaseRate * dt);
+                lunging = lungeSpeed > 0f;
+            }
+            else
+            {
+                float before = EaseOut(lungeTime / lungeDuration);
+                lungeTime += dt;
+                float step = Mathf.Min((EaseOut(lungeTime / lungeDuration) - before) * lungeDistance, lungeRoom);
+                lungeRoom -= step;
+                lungeSpeed = step / dt;
+                lunging = lungeTime < lungeDuration;
+            }
+
+            return lungeDirection * lungeSpeed + Vector3.ProjectOnPlane(planar, lungeDirection);
+        }
+
+        static float EaseOut(float t)
+        {
+            t = 1f - Mathf.Clamp01(t);
+            return 1f - t * t;
+        }
+
         void LateUpdate()
         {
             if (!simulationEnabled)
@@ -165,28 +324,36 @@ namespace TransformersUltimateBattle
 
         public void AlignToCameraNow()
         {
-            if (!simulationEnabled || !faceCameraForward)
+            if (!simulationEnabled || !faceCameraForward || facingOverride || facingReturnTimer > 0f)
             {
                 return;
             }
 
-            Transform cam = ResolveCamera();
-            if (cam == null)
+            if (TryCameraForward(out Vector3 cameraForward))
             {
-                return;
+                RotateToward(cameraForward, turnSpeedDegrees * Time.deltaTime);
             }
-
-            Vector3 cameraForward = cam.forward;
-            cameraForward.y = 0f;
-            if (cameraForward.sqrMagnitude < 0.0001f)
-            {
-                return;
-            }
-
-            RotateToward(cameraForward);
         }
 
-        void RotateToward(Vector3 planarForward)
+        void ReturnFacingToCamera(float dt)
+        {
+            if (TryCameraForward(out Vector3 cameraForward))
+            {
+                float angle = Vector3.Angle(transform.forward, cameraForward);
+                RotateToward(cameraForward, angle * Mathf.Clamp01(dt / facingReturnTimer));
+            }
+
+            facingReturnTimer = Mathf.Max(0f, facingReturnTimer - dt);
+        }
+
+        bool TryCameraForward(out Vector3 cameraForward)
+        {
+            Transform cam = ResolveCamera();
+            cameraForward = cam != null ? FeelMath.Flatten(cam.forward, Vector3.zero) : Vector3.zero;
+            return cameraForward != Vector3.zero;
+        }
+
+        void RotateToward(Vector3 planarForward, float maxDegrees)
         {
             Quaternion targetRotation = Quaternion.LookRotation(planarForward.normalized, Vector3.up);
             float angle = Quaternion.Angle(transform.rotation, targetRotation);
@@ -199,7 +366,7 @@ namespace TransformersUltimateBattle
             transform.rotation = Quaternion.RotateTowards(
                 transform.rotation,
                 targetRotation,
-                turnSpeedDegrees * Time.deltaTime);
+                maxDegrees);
         }
 
         Transform ResolveCamera()
@@ -225,7 +392,12 @@ namespace TransformersUltimateBattle
 
         void UpdatePlanarVelocity(Vector3 wish, bool grounded)
         {
-            Vector3 target = wish * walkSpeed;
+            if (TickOverspeed(wish, Time.deltaTime))
+            {
+                return;
+            }
+
+            Vector3 target = wish * (walkSpeed * MoveScale);
             float accel;
 
             if (grounded)
@@ -247,8 +419,35 @@ namespace TransformersUltimateBattle
             }
         }
 
+        /// <summary>True while alt-mode speed is still running down. Pulling back drops out to normal braking.</summary>
+        bool TickOverspeed(Vector3 wish, float dt)
+        {
+            float speed = planarVelocity.magnitude;
+            if (overspeedDecay <= 0f || speed <= walkSpeed || Vector3.Dot(wish, planarVelocity) < -0.2f * speed)
+            {
+                overspeedDecay = 0f;
+                return false;
+            }
+
+            Vector3 direction = planarVelocity / speed;
+            if (wish.sqrMagnitude > 0.0001f)
+            {
+                direction = Vector3.RotateTowards(direction, wish.normalized, overspeedTurnRate * Mathf.Deg2Rad * dt, 0f);
+            }
+
+            planarVelocity = direction * Mathf.Max(walkSpeed, speed - overspeedDecay * dt);
+            return true;
+        }
+
         void UpdateVerticalVelocity(bool grounded)
         {
+            if (!grounded && forcedVerticalVelocity.HasValue)
+            {
+                verticalVelocity = forcedVerticalVelocity.Value;
+                jumpCutAvailable = false;
+                return;
+            }
+
             if (grounded && verticalVelocity < 0f)
             {
                 verticalVelocity = groundedStickForce;

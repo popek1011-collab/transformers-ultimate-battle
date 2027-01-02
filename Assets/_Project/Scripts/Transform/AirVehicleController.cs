@@ -3,8 +3,8 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Family-friendly arcade jet: camera-aimed flight, hover-cruise, explicit climb/dive,
-    /// banking, soft ceiling, and courtyard bounds so the recon jet never stalls into the floor.
+    /// Family-friendly hover gunship: the stick moves it level, only Up and Down change height,
+    /// and letting go holds that height. Aiming never pushes the craft up or down.
     /// </summary>
     [DefaultExecutionOrder(60)]
     [RequireComponent(typeof(CharacterController))]
@@ -17,11 +17,26 @@ namespace TransformersUltimateBattle
         [SerializeField] TransformVisualBlend visualBlend = null;
         [SerializeField] Transform leanRoot = null;
 
+        const int MaxFloorHits = 16;
+
+        readonly WallSlide walls = new WallSlide();
+        readonly RaycastHit[] floorHits = new RaycastHit[MaxFloorHits];
+
         CharacterController controller;
         Vector3 velocity;
+        bool holdingAltitude;
+        float heldAltitude;
+        float altitudeCorrection;
+        float verticalBrake;
+        float takeoffTimer;
         float leanRoll;
         float leanPitch;
+        float bobPhase;
+        Vector3 leanRestPosition;
+        bool leanRestCached;
+        bool moving;
         bool simulationEnabled;
+        Transform shadow;
 
         public AirFlightConfig Config => config;
         public Vector3 PlanarVelocity
@@ -82,11 +97,22 @@ namespace TransformersUltimateBattle
             }
         }
 
+        /// <summary>0 on the floor, 1 at the hard ceiling. Used by the HUD height marker.</summary>
+        public float Height01 => config != null ? Mathf.Clamp01(transform.position.y / HardCeiling) : 0f;
+        public bool AtSoftCeiling => config != null && transform.position.y >= config.softCeiling - 0.05f;
+
         public void SetSimulationEnabled(bool enabled)
         {
             simulationEnabled = enabled;
             if (!enabled)
             {
+                holdingAltitude = false;
+                takeoffTimer = 0f;
+                if (shadow != null)
+                {
+                    shadow.gameObject.SetActive(false);
+                }
+
                 ResetLean();
             }
         }
@@ -108,293 +134,247 @@ namespace TransformersUltimateBattle
             velocity = worldVelocity;
         }
 
-        public void LiftToClearance()
+        /// <summary>Starts a short smooth lift to safe height. Incoming speed is kept.</summary>
+        public void BeginTakeoff()
         {
+            holdingAltitude = false;
+            altitudeCorrection = 0f;
             if (config == null)
             {
                 return;
             }
 
-            Vector3 position = transform.position;
-            float floor = SampleFloorY(position) + config.minGroundClearance;
-            if (position.y < floor)
-            {
-                if (controller != null)
-                {
-                    controller.enabled = false;
-                }
-
-                transform.position = new Vector3(position.x, floor, position.z);
-                if (controller != null)
-                {
-                    controller.enabled = true;
-                }
-            }
-
-            if (velocity.y < 0.4f)
-            {
-                velocity.y = 0.4f;
-            }
+            takeoffTimer = config.takeoffTime;
+            // A long fall is caught in the same time the craft needs to stop sideways.
+            verticalBrake = Mathf.Max(VerticalAcceleration, Mathf.Abs(velocity.y) / Mathf.Max(0.05f, config.airStopTime));
         }
+
+        float VerticalAcceleration => config.verticalSpeed / Mathf.Max(0.01f, config.verticalAccelTime);
 
         void Update()
         {
-            if (!simulationEnabled || controller == null || input == null || config == null)
+            float dt = Time.deltaTime;
+            if (!simulationEnabled || controller == null || input == null || config == null || dt <= 0f)
             {
                 return;
             }
 
-            Vector2 moveInput = ReadMoveInput();
-            float climb = ReadClimbInput();
-            SteerAndFly(moveInput, climb);
-            ApplyBounds();
+            Vector2 moveInput = FeelMath.ShapeStick(Vector2.ClampMagnitude(input.Move, 1f), config.moveDeadzone, input.IsGamepadActive ? config.stickExponent : 1f);
+            float aimClimb = Fly(moveInput, dt);
+            UpdateHeight(aimClimb, dt);
+            LimitToArena(dt);
 
-            Vector3 before = transform.position;
-            CollisionFlags flags = controller.Move(velocity * Time.deltaTime);
-            Vector3 delta = transform.position - before;
+            float yBefore = transform.position.y;
+            walls.BeginMove();
+            moving = true;
+            CollisionFlags flags = controller.Move(velocity * dt);
+            moving = false;
 
-            if ((flags & CollisionFlags.Sides) != 0)
+            Vector3 planar = PlanarVelocity;
+            if (walls.Resolve(ref planar, config.wallSlideRetain, dt))
             {
-                SlideAlongWalls(delta);
+                SetPlanarVelocity(planar);
             }
 
-            if ((flags & CollisionFlags.Below) != 0 && velocity.y < 0f)
-            {
-                velocity.y = 0.6f;
-            }
-
-            if ((flags & CollisionFlags.Above) != 0 && velocity.y > 0f)
+            bool blockedDown = (flags & CollisionFlags.Below) != 0 && velocity.y < 0f;
+            bool blockedUp = (flags & CollisionFlags.Above) != 0 && velocity.y > 0f;
+            if (blockedDown || blockedUp)
             {
                 velocity.y = 0f;
+                altitudeCorrection = 0f;
+                heldAltitude = transform.position.y;
+            }
+            else if (holdingAltitude && transform.position.y - yBefore > velocity.y * dt + 0.02f)
+            {
+                // Slid up over something: keep the new height instead of sinking back onto it.
+                heldAltitude = Mathf.Max(heldAltitude, transform.position.y);
             }
 
-            EnforceClearance();
-            UpdateLean(moveInput, climb);
+            ClampPosition();
+            UpdateLean(dt);
+            UpdateShadow();
             if (visualBlend != null)
             {
-                visualBlend.PulseThrusters(CurrentSpeed, Time.deltaTime);
+                visualBlend.PulseThrusters(CurrentSpeed, dt);
             }
         }
 
-        Vector2 ReadMoveInput()
+        void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            Vector2 moveInput = input.Move;
-            if (moveInput.magnitude < config.moveDeadzone)
+            if (moving)
             {
-                return Vector2.zero;
+                walls.AddHit(hit);
             }
-
-            return Vector2.ClampMagnitude(moveInput, 1f);
         }
 
-        float ReadClimbInput()
-        {
-            float climb = 0f;
-            if (input.JumpHeld)
-            {
-                climb += 1f;
-            }
-
-            if (input.DescendHeld)
-            {
-                climb -= 1f;
-            }
-
-            return climb;
-        }
-
-        void SteerAndFly(Vector2 moveInput, float climb)
+        /// <summary>Level movement and facing. Returns extra climb from aiming, which is 0 at the default weight.</summary>
+        float Fly(Vector2 moveInput, float dt)
         {
             Transform cam = ResolveCamera();
-            Vector3 camForward = cam != null ? cam.forward : transform.forward;
-            Vector3 camRight = cam != null ? cam.right : transform.right;
-            Vector3 planarForward = camForward;
-            planarForward.y = 0f;
-            if (planarForward.sqrMagnitude < 0.0001f)
-            {
-                planarForward = transform.forward;
-                planarForward.y = 0f;
-            }
-
-            planarForward.Normalize();
-            camRight.y = 0f;
-            if (camRight.sqrMagnitude < 0.0001f)
-            {
-                camRight = transform.right;
-                camRight.y = 0f;
-            }
-
-            camRight.Normalize();
-
-            Vector3 wish = Vector3.zero;
-            if (moveInput.sqrMagnitude > 0.0001f)
-            {
-                Vector3 aimed = camForward * moveInput.y + camRight * moveInput.x;
-                Vector3 planar = planarForward * moveInput.y + camRight * moveInput.x;
-                wish = Vector3.Lerp(planar, aimed, Mathf.Clamp01(config.cameraAimWeight));
-            }
-
-            wish.y += climb;
-            if (wish.sqrMagnitude > 1f)
-            {
-                wish.Normalize();
-            }
+            FeelMath.CameraAxes(cam, transform, out Vector3 forward, out Vector3 right);
 
             Vector3 target = Vector3.zero;
-            if (wish.sqrMagnitude > 0.0001f)
+            float stopping = config.airStopTime;
+            float amount = moveInput.magnitude;
+            if (amount > 0.0001f)
             {
-                float throttle = wish.magnitude;
-                Vector3 direction = wish.normalized;
-                float planarSpeed = moveInput.y < -0.2f ? config.reverseSpeed : config.maxSpeed;
-                if (Mathf.Abs(moveInput.x) > Mathf.Abs(moveInput.y) && Mathf.Abs(moveInput.y) < 0.35f)
-                {
-                    planarSpeed = config.strafeSpeed;
-                }
-
-                float vertical = Mathf.Abs(climb) > 0.01f && moveInput.sqrMagnitude < 0.01f
-                    ? config.verticalSpeed
-                    : Mathf.Max(planarSpeed, config.verticalSpeed);
-                target = direction * Mathf.Lerp(planarSpeed, vertical, Mathf.Abs(direction.y)) * throttle;
+                Vector2 direction = moveInput / amount;
+                float ahead = direction.y >= 0f ? config.maxSpeed : config.reverseSpeed;
+                float x = direction.x / Mathf.Max(0.1f, config.strafeSpeed);
+                float y = direction.y / Mathf.Max(0.1f, ahead);
+                float speed = amount / Mathf.Sqrt(x * x + y * y);
+                target = (forward * direction.y + right * direction.x) * speed;
+                stopping = config.airAccelTime;
             }
 
-            float accel = wish.sqrMagnitude > 0.0001f ? config.acceleration : config.hoverDamping;
-            velocity = Vector3.MoveTowards(velocity, target, accel * Time.deltaTime);
-            if (wish.sqrMagnitude < 0.0001f && velocity.sqrMagnitude < 0.04f)
-            {
-                velocity = Vector3.zero;
-            }
-
-            Vector3 face = planarForward;
-            if (velocity.sqrMagnitude > 0.35f)
-            {
-                Vector3 planarVelocity = velocity;
-                planarVelocity.y = 0f;
-                if (planarVelocity.sqrMagnitude > 0.2f)
-                {
-                    face = Vector3.Slerp(planarForward, planarVelocity.normalized, 0.35f);
-                }
-            }
-
-            Quaternion targetRotation = Quaternion.LookRotation(face, Vector3.up);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, config.yawTurnSpeed * Time.deltaTime);
+            float rate = config.maxSpeed / Mathf.Max(0.05f, stopping);
+            SetPlanarVelocity(Vector3.MoveTowards(PlanarVelocity, target, rate * dt));
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(forward, Vector3.up), config.yawTurnSpeed * dt);
+            return cam != null ? cam.forward.y * moveInput.y * config.maxSpeed * config.cameraAimWeight : 0f;
         }
 
-        void ApplyBounds()
+        void UpdateHeight(float aimClimb, float dt)
+        {
+            float y = transform.position.y;
+            float climb = (input.JumpHeld ? 1f : 0f) - (input.DescendHeld ? 1f : 0f);
+            float wanted = climb * config.verticalSpeed + aimClimb;
+            if (Mathf.Abs(wanted) > 0.01f)
+            {
+                holdingAltitude = false;
+                velocity.y = Mathf.MoveTowards(velocity.y, wanted, Mathf.Max(VerticalAcceleration, verticalBrake) * dt);
+                if (Mathf.Approximately(velocity.y, wanted))
+                {
+                    verticalBrake = 0f;
+                }
+            }
+            else if (!holdingAltitude)
+            {
+                velocity.y = Mathf.MoveTowards(velocity.y, 0f, Mathf.Max(VerticalAcceleration, verticalBrake) * dt);
+                if (Mathf.Abs(velocity.y) < 0.01f)
+                {
+                    holdingAltitude = true;
+                    heldAltitude = y;
+                    altitudeCorrection = 0f;
+                    verticalBrake = 0f;
+                }
+            }
+
+            if (holdingAltitude)
+            {
+                float next = Mathf.SmoothDamp(y, heldAltitude, ref altitudeCorrection, config.altitudeSmoothTime, config.altitudeMaxCorrection, dt);
+                velocity.y = (next - y) / dt;
+            }
+
+            KeepClear(y, dt);
+            velocity.y = Mathf.Min(velocity.y, MaxClimb(y, dt));
+        }
+
+        /// <summary>Rises smoothly over the floor and obstacles just ahead, and stops descents from hitting them.</summary>
+        void KeepClear(float y, float dt)
         {
             Vector3 position = transform.position;
-            float hardCeiling = ResolveHardCeiling();
-            float cushion = Mathf.Max(0.2f, config.ceilingSoftness);
-            float dampStart = hardCeiling - cushion;
-            if (position.y > dampStart && velocity.y > 0f)
+            float ground = SampleFloorY(position);
+            Vector3 planar = PlanarVelocity;
+            if (config.obstacleLookAhead > 0f && planar.sqrMagnitude > 0.25f)
             {
-                float t = Mathf.InverseLerp(dampStart, hardCeiling, position.y);
-                float damp = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-                velocity.y *= damp;
+                ground = Mathf.Max(ground, SampleFloorY(position + planar.normalized * (controller.radius + config.obstacleLookAhead)));
             }
 
-            if (position.y >= hardCeiling)
+            float gap = ground + config.minGroundClearance - y;
+            float riseTime = Mathf.Max(0.02f, config.clearanceRiseTime);
+            if (gap > 0.001f)
             {
-                velocity.y = Mathf.Min(velocity.y, 0f);
+                float time = takeoffTimer > 0f ? Mathf.Max(takeoffTimer, dt) : Mathf.Max(riseTime, dt);
+                velocity.y = Mathf.Max(velocity.y, Mathf.Min(gap / time, config.obstacleRiseSpeed));
+                if (holdingAltitude)
+                {
+                    heldAltitude = Mathf.Max(heldAltitude, y + gap);
+                    altitudeCorrection = 0f;
+                }
+            }
+            else
+            {
+                velocity.y = Mathf.Max(velocity.y, gap / Mathf.Max(riseTime, dt));
             }
 
-            float limit = config.arenaHalfExtent;
-            SoftAxis(ref position.x, ref velocity.x, limit, config.wallSoftness);
-            SoftAxis(ref position.z, ref velocity.z, limit, config.wallSoftness);
+            takeoffTimer = Mathf.Max(0f, takeoffTimer - dt);
         }
 
-        float ResolveHardCeiling()
+        /// <summary>Climb limit from remaining headroom alone, so it feels the same at any frame rate.</summary>
+        float MaxClimb(float y, float dt)
         {
-            float hardCeiling = config.hardCeiling > 0.1f ? config.hardCeiling : config.softCeiling + 0.5f;
-            return Mathf.Max(hardCeiling, config.softCeiling);
-        }
-
-        static void SoftAxis(ref float position, ref float axisVelocity, float limit, float softness)
-        {
-            float abs = Mathf.Abs(position);
-            if (abs <= limit - softness)
+            float hard = HardCeiling;
+            float limit = Mathf.Lerp(config.verticalSpeed, config.ceilingMinClimb, Mathf.InverseLerp(config.ceilingSlowStart, config.softCeiling, y));
+            if (y < config.ceilingSlowStart)
             {
-                return;
+                limit = float.MaxValue;
+            }
+            else if (y > config.softCeiling)
+            {
+                limit = config.ceilingMinClimb * (1f - Mathf.InverseLerp(config.softCeiling, hard, y));
             }
 
+            return Mathf.Min(limit, Mathf.Max(0f, hard - y) / dt);
+        }
+
+        float HardCeiling => Mathf.Max(config.hardCeiling, config.softCeiling);
+
+        void LimitToArena(float dt)
+        {
+            Vector3 position = transform.position;
+            velocity.x = LimitAxis(position.x, velocity.x, dt);
+            velocity.z = LimitAxis(position.z, velocity.z, dt);
+        }
+
+        float LimitAxis(float position, float axisVelocity, float dt)
+        {
             float sign = Mathf.Sign(position);
-            if (abs >= limit && axisVelocity * sign > 0f)
+            float outward = axisVelocity * sign;
+            float room = Mathf.Max(0f, config.arenaHalfExtent - Mathf.Abs(position));
+            if (outward <= 0f || room >= config.wallSoftness)
             {
-                axisVelocity = 0f;
+                return axisVelocity;
             }
-            else if (axisVelocity * sign > 0f)
-            {
-                float t = Mathf.InverseLerp(limit - softness, limit, abs);
-                axisVelocity *= 1f - Mathf.Clamp01(t);
-            }
+
+            float limit = Mathf.Min(config.maxSpeed * room / config.wallSoftness, room / dt);
+            return Mathf.Min(outward, limit) * sign;
         }
 
-        void EnforceClearance()
+        void ClampPosition()
         {
-            Vector3 position = transform.position;
-            float floor = SampleFloorY(position) + config.minGroundClearance;
-            if (position.y < floor)
-            {
-                float lift = floor - position.y;
-                controller.Move(Vector3.up * lift);
-                if (velocity.y < 0f)
-                {
-                    velocity.y = 0f;
-                }
-            }
-
             float limit = config.arenaHalfExtent;
-            Vector3 clamped = transform.position;
-            clamped.x = Mathf.Clamp(clamped.x, -limit, limit);
-            clamped.z = Mathf.Clamp(clamped.z, -limit, limit);
-            clamped.y = Mathf.Min(clamped.y, ResolveHardCeiling());
-            if ((clamped - transform.position).sqrMagnitude > 0.0001f)
+            Vector3 position = transform.position;
+            Vector3 clamped = new Vector3(Mathf.Clamp(position.x, -limit, limit), Mathf.Min(position.y, HardCeiling), Mathf.Clamp(position.z, -limit, limit));
+            if ((clamped - position).sqrMagnitude > 0.0001f)
             {
                 controller.enabled = false;
                 transform.position = clamped;
                 controller.enabled = true;
-                if (velocity.y > 0f)
-                {
-                    velocity.y = 0f;
-                }
             }
         }
 
+        /// <summary>Highest solid surface under a point. Skips this hero and combat targets, so bots never lift the craft.</summary>
         float SampleFloorY(Vector3 position)
         {
-            Vector3 origin = position + Vector3.up * 2.5f;
-            if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 40f, ~0, QueryTriggerInteraction.Ignore))
+            const float radius = 0.4f;
+            Vector3 origin = position + Vector3.up * (controller.height + radius);
+            int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, floorHits, 40f, ~0, QueryTriggerInteraction.Ignore);
+            float floor = float.MinValue;
+            for (int i = 0; i < count; i++)
             {
-                if (hit.transform != transform && !hit.transform.IsChildOf(transform))
+                RaycastHit hit = floorHits[i];
+                if (hit.distance <= 0f || hit.transform.IsChildOf(transform) || hit.collider.GetComponentInParent<IDamageableTarget>() != null)
                 {
-                    return hit.point.y;
+                    continue;
                 }
+
+                floor = Mathf.Max(floor, hit.point.y);
             }
 
-            return 0f;
+            return floor > float.MinValue ? floor : 0f;
         }
 
-        void SlideAlongWalls(Vector3 actualDelta)
-        {
-            Vector3 remaining = velocity;
-            Vector3 origin = transform.position + controller.center;
-            float radius = Mathf.Max(0.2f, controller.radius * 0.92f);
-            Vector3 direction = remaining.sqrMagnitude > 0.0001f ? remaining.normalized : transform.forward;
-            if (Physics.SphereCast(origin, radius, direction, out RaycastHit hit, controller.radius + 0.4f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (hit.collider != null && hit.transform != transform && !hit.transform.IsChildOf(transform))
-                {
-                    velocity = Vector3.ProjectOnPlane(remaining, hit.normal) * config.wallSlideRetain;
-                    return;
-                }
-            }
-
-            if (Time.deltaTime > 0.0001f)
-            {
-                velocity = (actualDelta / Time.deltaTime) * config.wallSlideRetain;
-            }
-        }
-
-        void UpdateLean(Vector2 moveInput, float climb)
+        void UpdateLean(float dt)
         {
             if (leanRoot == null && visualBlend != null)
             {
@@ -406,19 +386,56 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            float targetRoll = -moveInput.x * config.bankRollDegrees;
-            float targetPitch = (-moveInput.y * 0.65f - climb * 0.55f) * config.pitchTiltDegrees;
-            leanRoll = Mathf.Lerp(leanRoll, targetRoll, 1f - Mathf.Exp(-config.leanResponse * Time.deltaTime));
-            leanPitch = Mathf.Lerp(leanPitch, targetPitch, 1f - Mathf.Exp(-config.leanResponse * Time.deltaTime));
+            if (!leanRestCached)
+            {
+                leanRestPosition = leanRoot.localPosition;
+                leanRestCached = true;
+            }
+
+            Vector3 local = transform.InverseTransformDirection(PlanarVelocity);
+            float targetRoll = -Mathf.Clamp(local.x / Mathf.Max(0.1f, config.strafeSpeed), -1f, 1f) * config.bankRollDegrees;
+            float targetPitch = Mathf.Clamp(local.z / Mathf.Max(0.1f, config.maxSpeed), -1f, 1f) * config.pitchTiltDegrees;
+            float blend = FeelMath.Smooth(config.leanResponse, dt);
+            leanRoll = Mathf.Lerp(leanRoll, targetRoll, blend);
+            leanPitch = Mathf.Lerp(leanPitch, targetPitch, blend);
+            bobPhase = Mathf.Repeat(bobPhase + config.hoverBobRate * dt, 1f);
+            leanRoot.localPosition = leanRestPosition + Vector3.up * (Mathf.Sin(bobPhase * 2f * Mathf.PI) * config.hoverBobHeight);
             leanRoot.localRotation = Quaternion.Euler(leanPitch, 0f, leanRoll);
+        }
+
+        void UpdateShadow()
+        {
+            if (config.hoverShadowSize <= 0f)
+            {
+                if (shadow != null)
+                {
+                    shadow.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
+            if (shadow == null)
+            {
+                shadow = FeelVisuals.CreateBlobShadow(transform, config.hoverShadowColor);
+            }
+
+            Vector3 position = transform.position;
+            float ground = SampleFloorY(position);
+            float height01 = Mathf.Clamp01((position.y - ground) / HardCeiling);
+            float size = config.hoverShadowSize * Mathf.Lerp(1f, config.hoverShadowMinScale, height01);
+            shadow.gameObject.SetActive(true);
+            shadow.localScale = new Vector3(size, 0.005f, size);
+            shadow.position = new Vector3(position.x, ground + 0.03f, position.z);
         }
 
         void ResetLean()
         {
             leanRoll = 0f;
             leanPitch = 0f;
-            if (leanRoot != null)
+            if (leanRoot != null && leanRestCached)
             {
+                leanRoot.localPosition = leanRestPosition;
                 leanRoot.localRotation = Quaternion.identity;
             }
         }

@@ -13,26 +13,56 @@ MonoBehaviour:
   m_Name: Kestrel_FlightConfig
   m_EditorClassIdentifier: 
   maxSpeed: 20
-  reverseSpeed: 8.5
   strafeSpeed: 14
-  acceleration: 46
-  hoverDamping: 9.5
-  verticalSpeed: 12.5
+  reverseSpeed: 10
+  airAccelTime: 0.35
+  airStopTime: 0.25
+  cameraAimWeight: 0
   moveDeadzone: 0.12
-  yawTurnSpeed: 220
-  cameraAimWeight: 1
-  bankRollDegrees: 28
-  pitchTiltDegrees: 16
-  leanResponse: 12
-  minGroundClearance: 1.2
+  stickExponent: 1.3
+  verticalSpeed: 7
+  verticalAccelTime: 0.15
+  altitudeSmoothTime: 0.08
+  altitudeMaxCorrection: 3
+  ceilingSlowStart: 9.5
   softCeiling: 11
   hardCeiling: 11.5
+  ceilingMinClimb: 1.5
+  minGroundClearance: 1.2
+  obstacleLookAhead: 1
+  clearanceRiseTime: 0.1
+  obstacleRiseSpeed: 12
+  takeoffTime: 0.14
+  yawTurnSpeed: 360
+  bankRollDegrees: 15
+  pitchTiltDegrees: 10
+  leanResponse: 12
+  hoverBobHeight: 0.04
+  hoverBobRate: 1
+  hoverShadowSize: 2.6
+  hoverShadowMinScale: 0.5
+  hoverShadowColor: {r: 0.05, g: 0.06, b: 0.09, a: 1}
+  showHeightMarker: 1
   arenaHalfExtent: 22.4
-  ceilingSoftness: 1.5
   wallSoftness: 1.4
   wallSlideRetain: 0.9
   colliderHeight: 1.35
   colliderRadius: 1.05
+  airFovMin: 66
+  airFovMax: 72
+  fovSmoothTime: 0.2
+  cameraRecenter:
+    enabled: 0
+    delay: 1.5
+    degreesPerSecond: 60
+  transformFeel:
+    momentumKeep: 1
+    overspeedDecayTime: 0.35
+    overspeedTurnRate: 240
+    visualBlendTime: 0.18
+    framingSmoothTime: 0.18
+    transformClearanceCheck: 1
+    transformClearanceRadius: 1
   robotColliderHeight: 4.4
   robotColliderRadius: 0.68
   robotColliderCenter: {x: 0, y: 2.2, z: 0}

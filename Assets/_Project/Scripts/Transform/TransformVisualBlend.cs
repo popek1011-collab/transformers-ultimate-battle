@@ -42,6 +42,7 @@ namespace TransformersUltimateBattle
         readonly List<PartPose> robotParts = new List<PartPose>(16);
         readonly List<VehiclePart> vehicleParts = new List<VehiclePart>(16);
         readonly List<Transform> wheels = new List<Transform>(4);
+        readonly List<Vector3> wheelRestPositions = new List<Vector3>(4);
         readonly List<Transform> thrusters = new List<Transform>(2);
         readonly List<Vector3> thrusterRestScales = new List<Vector3>(2);
 
@@ -110,9 +111,25 @@ namespace TransformersUltimateBattle
             EnsureAltRig();
             CacheRobotParts();
             targetForm = form;
-            blendDuration = Mathf.Clamp(duration, 0.32f, 0.42f);
+            blendDuration = Mathf.Clamp(duration, 0.02f, 0.6f);
             blending = true;
             TriggerBurst();
+        }
+
+        public int WheelCount => wheels.Count;
+
+        public Vector3 WheelRestPosition(int index)
+        {
+            return wheelRestPositions[index];
+        }
+
+        /// <summary>Suspension travel, up or down from the wheel's resting place.</summary>
+        public void SetWheelOffset(int index, float offset)
+        {
+            if (index < wheels.Count && wheels[index] != null)
+            {
+                wheels[index].localPosition = wheelRestPositions[index] + Vector3.up * offset;
+            }
         }
 
         public void SpinWheels(float speed, float deltaTime)
@@ -532,6 +549,7 @@ namespace TransformersUltimateBattle
         {
             vehicleParts.Clear();
             wheels.Clear();
+            wheelRestPositions.Clear();
             thrusters.Clear();
             thrusterRestScales.Clear();
             if (leanRoot == null)
@@ -564,6 +582,7 @@ namespace TransformersUltimateBattle
                 if (wheel)
                 {
                     wheels.Add(child);
+                    wheelRestPositions.Add(child.localPosition);
                 }
 
                 if (thruster)
@@ -610,6 +629,7 @@ namespace TransformersUltimateBattle
             if (wheel)
             {
                 wheels.Add(part.transform);
+                wheelRestPositions.Add(position);
             }
 
             if (name.StartsWith("Thruster_"))
