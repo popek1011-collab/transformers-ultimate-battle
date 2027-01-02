@@ -1,6 +1,6 @@
 # Design proposal: rockets on flyer and tank alt-modes (Jan 2, 2027)
 
-**Status: proposal, pending Ryan's full approval. One decision is approved (see Decisions). No implementation prompt until he signs off on the rest.**
+**Status: approved by Ryan on January 2, 2027, pending any final review he wants. Starting numbers remain playtest values.**
 All numbers below are design judgment (starting points for playtest), not measured.
 
 ## The idea
@@ -54,9 +54,17 @@ Targets: alt-mode stays weaker than robot mode (existing rule). Sustained alt-mo
 - **No machine gun backup (approved by Ryan, Jan 2, 2027).** Kestrel, Razorwing, Mossback and Dreadnought get rockets only in vehicle/flying form, with no secondary machine gun, to keep controls simple. Robot mode keeps its current gun.
 - **Targeting (approved by Ryan, Jan 2, 2027).** Mouse and keyboard: dumb-fire. Controller with the kid-friendly profile (Kid Assist on): lock-on to the nearest enemy in front of the reticle. A standard controller without Kid Assist uses dumb-fire plus the existing controller aim assist (Ryan deferred to the designer's judgment, Jan 2, 2027).
 - **Splash targets (approved by Ryan, Jan 2, 2027).** Rocket splash hits both enemy players/bots and PvE units (troopers, guardians, the Warden), with normal damage. Still no splash damage to teammates or yourself.
+- **Ammo (approved by Ryan, Jan 2, 2027).** No ammo pickups for now; rockets use magazine plus reload only. Pickups may be added later if balance needs it.
 
 ## Open questions for Ryan
-1. **Final question:** no ammo pickups for rockets, just a magazine and reload. Yes or no? Recommendation: yes (no pickups).
+None. All questions resolved Jan 2, 2027.
+
+## Implementation details (design defaults, tune in playtest)
+- **Lock-on (Kid Assist controller only):** locks the nearest enemy (player, bot or PvE) inside a 12° cone around the reticle within 45 m, after 0.4 s on target. A ring closes on the target, then turns solid. Rockets home gently (max 90°/s turn) and can still miss a target that dodges hard. The lock drops if the target leaves the cone for 0.5 s or breaks line of sight.
+- **Bots:** bots fire rockets dumb-fire with a lead on the target's movement, prefer targets standing on caches, and won't fire inside the arming distance.
+- **Supersedes the balance pass for these alt-modes:** the PR #33 balance prompt sets alt-mode machine-gun values for Mossback, Dreadnought and Razorwing, and Kestrel keeps her tuned gun. This slice replaces all four alt-mode guns with rockets. Robot-mode guns are unchanged.
+- **Feedback:** a distinct launch whoosh, a glowing trail, a chunky team-colored explosion that fits the synth-rock sound and Hi-Fi Rush style, and a hit marker on splash hits. No camera shake for the shooter; keep it small for the target.
+- **HUD:** a rocket magazine counter (4 pips) and a reload ring replace the machine-gun ammo readout in alt-mode.
 
 ## Next step
-If Ryan approves, write one Claude prompt for this as its own slice after PR #33 (balance pass) merges, since it touches the same weapon data.
+Approved. Write one Claude prompt for this as its own slice after PR #33 (with the balance pass) merges, since it touches the same weapon data.
