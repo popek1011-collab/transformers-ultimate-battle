@@ -128,7 +128,8 @@ MonoBehaviour:
     bladeScale: 1.5
     cameraTrauma: 0.35
     hitSoundPitch: 0.95
-  cycleOrder: 000000000200000004000000
+  cycleOrder: 0000000004000000
+  hitsBeforeUppercut: 3
   cycleResetTime: 1
   overheadHoldTime: 0.3
   inputBufferTime: 0.15

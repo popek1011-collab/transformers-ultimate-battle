@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Pop-out arm melee for Robot Mode with a small move set. Tapping cycles Side Swipe, Rising Cut, and Down Chop,
+    /// Pop-out arm melee for Robot Mode with a small move set. Landed taps go Side Swipe, Down Chop, Rising Cut,
     /// with a Rising Cut whenever the target is airborne. Hold and release = Overhead Slam, and Melee out of a fast alt-mode = Lunge Stab.
     /// Swings are commitments: nothing cancels one, and taking damage before its hit window closes staggers the hero.
     /// Runs after CharacterFormController (40) and before BasicLocomotion (60) so the lunge starts at once.
@@ -47,7 +47,9 @@ namespace TransformersUltimateBattle
         /// <summary>Null is a tap: its move is picked when the swing starts.</summary>
         MeleeMoveKind? queuedMove;
         float queueTimer;
-        int cycleIndex;
+        /// <summary>Taps that landed in a row. Picks the next tap. Slams and Lunge Stabs never change it.</summary>
+        int consecutiveHits;
+        bool isTapSwing;
         float cycleTimer;
         IDamageableTarget airPick;
         float vehicleTimer;
@@ -130,7 +132,7 @@ namespace TransformersUltimateBattle
 
             BindHealth(null);
             vehicleTimer = 0f;
-            cycleIndex = 0;
+            consecutiveHits = 0;
             CancelSwing();
         }
 
@@ -163,7 +165,7 @@ namespace TransformersUltimateBattle
 
             if (!input.GameplayEnabled || (weapon != null && !weapon.CombatEnabled))
             {
-                cycleIndex = 0;
+                consecutiveHits = 0;
                 CancelSwing();
                 return;
             }
@@ -187,6 +189,7 @@ namespace TransformersUltimateBattle
 
             if (moveQueued && !IsBusy)
             {
+                isTapSwing = !queuedMove.HasValue;
                 StartSwing(queuedMove ?? PickTapMove());
             }
             else if (!IsBusy && cycleTimer > 0f)
@@ -194,7 +197,7 @@ namespace TransformersUltimateBattle
                 cycleTimer -= dt;
                 if (cycleTimer <= 0f)
                 {
-                    cycleIndex = 0;
+                    consecutiveHits = 0;
                 }
             }
         }
@@ -285,30 +288,29 @@ namespace TransformersUltimateBattle
         }
 
         /// <summary>
-        /// The next move of the tap cycle, or a Rising Cut for an airborne target. The cycle then goes on from the
-        /// move that was played. Chaining gives no bonus; it only varies the swings.
+        /// A Rising Cut for an airborne target or as the finisher of a run of hits, and otherwise the ground move for
+        /// this step of the rhythm. Hitting in a row gives no damage bonus; it only varies the swings.
         /// </summary>
         MeleeMoveKind PickTapMove()
         {
-            MeleeMoveKind[] order = Config.cycleOrder;
             airPick = PickAirTarget();
-            if (order == null || order.Length == 0)
+            if (airPick != null || consecutiveHits >= Config.hitsBeforeUppercut - 1)
             {
-                return airPick != null ? MeleeMoveKind.Uppercut : MeleeMoveKind.SideSwipe;
+                return MeleeMoveKind.Uppercut;
             }
 
-            int index = cycleIndex % order.Length;
-            if (airPick != null)
-            {
-                index = System.Array.IndexOf(order, MeleeMoveKind.Uppercut);
-                if (index < 0)
-                {
-                    return MeleeMoveKind.Uppercut;
-                }
-            }
+            MeleeMoveKind[] order = Config.cycleOrder;
+            return order == null || order.Length == 0 ? MeleeMoveKind.SideSwipe : order[consecutiveHits % order.Length];
+        }
 
-            cycleIndex = (index + 1) % order.Length;
-            return order[index];
+        /// <summary>The last hit of the rhythm starts it over.</summary>
+        void CountTapHit()
+        {
+            consecutiveHits++;
+            if (consecutiveHits >= Config.hitsBeforeUppercut)
+            {
+                consecutiveHits = 0;
+            }
         }
 
         /// <summary>The airborne enemy this tap is meant for. A grounded enemy closer to the crosshair wins.</summary>
@@ -568,6 +570,11 @@ namespace TransformersUltimateBattle
             if (swingTime >= move.startupTime && previous < move.ActiveEnd)
             {
                 StrikeTargets(move, Sweep(move, previous), Sweep(move, swingTime));
+                if (isTapSwing && !impactPlayed && swingTime >= move.ActiveEnd)
+                {
+                    // A miss. A swing interrupted before this point is neither a hit nor a miss.
+                    consecutiveHits = 0;
+                }
             }
 
             if (swingTime >= move.TotalTime && hitstopTimer <= 0f)
@@ -668,6 +675,11 @@ namespace TransformersUltimateBattle
             }
 
             impactPlayed = true;
+            if (isTapSwing)
+            {
+                CountTapHit();
+            }
+
             hitstopTimer = move.hitstopTime;
             if (hitAudio != null)
             {

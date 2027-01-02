@@ -82,23 +82,23 @@ namespace TransformersUltimateBattle
         [Min(0f)] public float damage = 45f;
 
         [Header("Move Set")]
-        [Tooltip("First tap. Fast and wide.")]
+        [Tooltip("First tap, and the tap after any miss. Fast and wide.")]
         public MeleeMove sideSwipe = new MeleeMove();
-        [Tooltip("Hold Melee, then release. Not part of the tap cycle.")]
+        [Tooltip("Hold Melee, then release. Does not change the tap rhythm.")]
         public MeleeMove overheadSlam = new MeleeMove
         {
             startupTime = 0.35f, activeTime = 0.12f, recoveryTime = 0.45f, damageScale = 1.8f, armorBreak = true, hitstopTime = 0.09f, knockbackSpeed = 6.5f,
             swingStart = new Vector2(-120f, 8f), swingEnd = new Vector2(65f, -4f), reachScale = 1.1f, sweepRadius = 0.7f, depthBelowFeet = 2f,
             color = new Color(1f, 0.3f, 0.12f, 1f), trailWidth = 1.2f, bladeScale = 1.35f, cameraTrauma = 0.5f, hitSoundPitch = 0.65f
         };
-        [Tooltip("Rising Cut: second tap, and any tap at an airborne target.")]
+        [Tooltip("Rising Cut: the finisher after enough hits in a row, and any tap at an airborne target.")]
         public MeleeMove uppercut = new MeleeMove
         {
             startupTime = 0.18f, activeTime = 0.12f, recoveryTime = 0.4f, damageScale = 1.3f, hitstopTime = 0.06f, knockbackSpeed = 2f, launchSpeed = 9f,
             swingStart = new Vector2(70f, 15f), swingEnd = new Vector2(-100f, -5f), reachScale = 0.9f, heightAboveFeet = 6.5f, lungeScale = 0.7f, riseSpeed = 13f,
             color = new Color(0.55f, 1f, 0.5f, 1f), trailWidth = 0.9f, bladeScale = 1.15f, cameraTrauma = 0.32f, hitSoundPitch = 1.6f
         };
-        [Tooltip("Third tap. A light downward swing that reaches low cars.")]
+        [Tooltip("The tap after a hit. A light downward swing that reaches low cars.")]
         public MeleeMove downChop = new MeleeMove
         {
             startupTime = 0.14f, activeTime = 0.1f, recoveryTime = 0.3f, damageScale = 1.2f, hitstopTime = 0.05f, knockbackSpeed = 4f,
@@ -113,10 +113,12 @@ namespace TransformersUltimateBattle
             color = new Color(1f, 0.95f, 0.45f, 1f), trailWidth = 0.5f, bladeScale = 1.5f, cameraTrauma = 0.35f, hitSoundPitch = 0.95f
         };
 
-        [Header("Tap Cycle")]
-        [Tooltip("Moves played by tapping Melee, in order. Uppercut is the Rising Cut.")]
-        public MeleeMoveKind[] cycleOrder = { MeleeMoveKind.SideSwipe, MeleeMoveKind.Uppercut, MeleeMoveKind.DownChop };
-        [Tooltip("Seconds after a swing's recovery before the cycle goes back to its first move.")]
+        [Header("Tap Rhythm")]
+        [Tooltip("Ground moves played by tapping Melee, one step per hit in a row. Leave the Uppercut out: it is the finisher.")]
+        public MeleeMoveKind[] cycleOrder = { MeleeMoveKind.SideSwipe, MeleeMoveKind.DownChop };
+        [Tooltip("Which hit in a row is the Rising Cut. 3 = two landed taps, then the Rising Cut. A miss starts over.")]
+        [Min(1)] public int hitsBeforeUppercut = 3;
+        [Tooltip("Seconds after a swing's recovery before the rhythm starts over.")]
         [Min(0f)] public float cycleResetTime = 1f;
 
         [Header("Input")]

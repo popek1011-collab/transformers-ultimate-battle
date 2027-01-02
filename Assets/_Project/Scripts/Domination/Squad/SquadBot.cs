@@ -17,7 +17,6 @@ namespace TransformersUltimateBattle
         const float RingOuter = 6f;
         const float RobotFireAngle = 30f;
         /// <summary>Melee targets this far above a bot get an Uppercut.</summary>
-        const float UppercutRise = 1.5f;
         const float MeleeDrop = 3.5f;
         /// <summary>A body center below this is a car, which a Down Chop suits best.</summary>
         const float LowTargetCenter = 1.2f;
@@ -1161,11 +1160,12 @@ namespace TransformersUltimateBattle
         float AirMeleeReach => Melee.uppercut.heightAboveFeet
             + Melee.uppercut.riseSpeed * Melee.uppercut.riseSpeed / (2f * HitReaction.LaunchGravity);
 
-        /// <summary>Uppercut for enemies overhead, Overhead Slam for Tanks, Down Chop for cars, and Side Swipe or Down Chop in turn for the rest.</summary>
+        /// <summary>Uppercut for airborne enemies only, Overhead Slam for Tanks, Down Chop for cars, and Side Swipe or Down Chop in turn for the rest.</summary>
         void StartSwing(float rise)
         {
             swingVictim = Target;
-            if (rise > UppercutRise)
+            bool hovering = swingVictim.IsHovering && swingVictim.AimPoint.y >= transform.position.y;
+            if (hovering || rise > Melee.airAutoPickHeight)
             {
                 swingKind = MeleeMoveKind.Uppercut;
             }
