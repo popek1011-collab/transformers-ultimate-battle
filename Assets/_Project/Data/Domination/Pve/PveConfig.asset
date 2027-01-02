@@ -48,6 +48,8 @@ MonoBehaviour:
   slamTelegraph: 1.2
   slamHeight: 2.5
   bossStayTime: 90
+  wardenFollowsCacheOwner: 1
+  wardenSwitchDelay: 1
   buffDuration: 45
   buffDamage: 1.25
   buffSpeed: 1.2

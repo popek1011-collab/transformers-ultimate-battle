@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Flicker
   team: 0
   role: 1
-  maxHealth: 85
+  maxHealth: 150
   robotSpeed: 8.5
   altSpeed: 19.5
   flies: 0

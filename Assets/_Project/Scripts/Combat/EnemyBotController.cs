@@ -193,6 +193,11 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            if (role == EnemyBotRole.AirSkirmisher)
+            {
+                impact.launchSpeed = 0f;
+            }
+
             reaction.Begin(impact);
             flashTimer = Mathf.Max(flashTimer, impact.flashTime);
         }
@@ -416,7 +421,7 @@ namespace TransformersUltimateBattle
         void MoveGround(Vector3 planarVelocity)
         {
             Vector3 motion = planarVelocity;
-            motion.y = -12f;
+            motion.y = reaction.Launched ? reaction.LiftVelocity : -12f;
             if (characterController != null && characterController.enabled)
             {
                 characterController.Move(motion * Time.deltaTime);
@@ -424,7 +429,7 @@ namespace TransformersUltimateBattle
             }
 
             Vector3 next = transform.position + planarVelocity * Time.deltaTime;
-            next.y = spawnPosition.y;
+            next.y = spawnPosition.y + reaction.LiftHeight;
             transform.position = next;
         }
 

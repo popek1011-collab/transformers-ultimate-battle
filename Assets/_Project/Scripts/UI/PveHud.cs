@@ -62,6 +62,8 @@ namespace TransformersUltimateBattle
             bossTrack.SetActive(boss != null);
             if (warning)
             {
+                bossIcon.sprite = PveShapes.Icon(PveShapes.Hexagon);
+                bossIcon.color = director.Config.neutralColor;
                 bossTitle.text = "WARNING!";
                 bossDetail.text = "FLUX CORE WARDEN AT " + director.BossCache.Letter + " IN " + Mathf.CeilToInt(director.BossArrivesIn);
                 // Pulses gently. The words carry the message, so nothing depends on the color.
@@ -70,8 +72,13 @@ namespace TransformersUltimateBattle
             else if (boss != null)
             {
                 bossTitle.text = "FLUX CORE WARDEN";
-                bossTitle.color = director.Config.amberColor;
-                bossDetail.text = string.Empty;
+                Team? side = boss.Team;
+                Color color = side.HasValue ? director.Rules.ColorFor(side) : director.Config.amberColor;
+                bossIcon.sprite = PveShapes.Icon(PveShapes.SidesFor(side));
+                bossIcon.color = side.HasValue ? color : director.Config.neutralColor;
+                bossTitle.color = color;
+                bossFill.color = color;
+                bossDetail.text = !side.HasValue ? "ATTACKS BOTH TEAMS" : side == Team.Vanguard ? "FIGHTS FOR YOUR TEAM" : "FIGHTS FOR THE ENEMY";
                 ArenaUi.SetFill(bossFill, boss.HealthShare);
             }
         }
@@ -102,9 +109,6 @@ namespace TransformersUltimateBattle
             // Same layer as the Domination HUD: under the pause overlay and the result screen.
             Canvas canvas = ArenaUi.CreateCanvas(transform, "PveHudCanvas", 92);
             bossPanel = BuildPanel(canvas.transform, "WardenPanel", -76f, out bossIcon, out bossTitle, out bossDetail, out bossTrack, out bossFill);
-            bossIcon.sprite = PveShapes.Icon(PveShapes.Hexagon);
-            bossIcon.color = director.Config.neutralColor;
-            bossFill.color = director.Config.amberColor;
             buffPanel = BuildPanel(canvas.transform, "BoostPanel", -178f, out buffIcon, out buffTitle, out buffDetail, out _, out buffFill);
         }
 

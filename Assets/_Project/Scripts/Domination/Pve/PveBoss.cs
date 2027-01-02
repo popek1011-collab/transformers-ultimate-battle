@@ -3,8 +3,8 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// The Flux Core Warden. Neutral, walks slowly around cache B, shoots, and slams the ground after marking the floor.
-    /// It attacks both teams the same way.
+    /// The Flux Core Warden. Walks slowly around cache B, shoots, and slams the ground after marking the floor. It
+    /// fights for the team that owns B, and against both teams while B is neutral.
     /// </summary>
     public sealed class PveBoss : PveUnit
     {
@@ -16,6 +16,8 @@ namespace TransformersUltimateBattle
         float slamTimer;
         float slamCharge = -1f;
         float slamPose;
+        Team? pendingSide;
+        float switchTimer;
         PveTelegraph telegraph;
 
         public override PveKind Kind => PveKind.Boss;
@@ -39,6 +41,8 @@ namespace TransformersUltimateBattle
             }
 
             telegraph.Hide();
+            pendingSide = WantedSide;
+            SetSide(pendingSide);
             Spawn(position, rotation);
         }
 
@@ -63,6 +67,7 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            TickSide(dt);
             thinkTimer -= dt;
             if (thinkTimer <= 0f)
             {
@@ -100,6 +105,44 @@ namespace TransformersUltimateBattle
 
             Walk(Approach(), dt);
             TickGun(dt, Config.bossShotDamage, Config.bossShotInterval, Config.bossShotRange);
+        }
+
+        Team? WantedSide => Config.wardenFollowsCacheOwner ? Director.BossCache.Owner : null;
+
+        /// <summary>Follows the owner of its cache after a short delay. A cache that flips back in time changes nothing.</summary>
+        void TickSide(float dt)
+        {
+            Team? wanted = WantedSide;
+            if (wanted != pendingSide)
+            {
+                pendingSide = wanted;
+                switchTimer = Config.wardenSwitchDelay;
+            }
+
+            if (pendingSide == Team)
+            {
+                return;
+            }
+
+            switchTimer -= dt;
+            if (switchTimer > 0f)
+            {
+                return;
+            }
+
+            if (slamCharge >= 0f)
+            {
+                // Its new enemies had no reason to leave the marked floor, so this slam is called off.
+                slamCharge = -1f;
+                slamTimer = Config.slamInterval;
+                telegraph.Hide();
+                Body.PoseSlam(0f, 0f);
+            }
+
+            StopShooting();
+            SetSide(pendingSide);
+            thinkTimer = 0f;
+            Director.Flash(AimPoint, Height);
         }
 
         PveTarget ChooseTarget()
@@ -155,9 +198,9 @@ namespace TransformersUltimateBattle
             for (int i = 0; i < TeamMember.Active.Count; i++)
             {
                 TeamMember member = TeamMember.Active[i];
-                if (SlamReaches(new PveTarget(member)))
+                if (member.Team != Team && SlamReaches(new PveTarget(member)))
                 {
-                    member.TakePveHit(Config.slamDamage, null, member.AimPoint);
+                    member.TakePveHit(Config.slamDamage, Team, member.AimPoint);
                 }
             }
 
@@ -165,7 +208,7 @@ namespace TransformersUltimateBattle
             for (int i = Living.Count - 1; i >= 0; i--)
             {
                 PveUnit unit = Living[i];
-                if (unit != this && unit.Team.HasValue && SlamReaches(new PveTarget(unit)))
+                if (unit != this && unit.Team.HasValue && unit.Team != Team && SlamReaches(new PveTarget(unit)))
                 {
                     unit.TakePveHit(Config.slamDamage, this);
                 }
@@ -176,7 +219,8 @@ namespace TransformersUltimateBattle
         {
             for (int i = 0; i < TeamMember.Active.Count; i++)
             {
-                if (SlamReaches(new PveTarget(TeamMember.Active[i])))
+                TeamMember member = TeamMember.Active[i];
+                if (member.Team != Team && SlamReaches(new PveTarget(member)))
                 {
                     return true;
                 }

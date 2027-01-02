@@ -13,38 +13,138 @@ MonoBehaviour:
   m_Name: Melee_Torque
   m_EditorClassIdentifier: 
   damage: 55
-  comboCount: 3
-  comboHits:
-  - windupTime: 0.08
-    activeTime: 0.13
-    recoveryTime: 0.25
-    damageScale: 0.7
-    hitstopTime: 0.07
-    knockbackSpeed: 3.5
-    meleeTrauma: 0.25
-    swingStart: {x: -40, y: 50}
-    swingEnd: {x: 35, y: -40}
-  - windupTime: 0.08
-    activeTime: 0.13
-    recoveryTime: 0.25
-    damageScale: 0.7
-    hitstopTime: 0.07
-    knockbackSpeed: 3.5
-    meleeTrauma: 0.25
-    swingStart: {x: -30, y: -45}
-    swingEnd: {x: 30, y: 50}
-  - windupTime: 0.12
-    activeTime: 0.13
+  sideSwipe:
+    startupTime: 0.1
+    activeTime: 0.1
     recoveryTime: 0.25
     damageScale: 1
-    hitstopTime: 0.1
+    armorBreak: 0
+    hitstopTime: 0.04
+    knockbackSpeed: 3
+    launchSpeed: 0
+    swingStart: {x: -5, y: 85}
+    swingEnd: {x: 15, y: -75}
+    reachScale: 1
+    sweepRadius: 1.2
+    heightAboveFeet: 3.7
+    depthBelowFeet: 1.4
+    lungeScale: 1
+    lungeThroughActive: 0
+    riseSpeed: 0
+    color: {r: 1, g: 0.55, b: 0.16, a: 1}
+    trailWidth: 0.7
+    bladeScale: 1
+    cameraTrauma: 0.2
+    hitSoundPitch: 1.2
+  overheadSlam:
+    startupTime: 0.35
+    activeTime: 0.12
+    recoveryTime: 0.45
+    damageScale: 1.8
+    armorBreak: 1
+    hitstopTime: 0.09
     knockbackSpeed: 6.5
-    meleeTrauma: 0.4
-    swingStart: {x: -95, y: 20}
-    swingEnd: {x: 55, y: -20}
-  inputBufferTime: 0.25
-  comboChainStart: 0.35
-  comboResetTime: 0.5
+    launchSpeed: 0
+    swingStart: {x: -120, y: 8}
+    swingEnd: {x: 65, y: -4}
+    reachScale: 1.1
+    sweepRadius: 0.7
+    heightAboveFeet: 3.7
+    depthBelowFeet: 2
+    lungeScale: 1
+    lungeThroughActive: 0
+    riseSpeed: 0
+    color: {r: 1, g: 0.22, b: 0.08, a: 1}
+    trailWidth: 1.2
+    bladeScale: 1.35
+    cameraTrauma: 0.5
+    hitSoundPitch: 0.65
+  uppercut:
+    startupTime: 0.18
+    activeTime: 0.12
+    recoveryTime: 0.4
+    damageScale: 1.3
+    armorBreak: 0
+    hitstopTime: 0.06
+    knockbackSpeed: 2
+    launchSpeed: 9
+    swingStart: {x: 70, y: 15}
+    swingEnd: {x: -100, y: -5}
+    reachScale: 0.9
+    sweepRadius: 1.1
+    heightAboveFeet: 6.5
+    depthBelowFeet: 1.4
+    lungeScale: 0.7
+    lungeThroughActive: 0
+    riseSpeed: 13
+    color: {r: 1, g: 0.85, b: 0.3, a: 1}
+    trailWidth: 0.9
+    bladeScale: 1.15
+    cameraTrauma: 0.32
+    hitSoundPitch: 1.6
+  downChop:
+    startupTime: 0.14
+    activeTime: 0.1
+    recoveryTime: 0.3
+    damageScale: 1.2
+    armorBreak: 0
+    hitstopTime: 0.05
+    knockbackSpeed: 4
+    launchSpeed: 0
+    swingStart: {x: -95, y: -12}
+    swingEnd: {x: 60, y: 6}
+    reachScale: 1
+    sweepRadius: 0.9
+    heightAboveFeet: 3.7
+    depthBelowFeet: 2
+    lungeScale: 1
+    lungeThroughActive: 0
+    riseSpeed: 0
+    color: {r: 1, g: 0.42, b: 0.6, a: 1}
+    trailWidth: 0.85
+    bladeScale: 1.1
+    cameraTrauma: 0.28
+    hitSoundPitch: 0.95
+  lungeStab:
+    startupTime: 0.12
+    activeTime: 0.15
+    recoveryTime: 0.35
+    damageScale: 1.4
+    armorBreak: 0
+    hitstopTime: 0.06
+    knockbackSpeed: 5
+    launchSpeed: 0
+    swingStart: {x: 15, y: 30}
+    swingEnd: {x: 0, y: 0}
+    reachScale: 1.1
+    sweepRadius: 0.8
+    heightAboveFeet: 3.7
+    depthBelowFeet: 1.4
+    lungeScale: 1.6
+    lungeThroughActive: 1
+    riseSpeed: 0
+    color: {r: 1, g: 0.95, b: 0.6, a: 1}
+    trailWidth: 0.5
+    bladeScale: 1.5
+    cameraTrauma: 0.35
+    hitSoundPitch: 0.95
+  cycleOrder: 0000000004000000
+  hitsBeforeUppercut: 3
+  cycleResetTime: 1
+  overheadHoldTime: 0.3
+  inputBufferTime: 0.15
+  airAutoPickHeight: 2
+  aimUpAngle: 20
+  lungeStabWindow: 0.35
+  lungeStabMinSpeed: 9
+  staggerDuration: 0.4
+  staggerDamageThreshold: 0
+  staggerTiltDegrees: 16
+  armorStaggerTime: 0.6
+  kidAssist: 0
+  kidHitboxScale: 1.4
+  kidStaggerDuration: 0.2
+  kidInputBufferTime: 0.3
   lungeAssistRange: 6.5
   lungeAssistAngle: 50
   lungeAssistAngleMouse: 30
@@ -58,14 +158,8 @@ MonoBehaviour:
   airMeleeVerticalSpeed: -8
   meleeTurnSpeed: 1080
   facingReturnTime: 0.1
-  meleeMoveScale: 0.7
+  meleeMoveScale: 0.3
   reach: 4.2
-  meleeSweepRadius: 1.2
-  heightAboveFeet: 3.8
-  depthBelowFeet: 1.4
-  fireCancel: 1
-  transformCancelAfterHit: 1
-  cancelDelay: 0.03
   weaponBlendTime: 0.08
   hitFlinchDegrees: 14
   hitFlashTime: 0.08
@@ -78,6 +172,5 @@ MonoBehaviour:
   cameraKickPitch: 0.5
   cameraKickYaw: 0.15
   popOutSize: {x: 0.62, y: 0.62, z: 1.1}
-  color: {r: 1, g: 0.55, b: 0.16, a: 1}
   slashTrailTime: 0.16
-  slashTrailWidth: 0.9
+  hitSoundVolume: 0.5

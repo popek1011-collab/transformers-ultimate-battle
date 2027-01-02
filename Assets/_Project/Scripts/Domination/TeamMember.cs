@@ -94,6 +94,8 @@ namespace TransformersUltimateBattle
         }
 
         public bool IsAlive => CanCapture;
+        /// <summary>In a flying alt-mode.</summary>
+        public bool IsHovering => squadBot != null ? squadBot.IsHovering : form != null && form.IsAirVehicle;
 
         void Awake()
         {

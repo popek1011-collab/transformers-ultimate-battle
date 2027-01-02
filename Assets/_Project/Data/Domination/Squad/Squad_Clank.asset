@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Clank
   team: 0
   role: 3
-  maxHealth: 95
+  maxHealth: 170
   robotSpeed: 7
   altSpeed: 16
   flies: 0

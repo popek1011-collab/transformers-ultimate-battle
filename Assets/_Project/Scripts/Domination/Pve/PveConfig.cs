@@ -78,6 +78,11 @@ namespace TransformersUltimateBattle
         [Tooltip("Seconds until the Warden leaves if nobody defeats it. Nobody gets the boost then.")]
         [Min(1f)] public float bossStayTime = 90f;
 
+        [Tooltip("On: the Warden fights for the team that owns its cache, and against everyone while the cache is neutral. Off: always neutral.")]
+        public bool wardenFollowsCacheOwner = true;
+        [Tooltip("Seconds after the cache changes hands before the Warden changes sides.")]
+        [Min(0f)] public float wardenSwitchDelay = 1f;
+
         [Header("Warden Boost (for the team with the final hit)")]
         [Min(0f)] public float buffDuration = 45f;
         [Tooltip("Damage multiplier for guns and melee. Healing and support drains are never boosted.")]

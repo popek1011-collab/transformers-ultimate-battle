@@ -12,7 +12,7 @@ namespace TransformersUltimateBattle
     {
         public static PlayerHealth Instance { get; private set; }
 
-        [SerializeField] float maxHealth = 120f;
+        [SerializeField] float maxHealth = 210f;
         [SerializeField] float regenDelay = 4f;
         [SerializeField] float regenPerSecond = 18f;
         [SerializeField] float respawnDelay = 3f;

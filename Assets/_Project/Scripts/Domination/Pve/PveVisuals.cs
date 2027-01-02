@@ -208,9 +208,10 @@ namespace TransformersUltimateBattle
         readonly List<Renderer> shell = new List<Renderer>();
         readonly List<Renderer> lights = new List<Renderer>();
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        readonly Color lightColor;
         readonly Vector3 muzzle;
 
+        Material main;
+        Color lightColor;
         Transform leftLeg;
         Transform rightLeg;
         Transform arms;
@@ -223,7 +224,7 @@ namespace TransformersUltimateBattle
             root = new GameObject("Body").transform;
             root.SetParent(owner, false);
             root.localScale = Vector3.one * (height / ModelHeight(kind));
-            Material main = director.ShellFor(team);
+            main = director.ShellFor(team);
             Material dark = director.DarkMaterial;
             Material accent = director.AccentFor(team);
             lightColor = accent.color;
@@ -275,6 +276,32 @@ namespace TransformersUltimateBattle
                     Light(root, PrimitiveType.Cube, accent, 0f, 6f, 0.6f, 0.75f, 0.2f, 0.08f);
                     break;
             }
+        }
+
+        /// <summary>Recolors the plating and the lights for another side.</summary>
+        public void SetSide(PveDirector director, Team? team)
+        {
+            Material shellMaterial = director.ShellFor(team);
+            for (int i = 0; i < shell.Count; i++)
+            {
+                if (shell[i].sharedMaterial == main)
+                {
+                    shell[i].sharedMaterial = shellMaterial;
+                }
+            }
+
+            main = shellMaterial;
+            Material accent = director.AccentFor(team);
+            lightColor = accent.color;
+            for (int i = 0; i < lights.Count; i++)
+            {
+                lights[i].sharedMaterial = accent;
+            }
+
+            // Draws the current glow again in the new color.
+            float glow = shownGlow;
+            shownGlow = -1f;
+            SetGlow(glow);
         }
 
         public Vector3 Muzzle => root.TransformPoint(muzzle);

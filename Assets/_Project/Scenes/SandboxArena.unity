@@ -6907,7 +6907,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0de0001a11e4000b10000000000001f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 120
+  maxHealth: 210
   regenDelay: 4
   regenPerSecond: 18
   respawnDelay: 3

@@ -16,6 +16,12 @@ namespace TransformersUltimateBattle
         const float RingInner = 2f;
         const float RingOuter = 6f;
         const float RobotFireAngle = 30f;
+        /// <summary>Melee targets this far above a bot get an Uppercut.</summary>
+        const float MeleeDrop = 3.5f;
+        /// <summary>A body center below this is a car, which a Down Chop suits best.</summary>
+        const float LowTargetCenter = 1.2f;
+
+        static MeleeConfig defaultMelee;
 
         /// <summary>Hits made by the player only. The flag is true for a knockout.</summary>
         public static event Action<SquadBot, bool> HitByPlayer;
@@ -76,6 +82,13 @@ namespace TransformersUltimateBattle
         float spread;
         float meleeReadyAt;
         bool inMelee;
+        bool swinging;
+        bool swingLanded;
+        bool chopNext;
+        MeleeMoveKind swingKind;
+        float swingTime;
+        float swingFreeze;
+        TeamMember swingVictim;
         float beamTimer;
         float groundedFight;
 
@@ -100,7 +113,27 @@ namespace TransformersUltimateBattle
         Vector3 FoePosition => Target != null ? Target.transform.position : pveTarget.transform.position;
         Vector3 FoeAimPoint => Target != null ? Target.AimPoint : pveTarget.AimPoint;
         Vector3 FoeVelocity => Target != null ? Target.Velocity : pveTarget.Velocity;
+        public bool IsHovering => Flying;
         bool Flying => alt && character.flies;
+        MeleeMove SwingMove => Melee.GetMove(swingKind);
+        MeleeConfig Melee
+        {
+            get
+            {
+                if (character.melee != null)
+                {
+                    return character.melee;
+                }
+
+                if (defaultMelee == null)
+                {
+                    defaultMelee = ScriptableObject.CreateInstance<MeleeConfig>();
+                }
+
+                return defaultMelee;
+            }
+        }
+
         WeaponConfig Weapon => alt ? character.altWeapon : character.robotWeapon;
 
         public void Setup(SquadMatchSetup owner, SquadCharacterConfig config, float firstDecision)
@@ -214,6 +247,13 @@ namespace TransformersUltimateBattle
             {
                 KnockOut();
             }
+            else if (swinging && swingTime < SwingMove.ActiveEnd && amount > Melee.staggerDamageThreshold)
+            {
+                // Same rule as the heroes: a hit during startup or active frames interrupts the swing.
+                StopSwing();
+                inMelee = false;
+                reaction.Stagger(Melee.StaggerDuration, Melee.staggerTiltDegrees, -transform.forward);
+            }
 
             return true;
         }
@@ -222,7 +262,18 @@ namespace TransformersUltimateBattle
         {
             if (alive)
             {
-                squad.Sparks(AimPoint, 8);
+                bool armorBroken = impact.armorBreak && Role == SquadRole.Tank;
+                squad.Sparks(AimPoint, armorBroken ? 20 : 8);
+                if (armorBroken)
+                {
+                    impact.reactionTime = Mathf.Max(impact.reactionTime, impact.staggerTime);
+                }
+
+                if (Flying)
+                {
+                    impact.launchSpeed = 0f;
+                }
+
                 reaction.Begin(impact);
             }
         }
@@ -247,6 +298,7 @@ namespace TransformersUltimateBattle
             ally = null;
             reaction.RestorePose(transform);
             reaction.Clear();
+            StopSwing();
             StopAttack();
             body.Hide();
             controller.enabled = false;
@@ -511,11 +563,17 @@ namespace TransformersUltimateBattle
                 Vector3 enemy = Target.transform.position;
                 // An unfinished capture comes first, so only enemies at the ring itself pull the Brawler away.
                 float leash = owned ? config.chaseDistance : squad.Rules.captureRadius + 1f;
-                if (Planar(enemy, anchor) <= leash && Planar(transform.position, anchor) <= config.chaseDistance + 3f && enemy.y - transform.position.y < 3f)
+                if (Planar(enemy, anchor) <= leash && Planar(transform.position, anchor) <= config.chaseDistance + 3f && enemy.y - transform.position.y < AirMeleeReach)
                 {
                     Vector3 away = transform.position - enemy;
                     away.y = 0f;
                     goal = enemy + away.normalized * (character.meleeReach * 0.65f);
+                    if (enemy.y - transform.position.y > 3f)
+                    {
+                        // Waits on the ground below a hovering enemy.
+                        goal.y = transform.position.y;
+                    }
+
                     return;
                 }
             }
@@ -527,7 +585,7 @@ namespace TransformersUltimateBattle
         void AvoidSlam()
         {
             PveBoss boss = PveDirector.Instance != null ? PveDirector.Instance.Boss : null;
-            if (boss == null || !boss.IsSlamming || Flying)
+            if (boss == null || !boss.IsSlamming || boss.Team == Team || Flying)
             {
                 return;
             }
@@ -678,7 +736,7 @@ namespace TransformersUltimateBattle
                 wantAlt = false;
             }
 
-            if (wantAlt != alt && formTime >= config.minFormTime)
+            if (wantAlt != alt && formTime >= config.minFormTime && !swinging)
             {
                 SetForm(wantAlt);
                 squad.Sparks(AimPoint, 6);
@@ -782,6 +840,11 @@ namespace TransformersUltimateBattle
                 wish *= 0.35f;
             }
 
+            if (swinging)
+            {
+                wish *= Melee.meleeMoveScale;
+            }
+
             if (reaction.Sliding || reaction.Stunned)
             {
                 planar = reaction.KnockbackVelocity;
@@ -845,6 +908,12 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            if (reaction.Launched)
+            {
+                vertical = reaction.LiftVelocity;
+                return;
+            }
+
             vertical = controller.isGrounded ? -6f : Mathf.Max(-45f, Mathf.Min(vertical, 0f) - config.gravity * dt);
         }
 
@@ -890,7 +959,9 @@ namespace TransformersUltimateBattle
             }
 
             look.y = 0f;
-            if (look.sqrMagnitude > 0.2f && !reaction.Stunned)
+            // A swing can only be aimed during its startup.
+            bool committed = swinging && swingTime >= SwingMove.startupTime;
+            if (look.sqrMagnitude > 0.2f && !reaction.Stunned && !committed)
             {
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(look, Vector3.up), (alt ? config.altTurnSpeed : config.robotTurnSpeed) * dt);
             }
@@ -967,6 +1038,12 @@ namespace TransformersUltimateBattle
             if (weapon != null)
             {
                 spread = Mathf.MoveTowards(spread, weapon.spreadDegrees, weapon.spreadRecoveryRate * dt);
+            }
+
+            if (swinging)
+            {
+                TickSwing(dt);
+                return;
             }
 
             bool ready = FoeInSight && !reaction.Stunned;
@@ -1053,8 +1130,8 @@ namespace TransformersUltimateBattle
                 return false;
             }
 
-            Vector3 enemy = Target.transform.position;
-            if (Planar(transform.position, enemy) > character.meleeReach || Mathf.Abs(enemy.y - transform.position.y) > 3.5f)
+            float rise = Target.transform.position.y - transform.position.y;
+            if (Planar(transform.position, Target.transform.position) > character.meleeReach || rise < -MeleeDrop || rise > AirMeleeReach)
             {
                 return false;
             }
@@ -1075,29 +1152,131 @@ namespace TransformersUltimateBattle
             }
 
             meleeReadyAt = Time.time + character.meleeInterval;
-            body.Swing();
-            member.NotifyAttacked();
-            TeamMember victim = Target;
-            if (victim.TakeHit(character.meleeDamage, member, victim.AimPoint))
+            StartSwing(rise);
+            return true;
+        }
+
+        /// <summary>Highest enemy an Uppercut can reach, including the bot's own hop.</summary>
+        float AirMeleeReach => Melee.uppercut.heightAboveFeet
+            + Melee.uppercut.riseSpeed * Melee.uppercut.riseSpeed / (2f * HitReaction.LaunchGravity);
+
+        /// <summary>Uppercut for airborne enemies only, Overhead Slam for Tanks, Down Chop for cars, and Side Swipe or Down Chop in turn for the rest.</summary>
+        void StartSwing(float rise)
+        {
+            swingVictim = Target;
+            bool hovering = swingVictim.IsHovering && swingVictim.AimPoint.y >= transform.position.y;
+            if (hovering || rise > Melee.airAutoPickHeight)
             {
-                squad.Sparks(victim.AimPoint, 10);
-                if (victim.SquadBot != null)
+                swingKind = MeleeMoveKind.Uppercut;
+            }
+            else
+            {
+                bool tank = swingVictim.SquadBot != null && swingVictim.SquadBot.Role == SquadRole.Tank;
+                bool low = swingVictim.AimPoint.y - swingVictim.transform.position.y < LowTargetCenter;
+                if (tank)
                 {
-                    Vector3 push = enemy - transform.position;
-                    push.y = 0f;
-                    victim.SquadBot.ApplyMeleeHit(new MeleeImpact
-                    {
-                        direction = push.sqrMagnitude > 0.01f ? push.normalized : transform.forward,
-                        hitstopTime = 0.05f,
-                        reactionTime = 0.12f,
-                        flinchDegrees = 9f,
-                        knockbackSpeed = config.meleeKnockback,
-                        knockbackTime = 0.2f
-                    });
+                    swingKind = MeleeMoveKind.OverheadSlam;
+                }
+                else
+                {
+                    swingKind = low || chopNext ? MeleeMoveKind.DownChop : MeleeMoveKind.SideSwipe;
+                    chopNext = swingKind == MeleeMoveKind.SideSwipe;
                 }
             }
 
-            return true;
+            swinging = true;
+            swingLanded = false;
+            swingTime = 0f;
+            swingFreeze = 0f;
+            member.NotifyAttacked();
+            if (rise > MeleeDrop && SwingMove.riseSpeed > 0f)
+            {
+                reaction.Launch(SwingMove.riseSpeed);
+            }
+        }
+
+        /// <summary>Plays the whole swing. Only a stagger or a knockout can end it early.</summary>
+        void TickSwing(float dt)
+        {
+            if (swingFreeze > 0f)
+            {
+                swingFreeze -= dt;
+                return;
+            }
+
+            MeleeMove move = SwingMove;
+            float previous = swingTime;
+            swingTime += dt;
+            // Interval test, so a slow frame can never step over the whole active window.
+            if (!swingLanded && swingTime >= move.startupTime && previous < move.ActiveEnd)
+            {
+                TryLandSwing(move);
+            }
+
+            if (swingTime >= move.TotalTime)
+            {
+                StopSwing();
+                return;
+            }
+
+            body.PoseSwing(swingKind, move, swingTime);
+            body.SetGlow(swingTime < move.ActiveEnd ? 1f : 0f);
+        }
+
+        void TryLandSwing(MeleeMove move)
+        {
+            if (swingVictim == null || !swingVictim.IsAlive)
+            {
+                return;
+            }
+
+            Vector3 push = swingVictim.transform.position - transform.position;
+            float rise = push.y;
+            push.y = 0f;
+            float halfArc = Mathf.Max(Mathf.Abs(move.swingStart.y), Mathf.Abs(move.swingEnd.y)) + 25f;
+            if (push.magnitude > character.meleeReach * move.reachScale
+                || rise < -MeleeDrop || rise > move.heightAboveFeet
+                || (push.sqrMagnitude > 2f && Vector3.Angle(transform.forward, push) > halfArc)
+                || !CanSee(swingVictim))
+            {
+                return;
+            }
+
+            swingLanded = true;
+            if (!swingVictim.TakeHit(character.meleeDamage * move.damageScale, member, swingVictim.AimPoint))
+            {
+                return;
+            }
+
+            swingFreeze = move.hitstopTime;
+            squad.Sparks(swingVictim.AimPoint, 10);
+            if (swingVictim.SquadBot != null)
+            {
+                swingVictim.SquadBot.ApplyMeleeHit(new MeleeImpact
+                {
+                    direction = push.sqrMagnitude > 0.01f ? push.normalized : transform.forward,
+                    hitstopTime = move.hitstopTime,
+                    reactionTime = Melee.hitReactionTime,
+                    flinchDegrees = 9f,
+                    // The match config sets the Side Swipe push; other moves scale from there.
+                    knockbackSpeed = config.meleeKnockback * move.knockbackSpeed / Mathf.Max(0.1f, Melee.sideSwipe.knockbackSpeed),
+                    knockbackTime = 0.2f,
+                    launchSpeed = move.launchSpeed,
+                    armorBreak = move.armorBreak,
+                    staggerTime = Melee.armorStaggerTime
+                });
+            }
+        }
+
+        void StopSwing()
+        {
+            if (swinging)
+            {
+                swinging = false;
+                swingVictim = null;
+                body.ClearSwing();
+                body.SetGlow(0f);
+            }
         }
 
         /// <summary>Returns true while a teammate needs healing. Supports do not shoot then.</summary>

@@ -246,12 +246,12 @@ namespace TransformersUltimateBattle
 
         /// <summary>
         /// Lets a few bots go after the Warden. Bots already working at its cache come first, then the nearest free
-        /// ones. Everybody else keeps to the caches.
+        /// ones. Everybody else keeps to the caches. A Warden on this team's side is left alone.
         /// </summary>
         void PickRaiders()
         {
             PveDirector pve = PveDirector.Instance;
-            bool active = pve != null && pve.Boss != null;
+            bool active = pve != null && pve.Boss != null && pve.Boss.Team != team;
             int slots = active ? pve.Config.bossBotsPerTeam : 0;
             int cache = active ? System.Array.IndexOf(caches, pve.BossCache) : -1;
             for (int i = 0; i < bots.Count; i++)

@@ -81,6 +81,10 @@ namespace TransformersUltimateBattle
                 transform.position = spawnPosition + offset;
             }
 
+            Vector3 position = transform.position;
+            position.y = spawnPosition.y + reaction.LiftHeight;
+            transform.position = position;
+
             if (flashTimer > 0f)
             {
                 flashTimer -= Time.deltaTime;
@@ -103,7 +107,7 @@ namespace TransformersUltimateBattle
             }
         }
 
-        /// <summary>Dummies flinch and freeze like bots, but stay planted instead of sliding away.</summary>
+        /// <summary>Dummies flinch and freeze like bots, and hop when uppercut, but never slide away.</summary>
         public void ApplyMeleeHit(MeleeImpact impact)
         {
             if (!alive)

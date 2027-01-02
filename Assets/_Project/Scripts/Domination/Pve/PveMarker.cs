@@ -5,7 +5,7 @@ namespace TransformersUltimateBattle
 {
     /// <summary>
     /// Floor ring and overhead health bar for one PvE unit. Neutral units get a white and amber hexagon, Vanguard
-    /// troopers a blue circle, and Syndicate troopers a magenta diamond.
+    /// troopers a blue circle, and Syndicate troopers a magenta diamond. The Warden takes the look of its current side.
     /// </summary>
     [DefaultExecutionOrder(150)]
     public sealed class PveMarker : MonoBehaviour
@@ -19,7 +19,11 @@ namespace TransformersUltimateBattle
         PveDirector director;
         Canvas canvas;
         Transform plate;
+        Image rim;
+        Image icon;
         Image fill;
+        MeshFilter ringShape;
+        Renderer ringRenderer;
         Camera view;
         ThirdPersonCameraRig rig;
         float timer;
@@ -28,14 +32,12 @@ namespace TransformersUltimateBattle
         {
             unit = owner;
             director = source;
-            int sides = PveShapes.SidesFor(owner.Team);
-            Color color = source.AccentFor(owner.Team).color;
-            Color iconColor = owner.Team.HasValue ? color : source.Config.neutralColor;
-
             float size = owner.Kind == PveKind.Boss ? 2.6f : owner.Kind == PveKind.Guardian ? 1.7f : 1.15f;
-            Transform ring = PveShapes.AddMesh(transform, "Ring", PveShapes.Ring(sides), source.AccentFor(owner.Team), false);
+            Transform ring = PveShapes.AddMesh(transform, "Ring", PveShapes.Ring(PveShapes.SidesFor(owner.Team)), source.AccentFor(owner.Team), false);
             ring.localPosition = new Vector3(0f, 0.09f, 0f);
             ring.localScale = new Vector3(size, 1f, size);
+            ringShape = ring.GetComponent<MeshFilter>();
+            ringRenderer = ring.GetComponent<Renderer>();
 
             var plateObject = new GameObject("Marker", typeof(RectTransform), typeof(Canvas));
             plate = plateObject.transform;
@@ -45,17 +47,28 @@ namespace TransformersUltimateBattle
             canvas.sortingOrder = 11;
             canvas.enabled = false;
             plateObject.GetComponent<RectTransform>().sizeDelta = new Vector2(200f, 90f);
-            if (!owner.Team.HasValue)
-            {
-                // Amber rim around the white hexagon.
-                ArenaUi.CreatePanel(plate, "IconRim", color, new Vector2(0f, 18f), new Vector2(48f, 48f), Middle).sprite = PveShapes.Icon(sides);
-            }
-
-            ArenaUi.CreatePanel(plate, "Icon", iconColor, new Vector2(0f, 18f), new Vector2(34f, 34f), Middle).sprite = PveShapes.Icon(sides);
+            // Amber rim around the white hexagon of a neutral unit.
+            rim = ArenaUi.CreatePanel(plate, "IconRim", Color.white, new Vector2(0f, 18f), new Vector2(48f, 48f), Middle);
+            icon = ArenaUi.CreatePanel(plate, "Icon", Color.white, new Vector2(0f, 18f), new Vector2(34f, 34f), Middle);
             Image back = ArenaUi.CreatePanel(plate, "HealthBack", new Color(0.05f, 0.06f, 0.09f, 0.9f), new Vector2(0f, -20f), new Vector2(128f, 16f), Middle);
             Image track = ArenaUi.CreatePanel(back.transform, "Track", new Color(0.2f, 0.22f, 0.27f, 1f), Vector2.zero, new Vector2(120f, 9f), Middle);
-            fill = ArenaUi.CreatePanel(track.transform, "Fill", color, Vector2.zero, Vector2.zero, Middle);
+            fill = ArenaUi.CreatePanel(track.transform, "Fill", Color.white, Vector2.zero, Vector2.zero, Middle);
             ArenaUi.SetFill(fill, 1f);
+            SetSide(owner.Team);
+        }
+
+        public void SetSide(Team? side)
+        {
+            int sides = PveShapes.SidesFor(side);
+            Material accent = director.AccentFor(side);
+            ringShape.sharedMesh = PveShapes.Ring(sides);
+            ringRenderer.sharedMaterial = accent;
+            rim.gameObject.SetActive(!side.HasValue);
+            rim.sprite = PveShapes.Icon(sides);
+            rim.color = accent.color;
+            icon.sprite = rim.sprite;
+            icon.color = side.HasValue ? accent.color : director.Config.neutralColor;
+            fill.color = accent.color;
         }
 
         void LateUpdate()
