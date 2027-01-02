@@ -38,6 +38,7 @@ namespace TransformersUltimateBattle
         Text vanguardScore;
         Text syndicateScore;
         Text clock;
+        Text target;
         GameObject intro;
         float introTimer;
         CacheView[] views = new CacheView[0];
@@ -45,12 +46,16 @@ namespace TransformersUltimateBattle
 
         GameObject resultRoot;
         Text resultTitle;
+        Text resultLine;
+        Text resultScore;
         Text resultDetail;
         Image[] buttonImages;
         Text[] buttonLabels;
         int selectedButton;
         float acceptInputAt;
         float nextNavTime;
+        bool navReleased;
+        bool leaving;
 
         void Awake()
         {
@@ -67,6 +72,7 @@ namespace TransformersUltimateBattle
 
             BuildHud();
             BuildResult();
+            gameObject.AddComponent<MatchFlowBanner>().Setup(match);
         }
 
         void OnEnable()
@@ -89,11 +95,10 @@ namespace TransformersUltimateBattle
         {
             RefreshScores();
             RefreshCaches();
-            if (introTimer > 0f)
-            {
-                introTimer -= Time.deltaTime;
-                intro.SetActive(introTimer > 0f && !resultRoot.activeSelf);
-            }
+            // The countdown has its own tip, so this one waits for GO.
+            bool playing = match.Phase == MatchPhase.Playing;
+            introTimer -= playing ? Time.deltaTime : 0f;
+            intro.SetActive(playing && introTimer > 0f);
 
             if (resultRoot.activeSelf)
             {
@@ -110,6 +115,7 @@ namespace TransformersUltimateBattle
         {
             vanguardScore.text = match.ScoreFor(Team.Vanguard).ToString();
             syndicateScore.text = match.ScoreFor(Team.Syndicate).ToString();
+            target.text = "FIRST TO " + match.Config.targetScore;
             if (!match.Config.useMatchTimer)
             {
                 clock.text = string.Empty;
@@ -117,7 +123,12 @@ namespace TransformersUltimateBattle
             }
 
             int seconds = Mathf.CeilToInt(match.TimeRemaining);
-            clock.text = (seconds / 60) + ":" + (seconds % 60).ToString("00");
+            clock.text = ClockText(seconds);
+        }
+
+        static string ClockText(int seconds)
+        {
+            return (seconds / 60) + ":" + (seconds % 60).ToString("00");
         }
 
         void RefreshCaches()
@@ -193,43 +204,49 @@ namespace TransformersUltimateBattle
             }
 
             DominationConfig config = match.Config;
-            string winner;
-            if (outcome == MatchOutcome.VanguardWins)
-            {
-                resultTitle.text = "VICTORY!";
-                resultTitle.color = config.vanguardColor;
-                winner = "VANGUARD WINS";
-            }
-            else if (outcome == MatchOutcome.SyndicateWins)
-            {
-                resultTitle.text = "DEFEAT";
-                resultTitle.color = config.syndicateColor;
-                winner = "SYNDICATE WINS";
-            }
-            else
+            if (outcome == MatchOutcome.Draw)
             {
                 resultTitle.text = "DRAW";
                 resultTitle.color = config.contestedColor;
-                winner = "NO WINNER THIS TIME";
+                resultLine.text = "So close! Nobody wins this time.";
+            }
+            else
+            {
+                Team winner = outcome == MatchOutcome.VanguardWins ? Team.Vanguard : Team.Syndicate;
+                bool won = winner == PlayerTeam();
+                resultTitle.text = won ? "VICTORY!" : "DEFEAT";
+                resultTitle.color = config.ColorFor(winner);
+                resultLine.text = won ? "Great job! Your team wins." : "Good fight! Try again.";
             }
 
-            resultDetail.text = winner + "\n\nVANGUARD  " + match.ScoreFor(Team.Vanguard) + "   -   " + match.ScoreFor(Team.Syndicate) + "  SYNDICATE";
+            resultScore.text = "VANGUARD  " + match.ScoreFor(Team.Vanguard) + "   -   " + match.ScoreFor(Team.Syndicate) + "  SYNDICATE";
+            string reason = match.EndReason == MatchEndReason.TimeUp ? "Time is up" : "Target score of " + config.targetScore + " reached";
+            resultDetail.text = reason + "      Match time  " + ClockText(Mathf.FloorToInt(match.ElapsedTime));
             intro.SetActive(false);
             resultRoot.SetActive(true);
             acceptInputAt = Time.unscaledTime + config.resultInputDelay;
+            navReleased = false;
             SelectButton(0);
+        }
+
+        Team PlayerTeam()
+        {
+            GameObject hero = switcher != null ? switcher.ActivePlayer : null;
+            return hero != null && hero.TryGetComponent(out TeamMember member) ? member.Team : Team.Vanguard;
         }
 
         void TickResultInput()
         {
-            if (Time.unscaledTime < acceptInputAt)
+            if (leaving || Time.unscaledTime < acceptInputAt)
             {
                 return;
             }
 
-            if (Time.unscaledTime >= nextNavTime)
+            int move = PauseControlsOverlay.ReadNavMove();
+            // A stick still held from driving must be let go first, or it would walk away from REMATCH.
+            navReleased |= move == 0;
+            if (navReleased && Time.unscaledTime >= nextNavTime)
             {
-                int move = PauseControlsOverlay.ReadNavMove();
                 if (move != 0)
                 {
                     nextNavTime = Time.unscaledTime + NavRepeat;
@@ -258,9 +275,10 @@ namespace TransformersUltimateBattle
                 return;
             }
 
+            leaving = true;
             if (selectedButton == 0)
             {
-                ArenaSession.Reload();
+                match.RequestRematch();
             }
             else if (selectedButton == 1)
             {
@@ -303,7 +321,7 @@ namespace TransformersUltimateBattle
             BuildTeam(panel, "VANGUARD", -134f, config.vanguardColor, out vanguardScore);
             BuildTeam(panel, "SYNDICATE", 134f, config.syndicateColor, out syndicateScore);
             clock = ArenaUi.CreateLabel(panel, "Clock", 38, TextAnchor.MiddleCenter, new Vector2(0f, -56f), new Vector2(110f, 48f), Top);
-            ArenaUi.CreateLabel(panel, "Target", 20, TextAnchor.MiddleCenter, new Vector2(0f, -116f), new Vector2(240f, 28f), Top).text = "FIRST TO " + config.targetScore;
+            target = ArenaUi.CreateLabel(panel, "Target", 20, TextAnchor.MiddleCenter, new Vector2(0f, -116f), new Vector2(240f, 28f), Top);
 
             for (int i = 0; i < views.Length; i++)
             {
@@ -320,7 +338,7 @@ namespace TransformersUltimateBattle
             tip.text = "Stand in a Flux Core ring to capture it.";
             tip.color = config.contestedColor;
             introTimer = config.introSeconds;
-            intro.SetActive(introTimer > 0f);
+            intro.SetActive(false);
         }
 
         static void BuildTeam(Transform panel, string teamName, float x, Color color, out Text scoreLabel)
@@ -364,23 +382,28 @@ namespace TransformersUltimateBattle
             ArenaUi.Stretch(resultRoot.GetComponent<RectTransform>());
             Image dim = ArenaUi.CreatePanel(resultRoot.transform, "Dim", new Color(0.02f, 0.03f, 0.05f, 0.78f), Vector2.zero, Vector2.zero, Middle);
             ArenaUi.Stretch(dim.rectTransform);
-            Transform panel = ArenaUi.CreatePanel(resultRoot.transform, "Panel", new Color(0.07f, 0.09f, 0.13f, 0.97f), Vector2.zero, new Vector2(900f, 620f), Middle).transform;
-            resultTitle = ArenaUi.CreateLabel(panel, "Title", 92, TextAnchor.MiddleCenter, new Vector2(0f, 210f), new Vector2(860f, 110f), Middle);
+            Transform panel = ArenaUi.CreatePanel(resultRoot.transform, "Panel", new Color(0.07f, 0.09f, 0.13f, 0.97f), Vector2.zero, new Vector2(900f, 720f), Middle).transform;
+            resultTitle = ArenaUi.CreateLabel(panel, "Title", 92, TextAnchor.MiddleCenter, new Vector2(0f, 270f), new Vector2(860f, 110f), Middle);
             resultTitle.fontStyle = FontStyle.Bold;
-            resultDetail = ArenaUi.CreateLabel(panel, "Detail", 34, TextAnchor.MiddleCenter, new Vector2(0f, 65f), new Vector2(860f, 140f), Middle);
+            resultLine = ArenaUi.CreateLabel(panel, "Line", 34, TextAnchor.MiddleCenter, new Vector2(0f, 188f), new Vector2(860f, 44f), Middle);
+            resultScore = ArenaUi.CreateLabel(panel, "Score", 42, TextAnchor.MiddleCenter, new Vector2(0f, 124f), new Vector2(860f, 54f), Middle);
+            resultScore.fontStyle = FontStyle.Bold;
+            resultDetail = ArenaUi.CreateLabel(panel, "Detail", 26, TextAnchor.MiddleCenter, new Vector2(0f, 72f), new Vector2(860f, 36f), Middle);
 
-            string[] labels = { "PLAY AGAIN", "CHANGE HERO", "QUIT GAME" };
+            string[] labels = { "REMATCH", "CHANGE HERO", "QUIT GAME" };
             buttonImages = new Image[labels.Length];
             buttonLabels = new Text[labels.Length];
             for (int i = 0; i < labels.Length; i++)
             {
-                buttonImages[i] = ArenaUi.CreatePanel(panel, labels[i], ButtonIdle, new Vector2(0f, -55f - i * 80f), new Vector2(440f, 70f), Middle);
-                buttonLabels[i] = ArenaUi.CreateLabel(buttonImages[i].transform, "Label", 30, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(420f, 60f), Middle);
+                bool big = i == 0;
+                Vector2 size = big ? new Vector2(560f, 110f) : new Vector2(440f, 70f);
+                buttonImages[i] = ArenaUi.CreatePanel(panel, labels[i], ButtonIdle, new Vector2(0f, big ? -32f : -60f - i * 82f), size, Middle);
+                buttonLabels[i] = ArenaUi.CreateLabel(buttonImages[i].transform, "Label", big ? 48 : 30, TextAnchor.MiddleCenter, Vector2.zero, size, Middle);
                 buttonLabels[i].text = labels[i];
                 buttonLabels[i].fontStyle = FontStyle.Bold;
             }
 
-            ArenaUi.CreateLabel(panel, "Footer", 18, TextAnchor.MiddleCenter, new Vector2(0f, -270f), new Vector2(860f, 28f), Middle).text = "Arrows / D-Pad to choose    Enter / A to confirm    or click";
+            ArenaUi.CreateLabel(panel, "Footer", 18, TextAnchor.MiddleCenter, new Vector2(0f, -318f), new Vector2(860f, 28f), Middle).text = "Arrows / D-Pad to choose    Enter / A to confirm    or click";
             resultRoot.SetActive(false);
         }
     }

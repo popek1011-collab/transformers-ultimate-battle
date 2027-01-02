@@ -120,7 +120,7 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            bool show = health != null && health.IsRespawning;
+            bool show = health != null && health.IsRespawning && !GamePauseState.IsMatchOver;
             respawnLabel.enabled = show;
             if (show)
             {
@@ -136,6 +136,12 @@ namespace TransformersUltimateBattle
             }
 
             float alpha = 0f;
+            if (GamePauseState.IsMatchOver)
+            {
+                // Time has stopped, so the flash would never fade by itself.
+                vignetteTimer = 0f;
+            }
+
             if (vignetteTimer > 0f)
             {
                 vignetteTimer -= Time.deltaTime;

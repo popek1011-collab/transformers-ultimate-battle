@@ -30,6 +30,7 @@ namespace TransformersUltimateBattle
         [Min(5f)] public float matchDuration = 480f;
 
         [Header("Respawn")]
+        [Tooltip("Not used in Domination matches any more: MatchFlowConfig sets the delay as the match progresses.")]
         [Range(3f, 5f)] public float playerRespawnDelay = 3f;
 
         [Header("Syndicate Bots")]
@@ -53,6 +54,31 @@ namespace TransformersUltimateBattle
         [Min(0f)] public float resultInputDelay = 0.8f;
         [Tooltip("The floating letter hides when the camera is this close, to keep the crosshair clear.")]
         [Min(0f)] public float labelHideDistance = 14f;
+
+        /// <summary>Takes over every value of another config. Used for the copy that runs a match.</summary>
+        public void CopyFrom(DominationConfig source)
+        {
+            captureRadius = source.captureRadius;
+            captureHeight = source.captureHeight;
+            captureDepth = source.captureDepth;
+            captureTime = source.captureTime;
+            neutralizeTime = source.neutralizeTime;
+            basePointsPerSecond = source.basePointsPerSecond;
+            cacheMultipliers = source.cacheMultipliers;
+            targetScore = source.targetScore;
+            useMatchTimer = source.useMatchTimer;
+            matchDuration = source.matchDuration;
+            playerRespawnDelay = source.playerRespawnDelay;
+            enableSyndicateBots = source.enableSyndicateBots;
+            airArenaHalfExtent = source.airArenaHalfExtent;
+            vanguardColor = source.vanguardColor;
+            syndicateColor = source.syndicateColor;
+            neutralColor = source.neutralColor;
+            contestedColor = source.contestedColor;
+            introSeconds = source.introSeconds;
+            resultInputDelay = source.resultInputDelay;
+            labelHideDistance = source.labelHideDistance;
+        }
 
         public float ScorePerSecond(int cachesHeld)
         {

@@ -5,7 +5,7 @@ namespace TransformersUltimateBattle
 {
     /// <summary>
     /// Shared hero health pool for Torque and Kestrel. Survives character swap,
-    /// regenerates out of combat, and runs a clean 3-second respawn at the Hero Spawn Point.
+    /// regenerates out of combat, and runs a clean timed respawn at the Hero Spawn Point.
     /// </summary>
     [DefaultExecutionOrder(-20)]
     public sealed class PlayerHealth : MonoBehaviour
@@ -115,6 +115,12 @@ namespace TransformersUltimateBattle
         public void SetTeamSpawn(Transform spawnPoint, float delay)
         {
             heroSpawnPoint = spawnPoint;
+            respawnDelay = delay;
+        }
+
+        /// <summary>Delay for the next knockout. A respawn that is already running keeps the one it started with.</summary>
+        public void SetRespawnDelay(float delay)
+        {
             respawnDelay = delay;
         }
 

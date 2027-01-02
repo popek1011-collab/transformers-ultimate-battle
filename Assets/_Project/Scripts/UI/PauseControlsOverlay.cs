@@ -100,7 +100,8 @@ namespace TransformersUltimateBattle
         void SetPaused(bool paused, bool silent)
         {
             GamePauseState.SetPaused(paused);
-            Time.timeScale = paused ? 0f : 1f;
+            // Closing the menu during the countdown goes back to the countdown, not into the match.
+            Time.timeScale = paused || GamePauseState.IsCountdown ? 0f : 1f;
             overlayVisible = paused;
             if (overlayRoot != null)
             {
@@ -126,7 +127,7 @@ namespace TransformersUltimateBattle
         void ApplyGameplayLock(bool paused)
         {
             bool respawning = PlayerHealth.Instance != null && PlayerHealth.Instance.IsRespawning;
-            ArenaSession.SetHeroesLocked(paused || respawning);
+            ArenaSession.SetHeroesLocked(paused || respawning || GamePauseState.IsCountdown);
         }
 
         void ApplyCursor(bool paused)
