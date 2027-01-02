@@ -61,11 +61,14 @@ namespace MetalShift.Tests
             Game.CallStatic("SquadMatchSetup", "ForgetChoices");
             if (setup.skipPanel)
             {
-                // The one place that knows how the game stores the chosen hero.
+                // The one place that knows how the game stores the chosen hero and difficulty.
                 Assert.That(setup.hero, Is.EqualTo("Torque").Or.EqualTo("Kestrel"), "This hero cannot be played yet.");
                 Game.SetStatic("SquadMatchSetup", "hasChosen", true);
-                Game.SetStatic("SquadMatchSetup", "choseKestrel", setup.hero == "Kestrel");
-                Game.SetStatic("SquadMatchSetup", "choseNormal", setup.normal);
+                // ForgetChoices has just put full 5v5 teams back, so only these two need setting.
+                object choices = Game.GetStatic<object>("SquadMatchSetup", "choices");
+                choices.Set("kestrel", setup.hero == "Kestrel");
+                choices.Set("normal", setup.normal);
+                Game.SetStatic("SquadMatchSetup", "choices", choices);
             }
 
 #if UNITY_EDITOR
