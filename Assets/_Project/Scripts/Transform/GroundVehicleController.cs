@@ -3,7 +3,7 @@ using UnityEngine;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Family-friendly arcade car: camera-guided steering, punchy launch, planted grip, optional drift,
+    /// Family-friendly arcade car: camera-guided steering, punchy launch, planted grip, automatic drift on hard turns,
     /// crisp brakes, and wall sliding. Weight comes from visual suspension, never from the collider.
     /// </summary>
     [DefaultExecutionOrder(60)]
@@ -27,6 +27,7 @@ namespace TransformersUltimateBattle
         float steerRamp;
         float steerSign;
         float driftAmount;
+        bool autoDrifting;
         float groundedTimer;
         float yawRate;
         float forwardAcceleration;
@@ -98,6 +99,7 @@ namespace TransformersUltimateBattle
             simulationEnabled = enabled;
             steerRamp = 0f;
             driftAmount = 0f;
+            autoDrifting = false;
             groundedTimer = 0f;
             FeelVisuals.SetRate(dust, 0f);
             if (!enabled)
@@ -211,11 +213,10 @@ namespace TransformersUltimateBattle
             bool hasInput = wish.sqrMagnitude > 0.0001f;
             float headingError = hasInput ? Vector3.SignedAngle(forward, wish, Vector3.up) : 0f;
             bool reversing = hasInput && moveInput.y < -0.35f && Mathf.Abs(headingError) >= config.reverseEngageAngle && currentSpeed <= config.reverseEngageSpeed;
-            bool braking = hasInput && !reversing && moveInput.y < -0.35f && currentSpeed > config.reverseEngageSpeed;
+            bool braking = hasInput && !reversing && WantsBrake(moveInput, headingError);
             float throttle = reversing ? -Mathf.Clamp01(-moveInput.y) : (hasInput && !braking ? wish.magnitude : 0f);
 
-            bool drifting = config.driftEnabled && grounded && input.DescendHeld && throttle > 0f
-                && speed >= config.driftMinSpeed && (driftAmount > 0f || Mathf.Abs(headingError) > 4f);
+            bool drifting = WantsDrift(headingError, throttle, speed, grounded);
             driftAmount = drifting ? 1f : Mathf.MoveTowards(driftAmount, 0f, dt / Mathf.Max(0.01f, config.driftRecoverTime));
 
             // Pulling straight back brakes in a line, so the car reverses instead of spinning around.
@@ -281,6 +282,29 @@ namespace TransformersUltimateBattle
             along = Mathf.MoveTowards(along, target, rate * dt);
             planarVelocity = forward * along + right * gripped;
             currentSpeed = along;
+        }
+
+        /// <summary>Only pulling back close to straight behind the car brakes. Back diagonals are hard turns.</summary>
+        bool WantsBrake(Vector2 moveInput, float headingError)
+        {
+            return moveInput.y < -0.35f && Mathf.Abs(headingError) >= config.brakeInputAngle && currentSpeed > config.reverseEngageSpeed;
+        }
+
+        bool WantsDrift(float headingError, float throttle, float speed, bool grounded)
+        {
+            float angle = Mathf.Abs(headingError);
+            if (!config.driftEnabled || !grounded || throttle <= 0f)
+            {
+                autoDrifting = false;
+                return false;
+            }
+
+            // Starts on a sharp angle and ends on a shallow one, so it never flickers in between.
+            bool fastEnough = speed >= config.driftMinSpeed;
+            bool sharpEnough = autoDrifting ? angle > Mathf.Min(config.autoDriftExitAngle, config.autoDriftAngle) : fastEnough && angle >= config.autoDriftAngle;
+            autoDrifting = config.driftMode != DriftMode.Button && sharpEnough;
+            bool held = config.driftMode != DriftMode.Automatic && input.DescendHeld && fastEnough && (driftAmount > 0f || angle > 4f);
+            return autoDrifting || held;
         }
 
         void Turn(float headingError, float speed01, bool grounded, float dt)

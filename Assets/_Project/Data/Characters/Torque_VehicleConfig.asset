@@ -70,6 +70,7 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   steerResponse: 0.08
+  brakeInputAngle: 150
   reverseEngageAngle: 128
   reverseEngageSpeed: 3.2
   lateralGrip: 48
@@ -79,6 +80,9 @@ MonoBehaviour:
   driftRecoverTime: 0.15
   driftSpeedKeep: 0.85
   driftMinSpeed: 6
+  driftMode: 0
+  autoDriftAngle: 35
+  autoDriftExitAngle: 15
   gravity: -56
   groundedStickForce: -32
   downforce: 28
