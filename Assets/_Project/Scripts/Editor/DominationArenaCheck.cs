@@ -27,6 +27,11 @@ namespace TransformersUltimateBattle.Editor
             if (setups.Count > 0)
             {
                 CheckCharacters(new SerializedObject(setups[0]).FindProperty("characters"));
+                var squadConfig = new SerializedObject(setups[0]).FindProperty("config").objectReferenceValue as SquadMatchConfig;
+                if (squadConfig != null && squadConfig.roles == null)
+                {
+                    Report("SquadMatchConfig has no Squad Role Config. Link " + DominationArenaBuilder.SquadFolder + "SquadRoleConfig.asset in its Roles field.");
+                }
             }
 
             List<PveDirector> directors = Check<PveDirector>(scene, 1, "config", "match", "squad", "guardianPrefab", "trooperPrefab", "bossPrefab", "shellMaterial");

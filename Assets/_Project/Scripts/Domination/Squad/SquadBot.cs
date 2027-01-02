@@ -31,6 +31,7 @@ namespace TransformersUltimateBattle
 
         SquadMatchSetup squad;
         SquadMatchConfig config;
+        SquadRoleConfig roles;
         SquadCharacterConfig character;
         SquadDifficulty skill;
         TeamMember member;
@@ -100,7 +101,7 @@ namespace TransformersUltimateBattle
         /// <summary>Set by the director: this bot may go after the Flux Core Warden.</summary>
         public bool RaidsBoss { get; set; }
         public FluxCoreCache Assigned { get; private set; }
-        public float AssignedAt { get; private set; }
+        public LaneRole LaneRole { get; private set; }
         public bool IsAlive => alive;
         public bool IsAlt => alt;
         public float Health => health;
@@ -140,6 +141,7 @@ namespace TransformersUltimateBattle
         {
             squad = owner;
             this.config = owner.Config;
+            roles = owner.Roles;
             character = config;
             skill = owner.SkillFor(config.team);
             member = GetComponent<TeamMember>();
@@ -159,11 +161,14 @@ namespace TransformersUltimateBattle
         }
 
         /// <summary>Called by the director.</summary>
-        public void Assign(FluxCoreCache cache, float time)
+        public void Assign(LaneRole role, FluxCoreCache cache)
         {
-            Assigned = cache;
-            AssignedAt = time;
-            localSpotUntil = 0f;
+            LaneRole = role;
+            if (Assigned != cache)
+            {
+                Assigned = cache;
+                localSpotUntil = 0f;
+            }
         }
 
         void Update()
@@ -339,14 +344,12 @@ namespace TransformersUltimateBattle
 
         void Decide()
         {
+            anchor = Assigned != null ? Assigned.transform.position : transform.position;
             if (Role == SquadRole.Support)
             {
                 ChooseAlly();
             }
 
-            anchor = Role == SquadRole.Support && ally != null
-                ? ally.transform.position
-                : Assigned != null ? Assigned.transform.position : transform.position;
             ChooseTarget();
             ChooseGoal();
             AvoidSlam();
@@ -367,7 +370,7 @@ namespace TransformersUltimateBattle
                 }
 
                 float distance = Vector3.Distance(transform.position, enemy.transform.position);
-                if (distance > config.sightRange)
+                if (distance > config.sightRange || !InLane(enemy.transform.position))
                 {
                     continue;
                 }
@@ -416,6 +419,28 @@ namespace TransformersUltimateBattle
                 reactionTimer = skill.reactionDelay;
                 StopAttack();
             }
+        }
+
+        /// <summary>True near the assigned cache or the way there. Fights elsewhere are left to the teammates whose job they are.</summary>
+        bool InLane(Vector3 point)
+        {
+            if (Planar(point, anchor) <= roles.engageRadius)
+            {
+                return true;
+            }
+
+            Vector3 from = transform.position;
+            for (int i = pathIndex; i < path.Count; i++)
+            {
+                if (PlanarToSegment(point, from, path[i]) <= roles.engageRadius)
+                {
+                    return true;
+                }
+
+                from = path[i];
+            }
+
+            return PlanarToSegment(point, from, goal) <= roles.engageRadius;
         }
 
         /// <summary>
@@ -476,7 +501,7 @@ namespace TransformersUltimateBattle
             return !SquadWaypointGraph.IsBlocked(eye, point);
         }
 
-        /// <summary>The most hurt teammate, or the Tank or Brawler while everybody is fine.</summary>
+        /// <summary>The most hurt teammate near the assigned cache, or the Tank or Brawler there while everybody is fine.</summary>
         void ChooseAlly()
         {
             TeamMember hurt = null;
@@ -486,7 +511,7 @@ namespace TransformersUltimateBattle
             for (int i = 0; i < TeamMember.Active.Count; i++)
             {
                 TeamMember other = TeamMember.Active[i];
-                if (other == member || other.Team != Team || !other.IsAlive)
+                if (other == member || other.Team != Team || !other.IsAlive || Planar(other.transform.position, anchor) > roles.leashDistance)
                 {
                     continue;
                 }
@@ -520,39 +545,39 @@ namespace TransformersUltimateBattle
             allyVisible = ally != null && Vector3.Distance(transform.position, ally.transform.position) <= character.beamRange && CanSee(ally);
         }
 
-        int FollowOrder(TeamMember other)
+        static int FollowOrder(TeamMember other)
         {
             SquadRole role = other.SquadBot != null ? other.SquadBot.Role : SquadMatchSetup.HeroRole;
-            int order = role == SquadRole.Tank ? 0 : role == SquadRole.Brawler ? 1 : 4;
-            // A healthy friend at a full cache does not need one more.
-            FluxCoreCache cache = other.SquadBot != null ? other.SquadBot.Assigned : null;
-            return cache != null && !squad.DirectorFor(Team).HasRoom(cache) ? order + 2 : order;
+            return role == SquadRole.Tank ? 0 : role == SquadRole.Brawler ? 1 : 2;
         }
 
         void ChooseGoal()
         {
             float share = HealthNormalized;
-            retreating = Role == SquadRole.Speedster && (retreating ? share < config.returnHealth : share < config.retreatHealth);
+            // A flanker stays in: the way home is so long that it would spend most of the match retreating.
+            retreating = Role == SquadRole.Speedster && LaneRole != LaneRole.Flank && (retreating ? share < config.returnHealth : share < config.retreatHealth);
             if (retreating)
             {
                 goal = squad.HomeOf(Team);
                 return;
             }
 
-            if (Role == SquadRole.Support && ally != null)
+            if (Assigned == null)
+            {
+                goal = transform.position;
+                return;
+            }
+
+            bool owned = Assigned.Owner == Team;
+            // A guard stays at its ring, whoever it is.
+            bool guarding = LaneRole == LaneRole.HoldHome;
+            if (Role == SquadRole.Support && ally != null && (allyHurt || owned) && !guarding)
             {
                 goal = FollowSpot();
                 return;
             }
 
-            if (Assigned == null)
-            {
-                goal = Role == SquadRole.Support ? squad.DirectorFor(Team).LeastCrowded().transform.position : transform.position;
-                return;
-            }
-
-            bool owned = Assigned.Owner == Team;
-            if (Target != null && Role == SquadRole.Marksman && owned)
+            if (Target != null && Role == SquadRole.Marksman && owned && !guarding)
             {
                 goal = SniperSpot();
                 return;
@@ -562,8 +587,8 @@ namespace TransformersUltimateBattle
             {
                 Vector3 enemy = Target.transform.position;
                 // An unfinished capture comes first, so only enemies at the ring itself pull the Brawler away.
-                float leash = owned ? config.chaseDistance : squad.Rules.captureRadius + 1f;
-                if (Planar(enemy, anchor) <= leash && Planar(transform.position, anchor) <= config.chaseDistance + 3f && enemy.y - transform.position.y < AirMeleeReach)
+                float leash = owned && !guarding ? roles.leashDistance : squad.Rules.captureRadius + 1f;
+                if (Planar(enemy, anchor) <= leash && enemy.y - transform.position.y < AirMeleeReach)
                 {
                     Vector3 away = transform.position - enemy;
                     away.y = 0f;
@@ -690,7 +715,7 @@ namespace TransformersUltimateBattle
             Vector3 spot = enemy + Quaternion.Euler(0f, 18f * strafeSide, 0f) * away * range;
             Vector3 fromCache = spot - anchor;
             fromCache.y = 0f;
-            spot = anchor + Vector3.ClampMagnitude(fromCache, config.chaseDistance);
+            spot = anchor + Vector3.ClampMagnitude(fromCache, Mathf.Min(config.chaseDistance, roles.leashDistance));
             float limit = squad.Rules.airArenaHalfExtent - 1f;
             spot = new Vector3(Mathf.Clamp(spot.x, -limit, limit), 0.05f, Mathf.Clamp(spot.z, -limit, limit));
             // Stays on the cache's side of the lane walls.
@@ -767,7 +792,7 @@ namespace TransformersUltimateBattle
         void ChoosePath()
         {
             float distance = Planar(transform.position, goal);
-            bool flank = Role == SquadRole.Speedster && distance > 25f;
+            bool flank = (retreating || LaneRole == LaneRole.Flank) && distance > 25f;
             bool sameLevel = Mathf.Abs(goal.y - transform.position.y) < 1.2f || transform.position.y > goal.y;
             if (!flank && Time.time >= forceGraphUntil && (Flying || sameLevel) && IsWayClear(goal))
             {
@@ -1383,6 +1408,14 @@ namespace TransformersUltimateBattle
             line.receiveShadows = false;
             line.enabled = false;
             return line;
+        }
+
+        static float PlanarToSegment(Vector3 point, Vector3 from, Vector3 to)
+        {
+            point.y = from.y = to.y = 0f;
+            Vector3 along = to - from;
+            float share = along.sqrMagnitude > 0.01f ? Mathf.Clamp01(Vector3.Dot(point - from, along) / along.sqrMagnitude) : 0f;
+            return Vector3.Distance(point, from + along * share);
         }
 
         static float Planar(Vector3 a, Vector3 b)

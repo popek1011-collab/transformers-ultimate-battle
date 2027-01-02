@@ -21,6 +21,7 @@ namespace TransformersUltimateBattle
         Canvas canvas;
         Transform plate;
         Image fill;
+        Text roleLabel;
         GameObject ring;
         Camera view;
         ThirdPersonCameraRig rig;
@@ -87,6 +88,11 @@ namespace TransformersUltimateBattle
             if (show)
             {
                 ArenaUi.SetFill(fill, bot.HealthNormalized);
+                roleLabel.enabled = squad.Roles.showRoleLabels && bot.Assigned != null;
+                if (roleLabel.enabled)
+                {
+                    roleLabel.text = SquadRoleConfig.LetterFor(bot.LaneRole);
+                }
             }
         }
 
@@ -105,6 +111,10 @@ namespace TransformersUltimateBattle
             label.text = displayName.ToUpperInvariant();
             label.fontStyle = FontStyle.Bold;
             label.color = color;
+            // Debug only: the bot's lane job, switched on in the Squad Role Config.
+            roleLabel = ArenaUi.CreateLabel(plate, "LaneRole", 40, TextAnchor.MiddleCenter, new Vector2(18f, 58f), new Vector2(60f, 46f), Middle);
+            roleLabel.fontStyle = FontStyle.Bold;
+            roleLabel.enabled = false;
             Image back = ArenaUi.CreatePanel(plate, "HealthBack", new Color(0.05f, 0.06f, 0.09f, 0.9f), new Vector2(18f, -16f), new Vector2(176f, 18f), Middle);
             Image track = ArenaUi.CreatePanel(back.transform, "Track", new Color(0.2f, 0.22f, 0.27f, 1f), Vector2.zero, new Vector2(168f, 10f), Middle);
             fill = ArenaUi.CreatePanel(track.transform, "Fill", color, Vector2.zero, Vector2.zero, Middle);

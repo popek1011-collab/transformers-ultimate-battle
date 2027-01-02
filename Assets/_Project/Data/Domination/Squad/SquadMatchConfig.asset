@@ -26,10 +26,8 @@ MonoBehaviour:
     damageToVanguardBots: 1
     maxBotsOnPlayer: 3
     telegraph: 0.4
-  planInterval: 1.5
-  minAssignmentTime: 6
+  roles: {fileID: 11400000, guid: c0de0001a11e4000b100000000000362, type: 2}
   cacheWatchRadius: 12
-  maxPerCache: 3
   decisionInterval: 0.25
   sightRange: 55
   loseSightGrace: 0.75

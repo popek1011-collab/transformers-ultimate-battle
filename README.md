@@ -17,10 +17,11 @@ If the greybox scene or player prefabs ever need a refresh, use **MetalShift > R
 Capture and hold three Flux Core caches (A, B, C). Vanguard are the heroes, Syndicate are the bots. First to 200 points wins, or whoever is ahead after 8 minutes.
 
 1. Run **MetalShift > Build Domination Arena** once. It creates `Assets/_Project/Scenes/DominationArena.unity` and adds it to the build list if it is missing.
-2. Press Play. Stand in a Flux Core ring to capture it, in any form.
+2. Press Play. Pick a hero, a difficulty, and how many enemy bots (1-5) and ally bots (0-4) play. Stand in a Flux Core ring to capture it, in any form.
 3. Switch arenas later with **MetalShift > Open Domination Arena** or **Open Sandbox Arena**.
 
 Scoring, timer, capture and respawn values live on `Assets/_Project/Data/Domination/DominationConfig.asset`.
+Bot lane jobs (who contests B, holds home, or flanks) live on `Assets/_Project/Data/Domination/Squad/SquadRoleConfig.asset`. Turn on `showRoleLabels` there to see each bot's job above its name.
 
 To export it, use **MetalShift > Build Domination Windows Prototype (.exe)**. The player is written to `Builds/Windows/Domination/MetalShift.exe`.
 
