@@ -42,6 +42,8 @@ namespace TransformersUltimateBattle
         Vector3 planarVelocity;
         bool jumpCutAvailable;
         bool simulationEnabled = true;
+        Vector3 lungeVelocity;
+        float lungeTimer;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
         public Vector3 PlanarVelocity => planarVelocity;
@@ -73,6 +75,24 @@ namespace TransformersUltimateBattle
         public void SetSimulationEnabled(bool enabled)
         {
             simulationEnabled = enabled;
+            if (!enabled)
+            {
+                ClearLunge();
+            }
+        }
+
+        /// <summary>Short melee step-in added on top of normal movement, so momentum is untouched.</summary>
+        public void StartLunge(Vector3 velocity, float duration)
+        {
+            velocity.y = 0f;
+            lungeVelocity = velocity;
+            lungeTimer = duration;
+        }
+
+        public void ClearLunge()
+        {
+            lungeVelocity = Vector3.zero;
+            lungeTimer = 0f;
         }
 
         public void SetPlanarVelocity(Vector3 velocity)
@@ -111,7 +131,14 @@ namespace TransformersUltimateBattle
 
             Vector3 motion = planarVelocity;
             motion.y = verticalVelocity;
-            CollisionFlags flags = controller.Move(motion * Time.deltaTime);
+            Vector3 step = motion * Time.deltaTime;
+            if (lungeTimer > 0f)
+            {
+                step += lungeVelocity * Mathf.Min(lungeTimer, Time.deltaTime);
+                lungeTimer -= Time.deltaTime;
+            }
+
+            CollisionFlags flags = controller.Move(step);
 
             if ((flags & CollisionFlags.Below) != 0 && verticalVelocity < 0f)
             {

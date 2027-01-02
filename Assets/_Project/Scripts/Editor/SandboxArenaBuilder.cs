@@ -22,6 +22,10 @@ namespace TransformersUltimateBattle.Editor
         public const string VehicleConfigPath = "Assets/_Project/Data/Characters/Torque_VehicleConfig.asset";
         public const string KestrelRobotWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Kestrel_Robot.asset";
         public const string KestrelAirWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Kestrel_Air.asset";
+        public const string SecondaryWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Torque_Secondary.asset";
+        public const string KestrelSecondaryWeaponPath = "Assets/_Project/Data/Weapons/Weapon_Kestrel_Secondary.asset";
+        public const string MeleeConfigPath = "Assets/_Project/Data/Combat/Melee_Torque.asset";
+        public const string KestrelMeleeConfigPath = "Assets/_Project/Data/Combat/Melee_Kestrel.asset";
         public const string FlightConfigPath = "Assets/_Project/Data/Characters/Kestrel_FlightConfig.asset";
         public const string EnemyPrefabPath = "Assets/_Project/Prefabs/EnemyBot_Greybox.prefab";
         public const string EnemyConfigPath = "Assets/_Project/Data/Combat/EnemyBotConfig.asset";
@@ -69,11 +73,11 @@ namespace TransformersUltimateBattle.Editor
             AirFlightConfig flightConfig = GetOrCreateFlightConfig();
             EnemyBotConfig enemyConfig = GetOrCreateEnemyConfig();
 
-            GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat, weapon, vehicleWeapon, vehicleConfig);
+            GameObject prefabRoot = BuildPlayerPrefab(bodyMat, accentMat, visorMat, wheelMat, headlightMat, taillightMat, weapon, LoadTuning<WeaponConfig>(SecondaryWeaponPath), vehicleWeapon, vehicleConfig, LoadTuning<MeleeConfig>(MeleeConfigPath));
             PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
             Object.DestroyImmediate(prefabRoot);
 
-            GameObject kestrelRoot = BuildKestrelPrefab(kestrelBodyMat, kestrelAccentMat, kestrelWhiteMat, kestrelVisorMat, kestrelThrusterMat, kestrelDarkMat, kestrelRobotWeapon, kestrelAirWeapon, flightConfig);
+            GameObject kestrelRoot = BuildKestrelPrefab(kestrelBodyMat, kestrelAccentMat, kestrelWhiteMat, kestrelVisorMat, kestrelThrusterMat, kestrelDarkMat, kestrelRobotWeapon, LoadTuning<WeaponConfig>(KestrelSecondaryWeaponPath), kestrelAirWeapon, flightConfig, LoadTuning<MeleeConfig>(KestrelMeleeConfigPath));
             PrefabUtility.SaveAsPrefabAsset(kestrelRoot, KestrelPrefabPath);
             Object.DestroyImmediate(kestrelRoot);
 
@@ -361,7 +365,32 @@ namespace TransformersUltimateBattle.Editor
             return config;
         }
 
-        static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat, Material wheelMat, Material headlightMat, Material taillightMat, WeaponConfig weapon, WeaponConfig vehicleWeapon, VehicleMovementConfig vehicleConfig)
+        /// <summary>Loads a hand-tuned asset as is. A rebuild must not reset designer values.</summary>
+        static T LoadTuning<T>(string path) where T : ScriptableObject
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null)
+            {
+                Debug.LogWarning("Missing tuning asset, creating one with default values: " + path);
+                asset = ScriptableObject.CreateInstance<T>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+
+            return asset;
+        }
+
+        static void AddMelee(GameObject root, MeleeConfig config, PlayerInputRouter input, CharacterFormController form, BasicLocomotion locomotion, RobotWeaponController weapon)
+        {
+            SerializedObject so = new SerializedObject(root.AddComponent<RobotMeleeController>());
+            so.FindProperty("config").objectReferenceValue = config;
+            so.FindProperty("input").objectReferenceValue = input;
+            so.FindProperty("form").objectReferenceValue = form;
+            so.FindProperty("locomotion").objectReferenceValue = locomotion;
+            so.FindProperty("weapon").objectReferenceValue = weapon;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static GameObject BuildPlayerPrefab(Material bodyMat, Material accentMat, Material visorMat, Material wheelMat, Material headlightMat, Material taillightMat, WeaponConfig weapon, WeaponConfig secondaryWeapon, WeaponConfig vehicleWeapon, VehicleMovementConfig vehicleConfig, MeleeConfig meleeConfig)
         {
             var root = new GameObject("Player_Torque_Greybox");
             root.tag = "Player";
@@ -427,6 +456,7 @@ namespace TransformersUltimateBattle.Editor
 
             SerializedObject weaponSo = new SerializedObject(weaponController);
             weaponSo.FindProperty("config").objectReferenceValue = weapon;
+            weaponSo.FindProperty("secondaryConfig").objectReferenceValue = secondaryWeapon;
             weaponSo.FindProperty("vehicleConfig").objectReferenceValue = vehicleWeapon;
             weaponSo.FindProperty("input").objectReferenceValue = input;
             weaponSo.FindProperty("form").objectReferenceValue = form;
@@ -434,6 +464,7 @@ namespace TransformersUltimateBattle.Editor
             weaponSo.FindProperty("vehicleMuzzleLeft").objectReferenceValue = vehicleMuzzleLeft;
             weaponSo.FindProperty("vehicleMuzzleRight").objectReferenceValue = vehicleMuzzleRight;
             weaponSo.ApplyModifiedPropertiesWithoutUndo();
+            AddMelee(root, meleeConfig, input, form, locomotion, weaponController);
 
             SerializedObject vehicleSo = new SerializedObject(vehicle);
             vehicleSo.FindProperty("input").objectReferenceValue = input;
@@ -461,7 +492,7 @@ namespace TransformersUltimateBattle.Editor
             return root;
         }
 
-        static GameObject BuildKestrelPrefab(Material bodyMat, Material accentMat, Material whiteMat, Material visorMat, Material thrusterMat, Material darkMat, WeaponConfig robotWeapon, WeaponConfig airWeapon, AirFlightConfig flightConfig)
+        static GameObject BuildKestrelPrefab(Material bodyMat, Material accentMat, Material whiteMat, Material visorMat, Material thrusterMat, Material darkMat, WeaponConfig robotWeapon, WeaponConfig secondaryWeapon, WeaponConfig airWeapon, AirFlightConfig flightConfig, MeleeConfig meleeConfig)
         {
             var root = new GameObject("Player_Kestrel_Greybox");
             root.tag = "Player";
@@ -516,6 +547,7 @@ namespace TransformersUltimateBattle.Editor
 
             SerializedObject weaponSo = new SerializedObject(weaponController);
             weaponSo.FindProperty("config").objectReferenceValue = robotWeapon;
+            weaponSo.FindProperty("secondaryConfig").objectReferenceValue = secondaryWeapon;
             weaponSo.FindProperty("airConfig").objectReferenceValue = airWeapon;
             weaponSo.FindProperty("robotWeaponLabel").stringValue = "MARKSMAN RIFLE";
             weaponSo.FindProperty("altWeaponLabel").stringValue = "JET BLASTERS";
@@ -525,6 +557,7 @@ namespace TransformersUltimateBattle.Editor
             weaponSo.FindProperty("vehicleMuzzleLeft").objectReferenceValue = wingMuzzleLeft;
             weaponSo.FindProperty("vehicleMuzzleRight").objectReferenceValue = wingMuzzleRight;
             weaponSo.ApplyModifiedPropertiesWithoutUndo();
+            AddMelee(root, meleeConfig, input, form, locomotion, weaponController);
 
             SerializedObject airSo = new SerializedObject(air);
             airSo.FindProperty("input").objectReferenceValue = input;

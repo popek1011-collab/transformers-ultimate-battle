@@ -407,6 +407,8 @@ namespace TransformersUltimateBattle
                 "Jump / Jet Altitude   Space, Left Ctrl / C",
                 "Fire                  Left Click",
                 "Reload                R",
+                "Melee                 F or V",
+                "Swap Weapon           Q or Mouse Wheel",
                 "Transform             Left Shift or E",
                 "Swap Hero             1 Torque  /  2 Kestrel",
                 "Pause                 Esc"
@@ -419,6 +421,8 @@ namespace TransformersUltimateBattle
                 "Jump / Jet Altitude   A / Cross, B / Circle",
                 "Fire                  Right Trigger",
                 "Reload                X / Square",
+                "Melee                 R3 (Right Stick Click)",
+                "Swap Weapon           D-Pad Up / Down",
                 "Transform             Y / Triangle",
                 "Swap Hero             D-Pad Left / Right",
                 "Pause                 Start / Menu"
@@ -459,7 +463,7 @@ namespace TransformersUltimateBattle
 
             for (int i = 0; i < lines.Length; i++)
             {
-                Text line = CreateLabel(column.transform, "Line" + i, 20, TextAnchor.MiddleLeft, new Vector2(24f, -70f - i * 40f), new Vector2(452f, 36f), new Vector2(0f, 1f));
+                Text line = CreateLabel(column.transform, "Line" + i, 20, TextAnchor.MiddleLeft, new Vector2(24f, -60f - i * 36f), new Vector2(452f, 36f), new Vector2(0f, 1f));
                 line.text = lines[i];
             }
         }

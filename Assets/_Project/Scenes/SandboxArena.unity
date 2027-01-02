@@ -441,6 +441,7 @@ GameObject:
   - component: {fileID: 5313}
   - component: {fileID: 5314}
   - component: {fileID: 5315}
+  - component: {fileID: 5316}
   m_Layer: 0
   m_Name: Player_Torque_Greybox
   m_TagString: Player
@@ -4764,6 +4765,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   config: {fileID: 11400000, guid: c0de0001a11e4000b100000000000051, type: 2}
+  secondaryConfig: {fileID: 11400000, guid: c0de0001a11e4000b100000000000072, type: 2}
   vehicleConfig: {fileID: 11400000, guid: c0de0001a11e4000b100000000000056, type: 2}
   input: {fileID: 5004}
   form: {fileID: 5315}
@@ -4779,6 +4781,26 @@ MonoBehaviour:
   muzzleFlashColor: {r: 1, g: 0.72, b: 0.22, a: 1}
   vehicleTracerColor: {r: 1, g: 0.62, b: 0.22, a: 1}
   vehicleMuzzleFlashColor: {r: 1, g: 0.7, b: 0.28, a: 1}
+--- !u!114 &5316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000071, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  config: {fileID: 11400000, guid: c0de0001a11e4000b100000000000074, type: 2}
+  input: {fileID: 5004}
+  form: {fileID: 5315}
+  locomotion: {fileID: 5005}
+  weapon: {fileID: 5312}
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &5320
 GameObject:
   m_ObjectHideFlags: 0

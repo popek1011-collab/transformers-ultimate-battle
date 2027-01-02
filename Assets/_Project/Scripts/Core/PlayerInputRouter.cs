@@ -14,12 +14,13 @@ namespace TransformersUltimateBattle
 
     /// <summary>
     /// Unified Controller + Keyboard/Mouse reader for Prototype v1.
-    /// Primary fire and reload drive robot shooting; transform toggles Robot/Car; abilities stay stubbed.
+    /// Primary fire and reload drive robot shooting; melee and weapon swap are polled; transform toggles forms; abilities stay stubbed.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class PlayerInputRouter : MonoBehaviour
     {
         const string PlayerMapName = "Player";
+        const float ScrollFlickGap = 0.15f;
 
         [SerializeField] InputActionAsset controls = null;
         [SerializeField] bool lockCursorOnPlay = true;
@@ -34,6 +35,10 @@ namespace TransformersUltimateBattle
         InputAction transformAction;
         InputAction ability1Action;
         InputAction ability2Action;
+        InputAction meleeAction;
+        InputAction swapWeaponAction;
+        InputAction swapWeaponScrollAction;
+        float lastScrollTime = float.NegativeInfinity;
 
         public InputActionAsset Controls => controls;
         public Vector2 Move { get; private set; }
@@ -43,7 +48,10 @@ namespace TransformersUltimateBattle
         public bool JumpHeld { get; private set; }
         public bool DescendHeld { get; private set; }
         public bool PrimaryFireHeld { get; private set; }
+        public bool PrimaryFirePressedThisFrame { get; private set; }
         public bool ReloadPressedThisFrame { get; private set; }
+        public bool MeleePressedThisFrame { get; private set; }
+        public bool SwapWeaponPressedThisFrame { get; private set; }
         public ActiveInputDeviceKind ActiveDevice { get; private set; } = ActiveInputDeviceKind.KeyboardMouse;
         public bool IsGamepadActive => ActiveDevice == ActiveInputDeviceKind.Gamepad;
         public bool LookIsPointerDelta { get; private set; } = true;
@@ -60,14 +68,22 @@ namespace TransformersUltimateBattle
             GameplayEnabled = enabled;
             if (!enabled)
             {
-                Move = Vector2.zero;
-                JumpPressedThisFrame = false;
-                JumpReleasedThisFrame = false;
-                JumpHeld = false;
-                DescendHeld = false;
-                PrimaryFireHeld = false;
-                ReloadPressedThisFrame = false;
+                ClearGameplayInputs();
             }
+        }
+
+        void ClearGameplayInputs()
+        {
+            Move = Vector2.zero;
+            JumpPressedThisFrame = false;
+            JumpReleasedThisFrame = false;
+            JumpHeld = false;
+            DescendHeld = false;
+            PrimaryFireHeld = false;
+            PrimaryFirePressedThisFrame = false;
+            ReloadPressedThisFrame = false;
+            MeleePressedThisFrame = false;
+            SwapWeaponPressedThisFrame = false;
         }
 
         void Awake()
@@ -89,6 +105,9 @@ namespace TransformersUltimateBattle
             transformAction = playerMap.FindAction("Transform", throwIfNotFound: true);
             ability1Action = playerMap.FindAction("Ability1", throwIfNotFound: true);
             ability2Action = playerMap.FindAction("Ability2", throwIfNotFound: true);
+            meleeAction = playerMap.FindAction("Melee", throwIfNotFound: true);
+            swapWeaponAction = playerMap.FindAction("SwapWeapon", throwIfNotFound: true);
+            swapWeaponScrollAction = playerMap.FindAction("SwapWeaponScroll", throwIfNotFound: true);
         }
 
         void OnEnable()
@@ -139,13 +158,7 @@ namespace TransformersUltimateBattle
             if (GamePauseState.IsPaused)
             {
                 Look = Vector2.zero;
-                Move = Vector2.zero;
-                JumpPressedThisFrame = false;
-                JumpReleasedThisFrame = false;
-                JumpHeld = false;
-                DescendHeld = false;
-                PrimaryFireHeld = false;
-                ReloadPressedThisFrame = false;
+                ClearGameplayInputs();
             }
             else
             {
@@ -153,13 +166,7 @@ namespace TransformersUltimateBattle
 
                 if (!GameplayEnabled)
                 {
-                    Move = Vector2.zero;
-                    JumpPressedThisFrame = false;
-                    JumpReleasedThisFrame = false;
-                    JumpHeld = false;
-                    DescendHeld = false;
-                    PrimaryFireHeld = false;
-                    ReloadPressedThisFrame = false;
+                    ClearGameplayInputs();
                 }
                 else
                 {
@@ -174,7 +181,11 @@ namespace TransformersUltimateBattle
                     }
 
                     PrimaryFireHeld = primaryFireAction.IsPressed();
+                    PrimaryFirePressedThisFrame = primaryFireAction.WasPressedThisFrame();
                     ReloadPressedThisFrame = reloadAction.WasPressedThisFrame();
+                    MeleePressedThisFrame = meleeAction.WasPressedThisFrame();
+                    bool scrolled = ReadScrollFlick();
+                    SwapWeaponPressedThisFrame = swapWeaponAction.WasPressedThisFrame() || scrolled;
                 }
             }
 
@@ -182,6 +193,19 @@ namespace TransformersUltimateBattle
             {
                 SetCursorLocked(true);
             }
+        }
+
+        /// <summary>One continuous wheel flick counts as one swap, however many notches it sends.</summary>
+        bool ReadScrollFlick()
+        {
+            if (Mathf.Abs(swapWeaponScrollAction.ReadValue<float>()) < 0.01f)
+            {
+                return false;
+            }
+
+            bool newFlick = Time.unscaledTime - lastScrollTime > ScrollFlickGap;
+            lastScrollTime = Time.unscaledTime;
+            return newFlick;
         }
 
         void OnPrimaryFire(InputAction.CallbackContext context)

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000070, type: 3}
+  m_Name: Melee_Kestrel
+  m_EditorClassIdentifier: 
+  damage: 36
+  windupTime: 0.05
+  activeTime: 0.12
+  recoveryTime: 0.17
+  inputBufferTime: 0.22
+  lungeDistance: 2.8
+  lungeDuration: 0.12
+  lungeAssistAngle: 45
+  lungeAssistRange: 7
+  lungeStopDistance: 1.7
+  reach: 3.9
+  width: 3.4
+  heightAboveFeet: 3.6
+  depthBelowFeet: 1.4
+  hitstopTime: 0.04
+  cameraKickPitch: 0.6
+  cameraKickYaw: 0.35
+  swingStart: {x: -15, y: 80}
+  swingEnd: {x: 30, y: -65}
+  popOutSize: {x: 0.1, y: 0.34, z: 2.1}
+  color: {r: 0.35, g: 0.95, b: 1, a: 1}

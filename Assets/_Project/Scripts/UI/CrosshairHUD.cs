@@ -23,6 +23,10 @@ namespace TransformersUltimateBattle
         Image centerPip;
         Text ammoLabel;
         Text weaponModeLabel;
+        Text stowedLabel;
+        int shownSlot = -1;
+        string shownWeapon;
+        float swapPulse;
         float hitmarkerTimer;
         float killmarkerTimer;
         Color idleColor = new Color(0.95f, 0.97f, 1f, 0.92f);
@@ -104,6 +108,11 @@ namespace TransformersUltimateBattle
             float gap = vehicle
                 ? 22f + 30f * spread
                 : baseGap + maxExtraGap * spread;
+            if (weapon != null && weapon.IsSecondaryActive)
+            {
+                gap += Mathf.Min(18f, weapon.CurrentSpreadDegrees * 3f);
+            }
+
             if (arms == null)
             {
                 return;
@@ -183,10 +192,20 @@ namespace TransformersUltimateBattle
             string mode = weapon.WeaponModeLabel;
             if (weaponModeLabel != null)
             {
-                weaponModeLabel.text = mode;
+                bool showSlot = weapon.HasSecondary && weapon.ActiveSlot > 0;
+                weaponModeLabel.text = showSlot ? "[" + weapon.ActiveSlot + "]  " + mode : mode;
+                PulseOnSwap(mode);
                 weaponModeLabel.color = vehicle
                     ? new Color(1f, 0.72f, 0.32f, 0.95f)
                     : new Color(0.92f, 0.96f, 1f, 0.95f);
+            }
+
+            if (stowedLabel != null)
+            {
+                bool showStowed = weapon.HasSecondary && weapon.ActiveSlot > 0;
+                stowedLabel.text = showStowed
+                    ? "[" + (3 - weapon.ActiveSlot) + "]  " + weapon.StowedWeaponLabel + "   " + weapon.StowedAmmo
+                    : string.Empty;
             }
 
             if (weapon.IsReloading)
@@ -198,6 +217,19 @@ namespace TransformersUltimateBattle
 
             ammoLabel.color = vehicle ? new Color(1f, 0.86f, 0.62f, 1f) : Color.white;
             ammoLabel.text = weapon.Ammo + "  /  " + weapon.MagazineSize;
+        }
+
+        void PulseOnSwap(string mode)
+        {
+            if (weapon.ActiveSlot != shownSlot || mode != shownWeapon)
+            {
+                shownSlot = weapon.ActiveSlot;
+                shownWeapon = mode;
+                swapPulse = 1f;
+            }
+
+            swapPulse = Mathf.MoveTowards(swapPulse, 0f, Time.deltaTime * 6f);
+            weaponModeLabel.rectTransform.localScale = Vector3.one * (1f + 0.3f * swapPulse);
         }
 
         void BuildHud()
@@ -272,6 +304,14 @@ namespace TransformersUltimateBattle
             var modeOutline = modeObject.AddComponent<Outline>();
             modeOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
             modeOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            GameObject stowedObject = Instantiate(modeObject, canvasObject.transform, false);
+            stowedObject.name = "StowedWeaponLabel";
+            stowedObject.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 104f);
+            stowedLabel = stowedObject.GetComponent<Text>();
+            stowedLabel.fontSize = 15;
+            stowedLabel.color = new Color(0.78f, 0.84f, 0.92f, 0.7f);
+            stowedLabel.text = string.Empty;
 
             var ammoObject = new GameObject("AmmoLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
             ammoObject.transform.SetParent(canvasObject.transform, false);

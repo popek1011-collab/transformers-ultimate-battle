@@ -38,6 +38,7 @@ namespace TransformersUltimateBattle
         public bool IsGroundVehicle => currentForm == CharacterForm.GroundVehicle;
         public bool IsAirVehicle => currentForm == CharacterForm.AirVehicle;
         public bool IsAltMode => currentForm != CharacterForm.Robot;
+        public bool IsTransforming => visualBlend != null && visualBlend.IsBlending;
         public float TransformDuration => transformDuration;
         public string CharacterDisplayName => string.IsNullOrEmpty(characterDisplayName) ? gameObject.name : characterDisplayName;
         public string CharacterRoleLabel => string.IsNullOrEmpty(characterRoleLabel)
@@ -95,6 +96,20 @@ namespace TransformersUltimateBattle
         {
             ResolveCameraRig();
             ApplyPresentation(false);
+        }
+
+        void Update()
+        {
+            // A fresh press cancels the transform; Fire already held keeps shooting into the new form.
+            // Melee does the same from RobotMeleeController, which also covers settled alt-modes.
+            if (input != null && input.PrimaryFirePressedThisFrame && IsTransforming)
+            {
+                CancelIntoRobot();
+                if (weapon != null)
+                {
+                    weapon.BufferFire();
+                }
+            }
         }
 
         void OnDisable()
@@ -169,6 +184,24 @@ namespace TransformersUltimateBattle
 
             ApplyPresentation(true);
             FormChanged?.Invoke(currentForm);
+        }
+
+        /// <summary>
+        /// Transform-to-attack cancel: lands in Robot Mode at once and skips the rest of the animation.
+        /// Momentum carries over; there is no cost, cooldown, or invincibility.
+        /// </summary>
+        public void CancelIntoRobot()
+        {
+            if (currentForm == CharacterForm.Robot && !IsTransforming)
+            {
+                return;
+            }
+
+            SetForm(CharacterForm.Robot);
+            if (visualBlend != null)
+            {
+                visualBlend.SnapTo(CharacterForm.Robot);
+            }
         }
 
         public void ForceRobotGrounded(Vector3 worldPosition, Quaternion worldRotation)
