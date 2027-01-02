@@ -127,18 +127,19 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - *Note:* Use the redesigned sheet for the robot. Its tank views are mislabeled; use the earlier sheet for the correct tank front and top views.
 - *Concept sheet:* see `docs/concept-art/`
 
-### Razorwind
+### Shredline *(working name)*
 - **Role:** Speedster / Flanker
-- **Alt-mode:** Air — Agile Interceptor Jet
-- **Look:** Obsidian & acid-lime forward-swept wings with razor-sharp comic speed lines and neon afterburner streaks.
+- **Alt-mode:** Ground — Street Bike
+- **Look:** Obsidian & acid-lime street bike with razor-sharp comic speed lines and neon exhaust streaks.
 - **Robot weapon:** Twin Shredder SMGs (fast close-range burst rifles with crisp accuracy up close)
-- **Alt-mode weapon:** Nose-Cone Micro-Blasters (light strafing shots during low-altitude flybys)
-- **Ability 1:** Dive Slash — Drops out of jet mode into a fast lunge strike that resets partially on eliminations.
+- **Alt-mode weapon:** Front-Fairing Micro-Blasters (light strafing shots during fast ride-bys)
+- **Ability 1:** Dive Slash — Springs out of bike mode into a fast lunge strike that resets partially on eliminations.
 - **Ability 2:** Chaff Decoy — Leaves a brief holographic flare that breaks lock-on and obscures enemy vision.
-- **Passive:** Afterburn — Eliminating a target grants instant top speed on the next transform into jet mode.
-- **Playstyle:** High-tempo aerial assassin who dives isolated targets from above and darts back into the sky.
+- **Passive:** Afterburn — Eliminating a target grants instant top speed on the next transform into bike mode.
+- **Playstyle:** High-tempo street assassin who rushes isolated targets from the flanks and speeds away.
 - **Original slice plan:** v1-06 (5-Role Kit Pass)
-- *Note:* Name clash with Razorwing, the Syndicate Marksman. Recommended: rename Razorwind.
+- *Note:* Shredline is a working name. Renamed from Razorwind, which was too close to Razorwing, the Syndicate Marksman.
+- *Note:* Alt-mode changed from an interceptor jet to a ground street bike. The weapon, ability and playstyle text was adapted to match.
 
 ### Deadbolt
 - **Role:** Ranged Marksman
@@ -167,15 +168,16 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 
 ### Siphon
 - **Role:** Support / Healer
-- **Alt-mode:** Air — Jammer Gunship Chopper
-- **Look:** Slate-purple & electric-cyan twin-rotor frame with glowing energy coils and sleek comic-book silhouette.
+- **Alt-mode:** Ground — Armored Salvage Tow Truck
+- **Look:** Slate-purple & electric-cyan armored salvage truck with a rear tow boom and winch, glowing energy coils, and a sleek comic-book silhouette.
 - **Robot weapon:** Leech Beam Emitter (accurate mid-range beam that chips enemies and feeds repair charge)
-- **Alt-mode weapon:** Side-Pod Pulse Needles (light harassment fire while circling above the fight)
+- **Alt-mode weapon:** Winch-Beam (latches onto an enemy and drains them to heal allies while driving)
 - **Ability 1:** Nano-Repair Cloud — Launches a healing burst drone that restores health to allies in a target zone.
 - **Ability 2:** Static Disruptor — Fires an EMP orb that briefly weakens enemy shields and slows their fire rate.
 - **Passive:** Energy Harvest — Dealing damage with robot-mode weapons increases healing output for 3 seconds.
-- **Playstyle:** Aggressive combat support who sustains villains by draining enemy tempo from the air.
+- **Playstyle:** Aggressive combat support who sustains villains by draining enemies from the ground. The evil twin of Clank.
 - **Original slice plan:** v1-06 (5-Role Kit Pass)
+- *Note:* Alt-mode changed from a jammer gunship chopper to an armored salvage tow truck. The look, alt-mode weapon and playstyle text was adapted to match.
 
 ### Razorwing *(pending)*
 - **Role:** Ranged Marksman
@@ -193,7 +195,6 @@ Exported Dec 30, 2026 from the roster page. The original 10-character plan (5 pe
 - **Fox scout name:** What should Ben's Vanguard fox scout be called?
 - **Fox scout vs. Sparkline:** Does the fox scout replace Sparkline as the Vanguard Speedster / Flanker?
 - **Green Vanguard heavy tank:** Replace Torque as Vanguard Tank, or join as a new hero (possibly a Brawler)? Needs a name.
-- **Razorwind rename:** Rename Razorwind (Syndicate Speedster) because it's too close to Razorwing (recommended).
 - **Razorwing replacing Deadbolt:** Proposed, confirm with Ryan.
 - **Clank name check:** Overlaps with Sony's Ratchet & Clank; check before release.
 
