@@ -3,9 +3,25 @@ using UnityEngine;
 
 namespace TransformersUltimateBattle
 {
+    /// <summary>Everything the player picks before a match.</summary>
+    public struct SquadMatchChoices
+    {
+        public const int MinEnemyBots = 1;
+        public const int MaxEnemyBots = 5;
+        public const int MaxAllyBots = 4;
+
+        public bool kestrel;
+        public bool normal;
+        public int enemyBots;
+        public int allyBots;
+
+        /// <summary>Torque on Easy in a full 5v5.</summary>
+        public static SquadMatchChoices Default => new SquadMatchChoices { enemyBots = MaxEnemyBots, allyBots = MaxAllyBots };
+    }
+
     /// <summary>
-    /// Starts a 5v5 match: shows the hero and difficulty panel, creates every bot once, and runs both teams.
-    /// The choices survive a scene reload, so Play Again and Reset Arena start straight away.
+    /// Starts a match of up to 5v5: shows the pre-match panel, creates every bot once, and runs both teams.
+    /// The choices survive a scene reload, so Rematch and Reset Arena start straight away.
     /// </summary>
     [DefaultExecutionOrder(-25)]
     public sealed class SquadMatchSetup : MonoBehaviour
@@ -13,8 +29,7 @@ namespace TransformersUltimateBattle
         const float SpawnClearance = 2.5f;
 
         static bool hasChosen;
-        static bool choseKestrel;
-        static bool choseNormal;
+        static SquadMatchChoices choices = SquadMatchChoices.Default;
 
         [SerializeField] SquadMatchConfig config = null;
         [SerializeField] DominationMatchController match = null;
@@ -27,8 +42,10 @@ namespace TransformersUltimateBattle
 
         readonly List<SquadBot> vanguard = new List<SquadBot>();
         readonly List<SquadBot> syndicate = new List<SquadBot>();
-        SquadDirector vanguardDirector;
-        SquadDirector syndicateDirector;
+        SquadRoleDirector vanguardDirector;
+        SquadRoleDirector syndicateDirector;
+        SquadRoleConfig roles;
+        bool ownsRoles;
         Material vanguardMaterial;
         Material syndicateMaterial;
         Material healMaterial;
@@ -38,21 +55,21 @@ namespace TransformersUltimateBattle
         public static SquadMatchSetup Instance { get; private set; }
 
         public SquadMatchConfig Config => config;
+        public SquadRoleConfig Roles => roles;
         public DominationConfig Rules => match.Config;
         public SquadWaypointGraph Graph => graph;
         public Material HealMaterial => healMaterial;
         /// <summary>False until the player has pressed START and both teams exist.</summary>
         public bool IsRunning => running;
-        public static bool IsNormalDifficulty => choseNormal;
+        public static bool IsNormalDifficulty => choices.normal;
         /// <summary>Torque is the Vanguard Brawler, Kestrel the Marksman.</summary>
-        public static SquadRole HeroRole => choseKestrel ? SquadRole.Marksman : SquadRole.Brawler;
+        public static SquadRole HeroRole => choices.kestrel ? SquadRole.Marksman : SquadRole.Brawler;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ForgetChoices()
         {
             hasChosen = false;
-            choseKestrel = false;
-            choseNormal = false;
+            choices = SquadMatchChoices.Default;
             Instance = null;
         }
 
@@ -77,12 +94,7 @@ namespace TransformersUltimateBattle
 
         public SquadDifficulty SkillFor(Team team)
         {
-            return team == Team.Vanguard || choseNormal ? config.normal : config.easy;
-        }
-
-        public SquadDirector DirectorFor(Team team)
-        {
-            return team == Team.Vanguard ? vanguardDirector : syndicateDirector;
+            return team == Team.Vanguard || choices.normal ? config.normal : config.easy;
         }
 
         public Material MaterialFor(Team team)
@@ -116,6 +128,10 @@ namespace TransformersUltimateBattle
             Destroy(vanguardMaterial);
             Destroy(syndicateMaterial);
             Destroy(healMaterial);
+            if (ownsRoles)
+            {
+                Destroy(roles);
+            }
         }
 
         void Start()
@@ -125,6 +141,14 @@ namespace TransformersUltimateBattle
                 Debug.LogError("5v5 setup has missing links. Run MetalShift > Build Domination Arena.", this);
                 enabled = false;
                 return;
+            }
+
+            roles = config.roles;
+            if (roles == null)
+            {
+                Debug.LogError("Squad Match Config has no Squad Role Config, so default lane jobs are used. Link SquadRoleConfig in its Roles field.", config);
+                roles = ScriptableObject.CreateInstance<SquadRoleConfig>();
+                ownsRoles = true;
             }
 
             vanguardMaterial = RobotWeaponController.CreateUnlitMaterial(Rules.vanguardColor);
@@ -139,20 +163,19 @@ namespace TransformersUltimateBattle
             }
 
             ArenaSession.EnterPreMatch();
-            new GameObject("SquadSelectPanel").AddComponent<SquadSelectPanel>().Open(choseKestrel, choseNormal, OnChosen);
+            new GameObject("SquadSelectPanel").AddComponent<SquadSelectPanel>().Open(choices, OnChosen);
         }
 
-        void OnChosen(bool kestrel, bool normal)
+        void OnChosen(SquadMatchChoices chosen)
         {
             hasChosen = true;
-            choseKestrel = kestrel;
-            choseNormal = normal;
+            choices = chosen;
             Begin();
         }
 
         void Begin()
         {
-            if (choseKestrel)
+            if (choices.kestrel)
             {
                 switcher.SwitchToKestrel();
             }
@@ -164,26 +187,55 @@ namespace TransformersUltimateBattle
             switcher.LockHeroForMatch();
             playerHealth.SpawnPointChooser = ChoosePlayerSpawn;
             playerHealth.Respawned += OnPlayerRespawned;
-            for (int i = 0; i < characters.Length; i++)
-            {
-                SquadCharacterConfig character = characters[i];
-                if (character == null
-                    || (character.team == Team.Vanguard && character.role == HeroRole)
-                    || (character.team == Team.Syndicate && !Rules.enableSyndicateBots))
-                {
-                    continue;
-                }
-
-                CreateBot(character);
-            }
-
-            vanguardDirector = new SquadDirector(Team.Vanguard, config, match.Caches, vanguard);
-            syndicateDirector = new SquadDirector(Team.Syndicate, config, match.Caches, syndicate);
+            CreateTeam(Team.Vanguard, choices.allyBots);
+            CreateTeam(Team.Syndicate, Rules.enableSyndicateBots ? choices.enemyBots : 0);
+            vanguardDirector = CreateDirector(Team.Vanguard, Team.Syndicate, vanguard);
+            syndicateDirector = CreateDirector(Team.Syndicate, Team.Vanguard, syndicate);
             running = true;
             if (GamePauseState.IsPreMatch)
             {
                 ArenaSession.LeavePreMatch();
             }
+        }
+
+        SquadRoleDirector CreateDirector(Team team, Team enemy, List<SquadBot> bots)
+        {
+            int teamSize = bots.Count + (team == Team.Vanguard ? 1 : 0);
+            return new SquadRoleDirector(team, roles, config.cacheWatchRadius, match.Caches, bots, teamSize, HomeOf(team), HomeOf(enemy));
+        }
+
+        /// <summary>
+        /// Creates a team's bots, the characters a small team needs most first. Each takes the first free spawn point,
+        /// so a team of three uses the first three. The character matching the player's hero sits out.
+        /// </summary>
+        void CreateTeam(Team team, int size)
+        {
+            var available = new List<SquadCharacterConfig>();
+            for (int i = 0; i < characters.Length; i++)
+            {
+                if (characters[i] != null && characters[i].team == team && (team != Team.Vanguard || characters[i].role != HeroRole))
+                {
+                    available.Add(characters[i]);
+                }
+            }
+
+            for (int created = 0; created < size && available.Count > 0; created++)
+            {
+                int next = 0;
+                for (int i = 1; i < available.Count; i++)
+                {
+                    next = PickOrder(available[i]) < PickOrder(available[next]) ? i : next;
+                }
+
+                CreateBot(available[next]);
+                available.RemoveAt(next);
+            }
+        }
+
+        int PickOrder(SquadCharacterConfig character)
+        {
+            int order = System.Array.IndexOf(roles.smallTeamOrder, character.role);
+            return order >= 0 ? order : int.MaxValue;
         }
 
         void CreateBot(SquadCharacterConfig character)

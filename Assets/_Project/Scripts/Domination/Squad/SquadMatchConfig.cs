@@ -33,14 +33,10 @@ namespace TransformersUltimateBattle
         public SquadDifficulty normal = new SquadDifficulty();
 
         [Header("Team Decisions")]
-        [Tooltip("Seconds between team plans.")]
-        [Min(0.1f)] public float planInterval = 1.5f;
-        [Tooltip("Seconds a bot keeps a job before the team may change it.")]
-        [Min(0f)] public float minAssignmentTime = 6f;
+        [Tooltip("Lane jobs: who goes to which cache, and how far bots stray from it.")]
+        public SquadRoleConfig roles = null;
         [Tooltip("Enemies this close to a cache count as attacking or defending it.")]
         [Min(1f)] public float cacheWatchRadius = 12f;
-        [Tooltip("Most teammates sent to one cache, counting the player.")]
-        [Range(1, 5)] public int maxPerCache = 3;
 
         [Header("Bot Decisions")]
         [Tooltip("Seconds between one bot's decisions.")]
@@ -48,7 +44,7 @@ namespace TransformersUltimateBattle
         [Min(1f)] public float sightRange = 55f;
         [Tooltip("Seconds a bot remembers a target that slipped behind cover.")]
         [Min(0f)] public float loseSightGrace = 0.75f;
-        [Tooltip("Bots do not chase farther than this from their cache.")]
+        [Tooltip("Marksmen snipe from at most this far from a cache their team owns. Enemies this close to a cache also bring bots back to robot mode. How far bots chase is in the Squad Role Config.")]
         [Min(1f)] public float chaseDistance = 15f;
         [Tooltip("Speedsters back off below this share of health.")]
         [Range(0f, 1f)] public float retreatHealth = 0.35f;
