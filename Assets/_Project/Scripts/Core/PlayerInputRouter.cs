@@ -25,7 +25,6 @@ namespace TransformersUltimateBattle
         [SerializeField] InputActionAsset controls = null;
         [SerializeField] bool lockCursorOnPlay = true;
 
-        InputActionAsset ownControls;
         InputActionMap playerMap;
         InputAction moveAction;
         InputAction lookAction;
@@ -41,7 +40,7 @@ namespace TransformersUltimateBattle
         InputAction swapWeaponScrollAction;
         float lastScrollTime = float.NegativeInfinity;
 
-        public InputActionAsset Controls => ownControls != null ? ownControls : controls;
+        public InputActionAsset Controls => controls;
         public Vector2 Move { get; private set; }
         public Vector2 Look { get; private set; }
         public bool JumpPressedThisFrame { get; private set; }
@@ -98,11 +97,7 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            // Both heroes link the same controls asset. Turning it off for one hero would silence the other, and with
-            // Reload Domain off the asset also keeps its state between Plays. A private copy has neither problem.
-            ownControls = Instantiate(controls);
-            ownControls.name = controls.name + " (" + name + ")";
-            playerMap = ownControls.FindActionMap(PlayerMapName, throwIfNotFound: true);
+            playerMap = controls.FindActionMap(PlayerMapName, throwIfNotFound: true);
             moveAction = playerMap.FindAction("Move", throwIfNotFound: true);
             lookAction = playerMap.FindAction("Look", throwIfNotFound: true);
             jumpAction = playerMap.FindAction("Jump", throwIfNotFound: true);
@@ -151,11 +146,6 @@ namespace TransformersUltimateBattle
             InputSystem.onActionChange -= OnActionChange;
             playerMap.Disable();
             SetCursorLocked(false);
-        }
-
-        void OnDestroy()
-        {
-            Destroy(ownControls);
         }
 
         void Update()
