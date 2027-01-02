@@ -167,14 +167,15 @@ namespace TransformersUltimateBattle
         /// <summary>Damage through the shared target contract. Only the player's guns and melee use it.</summary>
         public bool ApplyDamage(float amount)
         {
-            if (team == TransformersUltimateBattle.Team.Vanguard)
+            Team side = SquadMatchSetup.PlayerTeam;
+            if (team == side)
             {
                 return false;
             }
 
             TeamMember player = PveDirector.FindPlayer();
-            amount *= PveDirector.DamageScale(TransformersUltimateBattle.Team.Vanguard);
-            if (!Hurt(amount, new PveTarget(player), TransformersUltimateBattle.Team.Vanguard))
+            amount *= PveDirector.DamageScale(side);
+            if (!Hurt(amount, new PveTarget(player), side))
             {
                 return false;
             }

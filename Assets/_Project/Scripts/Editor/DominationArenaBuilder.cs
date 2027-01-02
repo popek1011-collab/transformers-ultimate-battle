@@ -382,8 +382,15 @@ namespace TransformersUltimateBattle.Editor
                 characters[i] = AssetDatabase.LoadAssetAtPath<SquadCharacterConfig>(SquadFolder + "Squad_" + SquadNames[i] + ".asset");
             }
 
+            RosterVisualConfig roster = LoadOrCreate<RosterVisualConfig>(RosterModelTool.ConfigPath);
+            if (roster != null)
+            {
+                RosterModelTool.FillLinks(roster);
+            }
+
             SquadMatchSetup setup = setupObject.AddComponent<SquadMatchSetup>();
             var links = new SerializedObject(setup);
+            Link(links, "roster", roster);
             Link(links, "config", LoadOrCreate<SquadMatchConfig>(SquadFolder + "SquadMatchConfig.asset"));
             Link(links, "match", match);
             Link(links, "graph", graph);

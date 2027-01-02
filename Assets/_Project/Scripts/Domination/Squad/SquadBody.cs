@@ -4,7 +4,11 @@ using UnityEngine.Rendering;
 
 namespace TransformersUltimateBattle
 {
-    /// <summary>The greybox look of one bot: a robot and an alt-mode built once from its config, then switched on and off.</summary>
+    /// <summary>
+    /// The look of one character: a robot and an alt-mode built once, then switched with a short fold. Each form uses
+    /// its roster model, or greybox parts from the config when there is no model. Bots, the player, and the
+    /// character-select preview all share it.
+    /// </summary>
     public sealed class SquadBody
     {
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -20,31 +24,48 @@ namespace TransformersUltimateBattle
         readonly SquadCharacterConfig character;
         readonly Transform robotRoot;
         readonly Transform altRoot;
+        readonly RosterModel robotModel;
+        readonly RosterModel altModel;
+        readonly float blendTime;
+        readonly bool leansInFlight;
         readonly List<Renderer> glowParts = new List<Renderer>();
         readonly List<Color> glowColors = new List<Color>();
         readonly List<Spinner> spinners = new List<Spinner>();
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
 
         bool alt;
+        bool visible;
+        /// <summary>0 at the start of a transform, 1 once the new form stands.</summary>
+        float blend = 1f;
         float shownGlow;
 
-        public SquadBody(Transform owner, SquadCharacterConfig character)
+        /// <param name="altOwner">Set when something else already leans the alt-mode, as the player's driving does.</param>
+        public SquadBody(Transform owner, SquadCharacterConfig character, RosterVisualConfig roster, Transform altOwner = null)
         {
             this.character = character;
             robotRoot = CreateRoot(owner, "RobotForm");
-            altRoot = CreateRoot(owner, "AltForm");
-            if (character.visualSource != null)
+            altRoot = CreateRoot(altOwner != null ? altOwner : owner, "AltForm");
+            leansInFlight = altOwner == null && character.flies;
+            if (roster != null)
+            {
+                RosterEntry entry = roster.EntryFor(character);
+                blendTime = roster.transformBlendTime;
+                robotModel = RosterModel.Create(robotRoot, roster, entry, false);
+                altModel = RosterModel.Create(altRoot, roster, entry, true);
+            }
+
+            if (character.visualSource != null && (robotModel == null || altModel == null))
             {
                 CopyVisuals(character.visualSource.transform);
             }
 
             // A hero prefab may build one of its forms at run time, so the parts list fills whatever is missing.
-            if (robotRoot.childCount == 0)
+            if (robotModel == null && robotRoot.childCount == 0)
             {
                 Build(robotRoot, character.robotParts);
             }
 
-            if (altRoot.childCount == 0)
+            if (altModel == null && altRoot.childCount == 0)
             {
                 Build(altRoot, character.altParts);
             }
@@ -52,21 +73,59 @@ namespace TransformersUltimateBattle
             Show(false);
         }
 
-        public Vector3 Muzzle => alt
-            ? altRoot.TransformPoint(character.altMuzzle)
-            : robotRoot.TransformPoint(character.robotMuzzle);
+        /// <summary>Where shots start. Supports have no alt-mode gun of their own, so theirs leave from the beam light.</summary>
+        public Vector3 Muzzle => alt ? MuzzleOf(altModel, altRoot, character.altMuzzle) : MuzzleOf(robotModel, robotRoot, character.robotMuzzle);
 
+        /// <summary>Where the support beam starts: the healing tool, the headlight, or the winch.</summary>
+        public Vector3 BeamOrigin
+        {
+            get
+            {
+                RosterModel model = alt ? altModel : robotModel;
+                return model != null && model.Beam != null ? model.Beam.position : Muzzle;
+            }
+        }
+
+        public RosterModel RobotModel => robotModel;
+
+        /// <summary>Gun tips for the player's weapons. Made from the config when a form has no model.</summary>
+        public void GetMuzzles(out Transform robot, out Transform altLeft, out Transform altRight)
+        {
+            robot = robotModel != null && robotModel.GunLeft != null ? robotModel.GunLeft : CreateMuzzle(robotRoot, character.robotMuzzle);
+            altLeft = altModel != null ? altModel.GunLeft : null;
+            altRight = altModel != null ? altModel.GunRight : null;
+            if (altLeft == null)
+            {
+                altLeft = CreateMuzzle(altRoot, character.altMuzzle);
+                altRight = altLeft;
+            }
+        }
+
+        /// <summary>Switches form. The new form counts at once; only the picture takes a moment to fold over.</summary>
         public void Show(bool altForm)
         {
+            bool folds = visible && altForm != alt && blendTime > 0f;
             alt = altForm;
+            visible = true;
             robotRoot.localRotation = Quaternion.identity;
             altRoot.localRotation = Quaternion.identity;
-            robotRoot.gameObject.SetActive(!altForm);
-            altRoot.gameObject.SetActive(altForm);
+            blend = folds ? 0f : 1f;
+            ApplyBlend();
+        }
+
+        /// <summary>Skips the rest of a fold, for attacks that cancel a transform.</summary>
+        public void FinishBlend()
+        {
+            if (visible && blend < 1f)
+            {
+                blend = 1f;
+                ApplyBlend();
+            }
         }
 
         public void Hide()
         {
+            visible = false;
             robotRoot.gameObject.SetActive(false);
             altRoot.gameObject.SetActive(false);
         }
@@ -110,11 +169,23 @@ namespace TransformersUltimateBattle
                 pose = Quaternion.Slerp(strike, Quaternion.identity, Mathf.SmoothStep(0f, 1f, (time - move.ActiveEnd) / Mathf.Max(0.01f, move.recoveryTime)));
             }
 
+            if (robotModel != null)
+            {
+                // The arm does the striking, so the body only leans into it.
+                pose = Quaternion.Slerp(Quaternion.identity, pose, 0.5f);
+                robotModel.PoseSwing(move, time);
+            }
+
             robotRoot.localRotation = pose;
         }
 
         public void ClearSwing()
         {
+            if (robotModel != null)
+            {
+                robotModel.SetArmSwing(Quaternion.identity, 0f);
+            }
+
             robotRoot.localRotation = Quaternion.identity;
         }
 
@@ -127,6 +198,8 @@ namespace TransformersUltimateBattle
             }
 
             shownGlow = amount;
+            robotModel?.SetGlow(amount);
+            altModel?.SetGlow(amount);
             for (int i = 0; i < glowParts.Count; i++)
             {
                 if (amount <= 0f)
@@ -142,22 +215,69 @@ namespace TransformersUltimateBattle
             }
         }
 
-        /// <summary>Rotor blades and hover lean.</summary>
+        /// <summary>Folding, walking, wheels, rotor blades, and hover lean.</summary>
         public void Animate(float dt, Vector3 localVelocity)
         {
+            if (!visible)
+            {
+                return;
+            }
+
+            if (blend < 1f)
+            {
+                blend = Mathf.Min(1f, blend + dt / Mathf.Max(0.01f, blendTime));
+                ApplyBlend();
+            }
+
+            robotModel?.TickRobot(dt, localVelocity, character.robotSpeed, Fold(false));
             if (alt)
             {
+                altModel?.TickAlt(dt, localVelocity.z);
                 for (int i = 0; i < spinners.Count; i++)
                 {
                     spinners[i].part.Rotate(0f, spinners[i].speed * 360f * dt, 0f, Space.Self);
                 }
 
-                if (character.flies)
+                if (leansInFlight)
                 {
                     Quaternion lean = Quaternion.Euler(localVelocity.z * 0.8f, 0f, -localVelocity.x * 1f);
                     altRoot.localRotation = Quaternion.Slerp(altRoot.localRotation, lean, Mathf.Clamp01(6f * dt));
                 }
             }
+        }
+
+        static Vector3 MuzzleOf(RosterModel model, Transform root, Vector3 fallback)
+        {
+            return model != null && model.GunLeft != null ? model.GunLeft.position : root.TransformPoint(fallback);
+        }
+
+        /// <summary>How tucked in a form is: the old one folds in the first half, the new one unfolds in the second.</summary>
+        float Fold(bool altForm)
+        {
+            float t = altForm == alt ? 2f - blend * 2f : blend * 2f;
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+        }
+
+        void ApplyBlend()
+        {
+            bool showAlt = blend >= 0.5f ? alt : !alt;
+            robotRoot.gameObject.SetActive(!showAlt);
+            altRoot.gameObject.SetActive(showAlt);
+            robotRoot.localScale = FoldScale(Fold(false));
+            altRoot.localScale = FoldScale(Fold(true));
+        }
+
+        static Vector3 FoldScale(float fold)
+        {
+            return new Vector3(1f - 0.25f * fold, 1f - 0.6f * fold, 1f - 0.25f * fold);
+        }
+
+        static Transform CreateMuzzle(Transform root, Vector3 position)
+        {
+            Transform muzzle = new GameObject("RosterMuzzle").transform;
+            muzzle.SetParent(root, false);
+            muzzle.localPosition = position;
+            return muzzle;
         }
 
         static Transform CreateRoot(Transform owner, string name)
@@ -194,8 +314,14 @@ namespace TransformersUltimateBattle
                     continue;
                 }
 
+                bool altPart = IsAltPart(part, source);
+                if (altPart ? altModel != null : robotModel != null)
+                {
+                    continue;
+                }
+
                 Quaternion toLocal = Quaternion.Inverse(source.rotation);
-                AddPart(IsAltPart(part, source) ? altRoot : robotRoot, part.name, filters[i].sharedMesh, Recolor(original.sharedMaterial),
+                AddPart(altPart ? altRoot : robotRoot, part.name, filters[i].sharedMesh, Recolor(original.sharedMaterial),
                     source.InverseTransformPoint(part.position), toLocal * part.rotation, part.lossyScale);
             }
         }

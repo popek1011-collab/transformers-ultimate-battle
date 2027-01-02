@@ -84,6 +84,23 @@ namespace TransformersUltimateBattle
             SwapTo(kestrelPlayer, true);
         }
 
+        /// <summary>Puts the hero being played at a base, standing in Robot Mode, with the camera looking the same way.</summary>
+        public void PlaceHero(Vector3 position, Quaternion rotation)
+        {
+            if (activePlayer == null || !activePlayer.TryGetComponent(out CharacterFormController form))
+            {
+                return;
+            }
+
+            form.ForceRobotGrounded(position, rotation);
+            if (cameraRig != null)
+            {
+                cameraRig.GetLookAngles(out _, out float pitch);
+                cameraRig.SetFollowTarget(activePlayer.transform);
+                cameraRig.SetLookAngles(rotation.eulerAngles.y, pitch);
+            }
+        }
+
         void SwapTo(GameObject next, bool nextIsKestrel)
         {
             if (next == null)

@@ -32,7 +32,8 @@ namespace TransformersUltimateBattle
             bot = owner;
             squad = setup;
             Color color = setup.Rules.ColorFor(owner.Team);
-            BuildPlate(owner.Character.displayName, color);
+            RosterEntry entry = setup.Roster.EntryFor(owner.Character);
+            BuildPlate(owner.Character.displayName, color, entry == null || entry.IsPlaceholder);
             BuildRing(setup.MaterialFor(owner.Team));
             // Spread out like the bot decisions.
             timer = Random.Range(0f, setup.Config.nameplateInterval);
@@ -68,7 +69,7 @@ namespace TransformersUltimateBattle
             }
         }
 
-        Vector3 PlatePosition => bot.transform.position + Vector3.up * (bot.Height + 1f);
+        Vector3 PlatePosition => bot.transform.position + Vector3.up * (bot.Height + squad.Roster.nameplateOffset);
 
         void Refresh()
         {
@@ -96,7 +97,7 @@ namespace TransformersUltimateBattle
             }
         }
 
-        void BuildPlate(string displayName, Color color)
+        void BuildPlate(string displayName, Color color, bool placeholder)
         {
             var plateObject = new GameObject("Nameplate", typeof(RectTransform), typeof(Canvas));
             plate = plateObject.transform;
@@ -112,9 +113,17 @@ namespace TransformersUltimateBattle
             label.fontStyle = FontStyle.Bold;
             label.color = color;
             // Debug only: the bot's lane job, switched on in the Squad Role Config.
-            roleLabel = ArenaUi.CreateLabel(plate, "LaneRole", 40, TextAnchor.MiddleCenter, new Vector2(18f, 58f), new Vector2(60f, 46f), Middle);
+            roleLabel = ArenaUi.CreateLabel(plate, "LaneRole", 40, TextAnchor.MiddleCenter, new Vector2(18f, placeholder ? 80f : 58f), new Vector2(60f, 46f), Middle);
             roleLabel.fontStyle = FontStyle.Bold;
             roleLabel.enabled = false;
+            if (placeholder)
+            {
+                Text note = ArenaUi.CreateLabel(plate, "Placeholder", 18, TextAnchor.MiddleCenter, new Vector2(18f, 44f), new Vector2(240f, 24f), Middle);
+                note.text = "PLACEHOLDER";
+                note.fontStyle = FontStyle.Bold;
+                note.color = new Color(1f, 0.86f, 0.4f, 1f);
+            }
+
             Image back = ArenaUi.CreatePanel(plate, "HealthBack", new Color(0.05f, 0.06f, 0.09f, 0.9f), new Vector2(18f, -16f), new Vector2(176f, 18f), Middle);
             Image track = ArenaUi.CreatePanel(back.transform, "Track", new Color(0.2f, 0.22f, 0.27f, 1f), Vector2.zero, new Vector2(168f, 10f), Middle);
             fill = ArenaUi.CreatePanel(track.transform, "Fill", color, Vector2.zero, Vector2.zero, Middle);

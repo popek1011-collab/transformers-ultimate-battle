@@ -149,7 +149,7 @@ namespace TransformersUltimateBattle
         /// <summary>Damage from a PvE unit. Neutral units pass no team. Respawn grace blocks it completely.</summary>
         public bool TakePveHit(float amount, Team? source, Vector3 point)
         {
-            return source != team && IsAlive && !HasRespawnGrace && Hurt(amount * PveDirector.DamageShare(this), point);
+            return source != team && IsAlive && !HasRespawnGrace && Hurt(amount * SquadMatchSetup.PveDamageShare(this), point);
         }
 
         bool Hurt(float amount, Vector3 point)
@@ -162,6 +162,9 @@ namespace TransformersUltimateBattle
             return IsPlayer && PlayerHealth.Instance != null && PlayerHealth.Instance.ApplyDamage(amount, point);
         }
 
+        /// <summary>The played character's walking speed, as a share of the base player prefab's. Team boosts come on top.</summary>
+        public float HeroWalkScale { get; set; } = 1f;
+
         /// <summary>Team boost for a hero in every form. Tuning assets stay untouched. Bots read their own boost.</summary>
         public void SetHeroSpeedScale(float scale)
         {
@@ -172,7 +175,7 @@ namespace TransformersUltimateBattle
 
             if (TryGetComponent(out BasicLocomotion locomotion))
             {
-                locomotion.SpeedScale = scale;
+                locomotion.SpeedScale = scale * HeroWalkScale;
             }
 
             if (TryGetComponent(out GroundVehicleController car))

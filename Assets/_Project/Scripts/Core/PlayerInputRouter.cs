@@ -14,13 +14,16 @@ namespace TransformersUltimateBattle
 
     /// <summary>
     /// Unified Controller + Keyboard/Mouse reader for Prototype v1.
-    /// Primary fire and reload drive robot shooting; melee and weapon swap are polled; transform toggles forms; abilities stay stubbed.
+    /// Primary fire and reload drive robot shooting; melee and weapon swap are polled; transform toggles forms; Ability 1 is the Tank shield; Ability 2 stays stubbed.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class PlayerInputRouter : MonoBehaviour
     {
         const string PlayerMapName = "Player";
         const float ScrollFlickGap = 0.15f;
+        /// <summary>The stickDeadzone(min, max) already applied to the right stick in PlayerControls.inputactions. Keep both the same.</summary>
+        public const float LookBindingDeadZone = 0.15f;
+        const float LookBindingFullTilt = 0.925f;
 
         [SerializeField] InputActionAsset controls = null;
         [SerializeField] bool lockCursorOnPlay = true;
@@ -39,6 +42,7 @@ namespace TransformersUltimateBattle
         InputAction swapWeaponAction;
         InputAction swapWeaponScrollAction;
         float lastScrollTime = float.NegativeInfinity;
+        CharacterFormController form;
 
         public InputActionAsset Controls => controls;
         public Vector2 Move { get; private set; }
@@ -164,7 +168,7 @@ namespace TransformersUltimateBattle
             }
             else
             {
-                Look = lookAction.ReadValue<Vector2>();
+                Look = ShapeLook(lookAction.ReadValue<Vector2>());
 
                 if (!GameplayEnabled)
                 {
@@ -196,6 +200,27 @@ namespace TransformersUltimateBattle
             {
                 SetCursorLocked(true);
             }
+        }
+
+        /// <summary>
+        /// Dead zone, curve, and speed from CameraAssistConfig. Controller only. The binding has already removed its own
+        /// dead zone and stretched the rest to 0-1, so the wanted real stick position is converted to that scale first.
+        /// </summary>
+        Vector2 ShapeLook(Vector2 look)
+        {
+            if (LookIsPointerDelta || look == Vector2.zero)
+            {
+                return look;
+            }
+
+            if (form == null)
+            {
+                form = GetComponent<CharacterFormController>();
+            }
+
+            CameraAssistValues assist = CameraAssistConfig.Active.For(form != null ? form.CurrentForm : CharacterForm.Robot);
+            float deadZone = Mathf.InverseLerp(LookBindingDeadZone, LookBindingFullTilt, assist.lookDeadZone);
+            return FeelMath.ShapeStick(look, deadZone, assist.lookCurve) * assist.lookSpeedScale;
         }
 
         /// <summary>One continuous wheel flick counts as one swap, however many notches it sends.</summary>

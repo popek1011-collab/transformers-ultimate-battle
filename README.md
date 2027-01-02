@@ -35,7 +35,7 @@ Each hero has Robot Mode plus **one** alt-mode:
 
 | Action | Keyboard / Mouse | Gamepad |
 | --- | --- | --- |
-| Move | WASD | Left Stick |
+| Move | WASD or Arrow keys | Left Stick |
 | Aim / Look | Mouse | Right Stick |
 | Jump / Jet Altitude | Space (jump / ascend), Left Ctrl or C (descend) | A / Cross (jump / ascend), B / Circle (descend) |
 | Fire | Left Click | Right Trigger |
@@ -45,6 +45,18 @@ Each hero has Robot Mode plus **one** alt-mode:
 | Pause / Controls | Esc | Start / Menu |
 
 During play, the bottom-right hint reads `ESC / START: Controls`.
+
+### Controllers
+
+Most gamepads work as soon as they are plugged in. A **Steam Controller** needs one setup step. Until then, Steam treats it as a keyboard and mouse: the left stick sends arrow keys, and other buttons send the wrong keys.
+
+1. In Steam, choose **Games > Add a Non-Steam Game to My Library** and browse to the program you play in:
+   - In the Editor: `Unity.exe`, usually in `C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\`.
+   - A finished build: `Builds\Windows\Domination\MetalShift.exe`, or `Builds\Windows\TransformersUltimateBattle.exe` for the sandbox.
+2. Open its controller settings in Steam and pick a **Gamepad** layout, such as **Gamepad With Joystick Trackpad**.
+3. Start it **from Steam** every time. If `Unity.exe` does not open the project, add `-projectPath "D:\transformers-ultimate-battle"` (your own project folder) to its Launch Options in Steam.
+
+To check, move the left stick during play: the corner HUD should read `Input: Gamepad`. If it reads `Input: Keyboard & Mouse`, Steam is still sending keys. The arrow keys also move the hero, so walking works even then, but the other buttons may not.
 
 ### Pause & Controls overlay
 

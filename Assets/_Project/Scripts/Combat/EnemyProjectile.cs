@@ -43,6 +43,7 @@ namespace TransformersUltimateBattle
             bolt.attacker = attacker;
             bolt.pveAttacker = null;
             bolt.Launch(origin, direction, speed, damage, radius, lifetime, material);
+            bolt.StopAtShield(attacker.AimPoint, origin);
         }
 
         /// <summary>A bolt from a PvE unit, out of the same pool. Neutral bolts hit both teams but no neutral unit.</summary>
@@ -52,6 +53,7 @@ namespace TransformersUltimateBattle
             bolt.attacker = null;
             bolt.pveAttacker = attacker;
             bolt.Launch(origin, direction, speed, damage, radius, lifetime, material);
+            bolt.StopAtShield(attacker.AimPoint, origin);
         }
 
         void Launch(Vector3 origin, Vector3 direction, float speed, float damage, float radius, float lifetime, Material material)
@@ -69,6 +71,23 @@ namespace TransformersUltimateBattle
             transform.localScale = Vector3.one * (radius * 1.8f);
             gameObject.SetActive(true);
             ShowTeamTrail();
+        }
+
+        /// <summary>
+        /// Spends the bolt on an enemy Tank's wall between two points. Also called from the shooter to its muzzle, so a gun
+        /// poking through the wall cannot shoot past it.
+        /// </summary>
+        bool StopAtShield(Vector3 from, Vector3 to)
+        {
+            Team? side = attacker != null ? attacker.Team : pveAttacker != null ? pveAttacker.Team : null;
+            float boosted = attacker != null ? damage * PveDirector.DamageScale(attacker.Team) : damage;
+            if (!TankShieldWall.TryBlockShot(side, from, to, boosted, out _))
+            {
+                return false;
+            }
+
+            gameObject.SetActive(false);
+            return true;
         }
 
         static EnemyProjectile TakeFromPool(int limit)
@@ -140,6 +159,11 @@ namespace TransformersUltimateBattle
                 pveVictim = pveUnit;
                 // Unity reports no point when the bolt already starts inside something.
                 point = hit.distance > 0f ? hit.point : transform.position;
+            }
+
+            if (StopAtShield(transform.position, transform.position + direction * Mathf.Min(step, nearest)))
+            {
+                return;
             }
 
             if (nearest < float.MaxValue)

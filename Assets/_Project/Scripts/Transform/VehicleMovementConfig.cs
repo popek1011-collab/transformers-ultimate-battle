@@ -46,6 +46,24 @@ namespace TransformersUltimateBattle
         [Range(90f, 180f)] public float reverseEngageAngle = 128f;
         [Min(0f)] public float reverseEngageSpeed = 3.2f;
 
+        [Header("Pivot Turn (tanks)")]
+        [Tooltip("Degrees per second the hull turns in place, like tracks, when nearly stopped. 0 = off.")]
+        [Min(0f)] public float pivotTurnSpeed = 0f;
+        [Tooltip("Turns in place below this speed (m/s).")]
+        [Min(0f)] public float pivotMaxSpeed = 1.5f;
+        [Tooltip("Drives off once the nose is this close to where the stick points.")]
+        [Range(1f, 90f)] public float pivotDriveAngle = 20f;
+
+        [Header("Ramming (tanks)")]
+        [Tooltip("Damage to an enemy bot or PvE unit that is hit at speed. 0 = off.")]
+        [Min(0f)] public float ramDamage = 0f;
+        [Tooltip("Slowest speed toward the target (m/s) that counts as a ram.")]
+        [Min(0f)] public float ramMinSpeed = 5f;
+        [Min(0f)] public float ramKnockback = 9f;
+        [Min(0.05f)] public float ramKnockbackTime = 0.3f;
+        [Tooltip("Seconds before the same target can be rammed again.")]
+        [Min(0f)] public float ramCooldown = 1f;
+
         [Header("Grip")]
         [Tooltip("How fast sideways sliding is turned back into forward speed (m/s per second).")]
         [Min(0f)] public float lateralGrip = 48f;

@@ -22,12 +22,12 @@ namespace TransformersUltimateBattle
         [Min(0f)] public float transformClearanceRadius = 1f;
     }
 
-    /// <summary>Optional controller camera recentering. Off by default and never active with a mouse.</summary>
+    /// <summary>No longer used. CameraAssistConfig now sets this for every character. Kept so the saved movement configs stay unchanged.</summary>
     [Serializable]
     public sealed class CameraRecenterSettings
     {
+        [Tooltip("Not used anymore. See Resources/MetalShift/CameraAssistConfig.")]
         public bool enabled = false;
-        [Tooltip("Seconds without looking or firing before the camera starts to turn.")]
         [Min(0f)] public float delay = 1.5f;
         [Min(0f)] public float degreesPerSecond = 60f;
     }
@@ -42,8 +42,5 @@ namespace TransformersUltimateBattle
         public float fovSmoothTime;
         public float lookAheadMax;
         public float lookAheadSmoothTime;
-        public bool recenter;
-        public float recenterDelay;
-        public float recenterSpeed;
     }
 }

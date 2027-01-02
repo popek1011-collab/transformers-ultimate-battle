@@ -1,0 +1,317 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b208000000000006, type: 3}
+  m_Name: RosterVisualConfig
+  m_EditorClassIdentifier: 
+  transformBlendTime: 0.18
+  walkSwingDegrees: 25
+  walkBlendTime: 0.15
+  rotorTurnsPerSecond: 5
+  outlineWidth: 0.025
+  altWearShare: 0.25
+  previewDegreesPerSecond: 20
+  previewFormSeconds: 4
+  nameplateOffset: 1
+  beamAimDegrees: 35
+  tankVehicle: {fileID: 11400000, guid: c0de0001a11e4000b208000000000067, type: 2}
+  tankShield: {fileID: 11400000, guid: c0de0001a11e4000b208000000000068, type: 2}
+  entries:
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b10000000000022a, type: 2}
+    altModeName: Battle tank
+    robotModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b208000000000046, type: 3}
+    altModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b208000000000045, type: 3}
+    robotHeight: 4.9
+    altScale: 1
+    robotGun: ShoulderCannon
+    robotBeam: 
+    altGunLeft: MainCannon
+    altGunRight: 
+    altBeam: 
+    keepHeroTuning: 0
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 38
+      fireRate: 1
+      magazineSize: 6
+      reloadTime: 1.8
+      range: 55
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 20
+      fireRate: 1
+      magazineSize: 6
+      reloadTime: 1.8
+      range: 55
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b10000000000022c, type: 2}
+    altModeName: Sports car
+    robotModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b208000000000040, type: 3}
+    altModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b20800000000003f, type: 3}
+    robotHeight: 4.4
+    altScale: 1
+    robotGun: Pistol
+    robotBeam: 
+    altGunLeft: RoofCannon_Gun
+    altGunRight: 
+    altBeam: 
+    keepHeroTuning: 0
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 6
+      fireRate: 10
+      magazineSize: 30
+      reloadTime: 1.1
+      range: 45
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 3.5
+      fireRate: 10
+      magazineSize: 30
+      reloadTime: 1.1
+      range: 40
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b10000000000022e, type: 2}
+    altModeName: Muscle car
+    robotModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b20800000000004c, type: 3}
+    altModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b20800000000004b, type: 3}
+    robotHeight: 4.8
+    altScale: 1
+    robotGun: Blaster
+    robotBeam: 
+    altGunLeft: BumperCannon_L
+    altGunRight: BumperCannon_R
+    altBeam: 
+    keepHeroTuning: 1
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 0
+      fireRate: 0
+      magazineSize: 0
+      reloadTime: 0
+      range: 0
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 0
+      fireRate: 0
+      magazineSize: 0
+      reloadTime: 0
+      range: 0
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b100000000000230, type: 2}
+    altModeName: Ambulance
+    robotModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b20800000000003a, type: 3}
+    altModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b208000000000039, type: 3}
+    robotHeight: 4.4
+    altScale: 1
+    robotGun: SidearmPistol
+    robotBeam: HealBeamProjector
+    altGunLeft: HealBeamLight
+    altGunRight: 
+    altBeam: HealBeamLight
+    keepHeroTuning: 0
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 8
+      fireRate: 7
+      magazineSize: 24
+      reloadTime: 1.2
+      range: 45
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 4.5
+      fireRate: 6
+      magazineSize: 24
+      reloadTime: 1.2
+      range: 36
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b100000000000232, type: 2}
+    altModeName: Hover VTOL gunship
+    robotModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b208000000000043, type: 3}
+    altModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b208000000000042, type: 3}
+    robotHeight: 4.4
+    altScale: 1
+    robotGun: MarksmanRifle
+    robotBeam: 
+    altGunLeft: WingCannon_L
+    altGunRight: WingCannon_R
+    altBeam: 
+    keepHeroTuning: 1
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 0
+      fireRate: 0
+      magazineSize: 0
+      reloadTime: 0
+      range: 0
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 0
+      fireRate: 0
+      magazineSize: 0
+      reloadTime: 0
+      range: 0
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b10000000000022b, type: 2}
+    altModeName: Siege tank
+    robotModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b20800000000003d, type: 3}
+    altModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b20800000000003c, type: 3}
+    robotHeight: 5
+    altScale: 1
+    robotGun: FlakCannon
+    robotBeam: 
+    altGunLeft: MainCannon
+    altGunRight: 
+    altBeam: 
+    keepHeroTuning: 0
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 38
+      fireRate: 1
+      magazineSize: 6
+      reloadTime: 1.8
+      range: 55
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 20
+      fireRate: 1
+      magazineSize: 6
+      reloadTime: 1.8
+      range: 55
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b10000000000022d, type: 2}
+    altModeName: Street bike
+    robotModel: {fileID: 0}
+    altModel: {fileID: 0}
+    robotHeight: 4.3
+    altScale: 1
+    robotGun: 
+    robotBeam: 
+    altGunLeft: 
+    altGunRight: 
+    altBeam: 
+    keepHeroTuning: 0
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 6
+      fireRate: 10
+      magazineSize: 30
+      reloadTime: 1.1
+      range: 45
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 3.5
+      fireRate: 10
+      magazineSize: 30
+      reloadTime: 1.1
+      range: 40
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b10000000000022f, type: 2}
+    altModeName: Wrecking rig
+    robotModel: {fileID: 0}
+    altModel: {fileID: 0}
+    robotHeight: 4.8
+    altScale: 1
+    robotGun: 
+    robotBeam: 
+    altGunLeft: 
+    altGunRight: 
+    altBeam: 
+    keepHeroTuning: 0
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 16
+      fireRate: 9
+      magazineSize: 30
+      reloadTime: 1.4
+      range: 75
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 6
+      fireRate: 8
+      magazineSize: 30
+      reloadTime: 1.4
+      range: 52
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b100000000000231, type: 2}
+    altModeName: Armored tow truck
+    robotModel: {fileID: 0}
+    altModel: {fileID: 0}
+    robotHeight: 4.4
+    altScale: 1
+    robotGun: 
+    robotBeam: 
+    altGunLeft: 
+    altGunRight: 
+    altBeam: 
+    keepHeroTuning: 0
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 8
+      fireRate: 7
+      magazineSize: 24
+      reloadTime: 1.2
+      range: 45
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 4.5
+      fireRate: 6
+      magazineSize: 24
+      reloadTime: 1.2
+      range: 36
+      spread: 0
+      maxSpread: 0
+  - character: {fileID: 11400000, guid: c0de0001a11e4000b100000000000233, type: 2}
+    altModeName: Hover attack helicopter
+    robotModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b208000000000049, type: 3}
+    altModel: {fileID: 919132149155446097, guid: c0de0001a11e4000b208000000000048, type: 3}
+    robotHeight: 4.4
+    altScale: 1
+    robotGun: SniperRifle
+    robotBeam: 
+    altGunLeft: ChinGun
+    altGunRight: 
+    altBeam: 
+    keepHeroTuning: 0
+    playerDamageScale: 1
+    playerRobotGun:
+      damage: 38
+      fireRate: 2.5
+      magazineSize: 12
+      reloadTime: 1.5
+      range: 90
+      spread: 0
+      maxSpread: 0
+    playerAltGun:
+      damage: 9
+      fireRate: 6
+      magazineSize: 24
+      reloadTime: 1.3
+      range: 60
+      spread: 0
+      maxSpread: 0

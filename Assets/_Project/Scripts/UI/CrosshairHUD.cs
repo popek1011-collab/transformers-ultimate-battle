@@ -241,8 +241,15 @@ namespace TransformersUltimateBattle
             {
                 bool showStowed = weapon.HasSecondary && weapon.ActiveSlot > 0;
                 stowedLabel.text = showStowed
-                    ? "[" + (3 - weapon.ActiveSlot) + "]  " + weapon.StowedWeaponLabel + "   " + weapon.StowedAmmo
+                    ? "[" + (3 - weapon.ActiveSlot) + "]  " + weapon.StowedWeaponLabel + (weapon.HasBeam ? string.Empty : "   " + weapon.StowedAmmo)
                     : string.Empty;
+            }
+
+            if (weapon.IsBeamActive)
+            {
+                ammoLabel.text = "HOLD FIRE";
+                ammoLabel.color = new Color(0.45f, 1f, 0.58f, 1f);
+                return;
             }
 
             if (weapon.IsReloading)
