@@ -52,11 +52,11 @@ Targets: alt-mode stays weaker than robot mode (existing rule). Sustained alt-mo
 
 ## Decisions
 - **No machine gun backup (approved by Ryan, Jan 2, 2027).** Kestrel, Razorwing, Mossback and Dreadnought get rockets only in vehicle/flying form, with no secondary machine gun, to keep controls simple. Robot mode keeps its current gun.
-- **Targeting (approved by Ryan, Jan 2, 2027).** Mouse and keyboard: dumb-fire. Controller with the kid-friendly profile (Kid Assist on): lock-on to the nearest enemy in front of the reticle. Assumption to confirm: a standard controller without Kid Assist uses dumb-fire plus the existing controller aim assist.
+- **Targeting (approved by Ryan, Jan 2, 2027).** Mouse and keyboard: dumb-fire. Controller with the kid-friendly profile (Kid Assist on): lock-on to the nearest enemy in front of the reticle. A standard controller without Kid Assist uses dumb-fire plus the existing controller aim assist (Ryan deferred to the designer's judgment, Jan 2, 2027).
 - **Splash targets (approved by Ryan, Jan 2, 2027).** Rocket splash hits both enemy players/bots and PvE units (troopers, guardians, the Warden), with normal damage. Still no splash damage to teammates or yourself.
 
 ## Open questions for Ryan
-1. Rocket pickups or ammo limits? Recommendation: no, magazine plus reload only.
+1. **Final question:** no ammo pickups for rockets, just a magazine and reload. Yes or no? Recommendation: yes (no pickups).
 
 ## Next step
 If Ryan approves, write one Claude prompt for this as its own slice after PR #33 (balance pass) merges, since it touches the same weapon data.
