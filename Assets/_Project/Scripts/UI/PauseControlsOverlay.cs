@@ -418,7 +418,7 @@ namespace TransformersUltimateBattle
             bool heroLocked = FindAnyObjectByType<SquadMatchSetup>() != null;
             CreateColumn(panel.transform, "KeyboardColumn", new Vector2(-270f, 50f), "Keyboard + Mouse", new[]
             {
-                "Move                  WASD",
+                "Move                  WASD / Arrows",
                 "Aim / Look            Mouse",
                 "Jump / Hover Height   Space, Left Ctrl / C",
                 "Drift (Car)           Turn hard at speed",
