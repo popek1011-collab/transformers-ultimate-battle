@@ -5,7 +5,7 @@ namespace TransformersUltimateBattle
     /// <summary>
     /// Data-driven weapon tuning for Robot and Vehicle forms. Designers iterate on the asset without touching code.
     /// </summary>
-    [CreateAssetMenu(fileName = "WeaponConfig", menuName = "Transformers Ultimate Battle/Weapon Config")]
+    [CreateAssetMenu(fileName = "WeaponConfig", menuName = "MetalShift/Weapon Config")]
     public sealed class WeaponConfig : ScriptableObject
     {
         [Header("Identity")]

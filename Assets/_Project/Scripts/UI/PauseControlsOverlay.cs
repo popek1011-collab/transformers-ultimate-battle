@@ -13,8 +13,6 @@ namespace TransformersUltimateBattle
     [DefaultExecutionOrder(-80)]
     public sealed class PauseControlsOverlay : MonoBehaviour
     {
-        const string ArenaSceneName = "SandboxArena";
-
         Canvas overlayCanvas;
         GameObject overlayRoot;
         GameObject hintRoot;
@@ -30,6 +28,19 @@ namespace TransformersUltimateBattle
         static readonly Color ButtonHover = new Color(0.22f, 0.42f, 0.62f, 0.98f);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void WatchSceneLoads()
+        {
+            // This runs once per launch, so also listen for reloads. Otherwise Reset Arena would lose the menu.
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            EnsureOverlayExists();
+        }
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            EnsureOverlayExists();
+        }
+
         static void EnsureOverlayExists()
         {
             if (GameObject.Find("Player_Torque_Greybox") == null)
@@ -48,8 +59,7 @@ namespace TransformersUltimateBattle
 
         void Awake()
         {
-            Time.timeScale = 1f;
-            GamePauseState.SetPaused(false);
+            ArenaSession.ResetTime();
             BuildUi();
             SetPaused(false, true);
         }
@@ -58,13 +68,19 @@ namespace TransformersUltimateBattle
         {
             if (GamePauseState.IsPaused)
             {
-                Time.timeScale = 1f;
-                GamePauseState.SetPaused(false);
+                ArenaSession.ResetTime();
             }
         }
 
         void Update()
         {
+            if (GamePauseState.IsMatchOver)
+            {
+                // The result screen owns the controls until the next match.
+                hintRoot.SetActive(false);
+                return;
+            }
+
             if (PausePressedThisFrame())
             {
                 SetPaused(!GamePauseState.IsPaused, false);
@@ -109,35 +125,7 @@ namespace TransformersUltimateBattle
         void ApplyGameplayLock(bool paused)
         {
             bool respawning = PlayerHealth.Instance != null && PlayerHealth.Instance.IsRespawning;
-            bool enableGameplay = !paused && !respawning;
-            SetPlayerLocked(GameObject.Find("Player_Torque_Greybox"), !enableGameplay);
-            SetPlayerLocked(GameObject.Find("Player_Kestrel_Greybox"), !enableGameplay);
-
-            SandboxCharacterSwitcher switcher = FindAnyObjectByType<SandboxCharacterSwitcher>();
-            if (switcher != null)
-            {
-                switcher.SetSwapLocked(paused || respawning);
-            }
-        }
-
-        static void SetPlayerLocked(GameObject player, bool locked)
-        {
-            if (player == null)
-            {
-                return;
-            }
-
-            PlayerInputRouter input = player.GetComponent<PlayerInputRouter>();
-            if (input != null)
-            {
-                input.SetGameplayEnabled(!locked);
-            }
-
-            RobotWeaponController weapon = player.GetComponent<RobotWeaponController>();
-            if (weapon != null)
-            {
-                weapon.SetCombatEnabled(!locked);
-            }
+            ArenaSession.SetHeroesLocked(paused || respawning);
         }
 
         void ApplyCursor(bool paused)
@@ -234,19 +222,12 @@ namespace TransformersUltimateBattle
 
         public void ResetArena()
         {
-            Time.timeScale = 1f;
-            GamePauseState.SetPaused(false);
-            SceneManager.LoadScene(ArenaSceneName);
+            ArenaSession.Reload();
         }
 
         public void QuitGame()
         {
-            Time.timeScale = 1f;
-            GamePauseState.SetPaused(false);
-            Application.Quit();
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#endif
+            ArenaSession.Quit();
         }
 
         static bool PausePressedThisFrame()
@@ -271,7 +252,7 @@ namespace TransformersUltimateBattle
             return menuButton != null && menuButton.wasPressedThisFrame;
         }
 
-        static bool ConfirmPressedThisFrame()
+        internal static bool ConfirmPressedThisFrame()
         {
             if (Keyboard.current != null && (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame))
             {
@@ -282,7 +263,7 @@ namespace TransformersUltimateBattle
             return pad != null && pad.buttonSouth.wasPressedThisFrame;
         }
 
-        static int ReadNavMove()
+        internal static int ReadNavMove()
         {
             if (Keyboard.current != null)
             {
@@ -397,7 +378,7 @@ namespace TransformersUltimateBattle
             title.fontStyle = FontStyle.Bold;
 
             Text subtitle = CreateLabel(panel.transform, "Subtitle", 26, TextAnchor.MiddleCenter, new Vector2(0f, 330f), new Vector2(900f, 36f), new Vector2(0.5f, 0.5f));
-            subtitle.text = "CONTROLS";
+            subtitle.text = "MetalShift: Ultimate Battle — Controls";
             subtitle.color = new Color(1f, 0.82f, 0.32f, 1f);
 
             CreateColumn(panel.transform, "KeyboardColumn", new Vector2(-270f, 50f), "Keyboard + Mouse", new[]

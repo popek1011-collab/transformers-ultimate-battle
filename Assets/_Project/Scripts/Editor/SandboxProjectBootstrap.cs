@@ -36,7 +36,7 @@ namespace TransformersUltimateBattle.Editor
             bool enemyMissing = AssetDatabase.LoadAssetAtPath<GameObject>(SandboxArenaBuilder.EnemyPrefabPath) == null;
             if (sceneMissing || prefabMissing || kestrelMissing || enemyMissing)
             {
-                Debug.Log("Transformers Ultimate Battle: rebuilding sandbox arena assets.");
+                Debug.Log("MetalShift: rebuilding sandbox arena assets.");
                 SandboxArenaBuilder.BuildAll();
             }
             else

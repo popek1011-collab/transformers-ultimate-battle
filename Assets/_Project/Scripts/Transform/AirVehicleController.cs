@@ -37,6 +37,7 @@ namespace TransformersUltimateBattle
         bool moving;
         bool simulationEnabled;
         Transform shadow;
+        float arenaHalfExtentOverride;
 
         public AirFlightConfig Config => config;
         public Vector3 PlanarVelocity
@@ -95,6 +96,14 @@ namespace TransformersUltimateBattle
             {
                 leanRoot = blend.VehicleLeanRoot;
             }
+        }
+
+        float ArenaHalfExtent => arenaHalfExtentOverride > 0f ? arenaHalfExtentOverride : config.arenaHalfExtent;
+
+        /// <summary>Lets a larger arena widen the flight area without changing the shared flight config.</summary>
+        public void SetArenaHalfExtent(float halfExtent)
+        {
+            arenaHalfExtentOverride = halfExtent;
         }
 
         /// <summary>0 on the floor, 1 at the hard ceiling. Used by the HUD height marker.</summary>
@@ -330,7 +339,7 @@ namespace TransformersUltimateBattle
         {
             float sign = Mathf.Sign(position);
             float outward = axisVelocity * sign;
-            float room = Mathf.Max(0f, config.arenaHalfExtent - Mathf.Abs(position));
+            float room = Mathf.Max(0f, ArenaHalfExtent - Mathf.Abs(position));
             if (outward <= 0f || room >= config.wallSoftness)
             {
                 return axisVelocity;
@@ -342,7 +351,7 @@ namespace TransformersUltimateBattle
 
         void ClampPosition()
         {
-            float limit = config.arenaHalfExtent;
+            float limit = ArenaHalfExtent;
             Vector3 position = transform.position;
             Vector3 clamped = new Vector3(Mathf.Clamp(position.x, -limit, limit), Mathf.Min(position.y, HardCeiling), Mathf.Clamp(position.z, -limit, limit));
             if ((clamped - position).sqrMagnitude > 0.0001f)

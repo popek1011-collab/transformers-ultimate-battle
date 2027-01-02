@@ -6,7 +6,7 @@ namespace TransformersUltimateBattle
     /// Data-driven arcade car tuning for Torque GroundVehicle form.
     /// Every driving knob stays on this asset so Inspector tweaks do not require code changes.
     /// </summary>
-    [CreateAssetMenu(fileName = "VehicleMovementConfig", menuName = "Transformers Ultimate Battle/Vehicle Movement Config")]
+    [CreateAssetMenu(fileName = "VehicleMovementConfig", menuName = "MetalShift/Vehicle Movement Config")]
     public sealed class VehicleMovementConfig : ScriptableObject
     {
         [Header("Speed")]

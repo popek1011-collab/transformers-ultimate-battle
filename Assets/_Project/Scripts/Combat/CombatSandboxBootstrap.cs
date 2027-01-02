@@ -18,7 +18,8 @@ namespace TransformersUltimateBattle
                 return;
             }
 
-            if (FindAnyObjectByType<CombatSandboxBootstrap>() != null)
+            // Domination scenes are fully wired by their own builder and must not get the sandbox bots.
+            if (FindAnyObjectByType<CombatSandboxBootstrap>() != null || FindAnyObjectByType<DominationMatchController>() != null)
             {
                 return;
             }

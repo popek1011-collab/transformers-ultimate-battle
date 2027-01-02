@@ -1,4 +1,4 @@
-# Transformers Ultimate Battle
+# MetalShift: Ultimate Battle
 
 Prototype v1 combat sandbox for Unity 6 LTS (`6000.7.1f1`, Universal 3D / URP). Target: Windows PC 64-bit.
 
@@ -10,7 +10,19 @@ Prototype v1 combat sandbox for Unity 6 LTS (`6000.7.1f1`, Universal 3D / URP). 
 
 `SandboxArena` is the startup scene in Build Settings and in the Windows Build Profile. The template `Assets/Scenes/SampleScene.unity` is kept in the project and left unmodified.
 
-If the greybox scene or player prefabs ever need a refresh, use **Transformers Ultimate Battle > Rebuild Sandbox Arena**.
+If the greybox scene or player prefabs ever need a refresh, use **MetalShift > Rebuild Sandbox Arena**.
+
+## Domination
+
+Capture and hold three Flux Core caches (A, B, C). Vanguard are the heroes, Syndicate are the bots. First to 200 points wins, or whoever is ahead after 8 minutes.
+
+1. Run **MetalShift > Build Domination Arena** once. It creates `Assets/_Project/Scenes/DominationArena.unity` and adds it to the build list if it is missing.
+2. Press Play. Stand in a Flux Core ring to capture it, in any form.
+3. Switch arenas later with **MetalShift > Open Domination Arena** or **Open Sandbox Arena**.
+
+Scoring, timer, capture and respawn values live on `Assets/_Project/Data/Domination/DominationConfig.asset`.
+
+To export it, use **MetalShift > Build Domination Windows Prototype (.exe)**. The player is written to `Builds/Windows/Domination/MetalShift.exe`.
 
 ## Prototype v1 Controls
 
@@ -38,7 +50,7 @@ During play, the bottom-right hint reads `ESC / START: Controls`.
 Press **Esc** or **Start / Menu** to pause. The overlay freezes the arena, unlocks the mouse, and shows a two-column cheat sheet.
 
 - **Resume** returns to the fight and re-locks the cursor.
-- **Reset Arena** reloads `SandboxArena`.
+- **Reset Arena** reloads the arena you are in.
 - **Quit Game** closes the standalone player, or stops Play Mode in the Editor.
 - Choose with Arrow keys / WASD or D-Pad, confirm with Enter or A / Cross.
 
@@ -50,7 +62,7 @@ Ryan and Ben can play the polished sandbox outside Unity:
 2. Confirm **File > Build Profiles** (or Build Settings) has `Assets/_Project/Scenes/SandboxArena.unity` enabled as Scene 0.
 3. Use **Transformers > Build Windows Prototype (.exe)**.
 4. The player is written to `Builds/Windows/TransformersUltimateBattle.exe`.
-5. Launch that `.exe`. The standalone window uses **Transformers Ultimate Battle** / **Popek Games** branding, Fullscreen Window, and a 1920x1080 fallback.
+5. Launch that `.exe`. The standalone window uses **MetalShift: Ultimate Battle** / **Popek Games** branding, Fullscreen Window, and a 1920x1080 fallback.
 
 Headless batchmode export:
 
@@ -109,4 +121,4 @@ Kestrel flight tuning lives on `Assets/_Project/Data/Characters/Kestrel_FlightCo
 AI combat bot tuning lives on `Assets/_Project/Data/Combat/EnemyBotConfig.asset`.
 Player health defaults live on the `PlayerHealth` component in `SandboxArena`.
 
-Domination mode, Energon caches, multiplayer, hero special abilities, audio, and final art are out of scope for Prototype v1.
+Multiplayer, hero special abilities, audio, and final art are out of scope for Prototype v1.

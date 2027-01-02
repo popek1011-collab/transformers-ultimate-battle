@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace TransformersUltimateBattle
 {
     /// <summary>
-    /// Decepticon-style combat bot: patrols, strafes cover, telegraphs, and fires dodgeable energy bolts.
+    /// Syndicate combat bot: patrols, strafes cover, telegraphs, and fires dodgeable energy bolts.
     /// Shares dummy targetability: hitmarkers, aim assist, world HP, hit punch, break pop, and timed respawn.
     /// </summary>
     public sealed class EnemyBotController : MonoBehaviour, IDamageableTarget, IMeleeReactive
@@ -53,6 +53,7 @@ namespace TransformersUltimateBattle
         Transform visor;
         Color visorIdle = new Color(1f, 0.18f, 0.22f, 1f);
         EnemyBotConfig runtimeConfig;
+        float arenaHalfExtentOverride;
 
         enum BurstPhase
         {
@@ -67,6 +68,14 @@ namespace TransformersUltimateBattle
         public float HealthNormalized => maxHealth <= 0f ? 0f : Mathf.Clamp01(health / maxHealth);
         public Vector3 AimPoint => transform.position + Vector3.up * (role == EnemyBotRole.AirSkirmisher ? 0.85f : 1.7f);
         EnemyBotConfig Config => config != null ? config : runtimeConfig;
+
+        float AirHalfExtent => arenaHalfExtentOverride > 0f ? arenaHalfExtentOverride : Config.airArenaHalfExtent;
+
+        /// <summary>Lets a larger arena widen the flight area without changing the shared bot config.</summary>
+        public void SetArenaHalfExtent(float halfExtent)
+        {
+            arenaHalfExtentOverride = halfExtent;
+        }
 
         public void Configure(EnemyBotConfig botConfig, EnemyBotRole botRole, Vector3[] waypoints, Transform muzzleTransform)
         {
@@ -113,6 +122,11 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
+            if (GamePauseState.IsMatchOver)
+            {
+                return;
+            }
+
             reaction.RestorePose(transform);
             if (!alive)
             {
@@ -193,7 +207,7 @@ namespace TransformersUltimateBattle
             }
 
             Vector3 next = transform.position + push * Time.deltaTime;
-            float limit = Config.airArenaHalfExtent;
+            float limit = AirHalfExtent;
             transform.position = new Vector3(Mathf.Clamp(next.x, -limit, limit), next.y, Mathf.Clamp(next.z, -limit, limit));
         }
 
@@ -298,8 +312,8 @@ namespace TransformersUltimateBattle
             }
 
             target.y = Mathf.Clamp(target.y + Mathf.Sin(bobPhase) * Config.airBobAmplitude, Config.airMinAltitude, Config.airMaxAltitude);
-            target.x = Mathf.Clamp(target.x, -Config.airArenaHalfExtent, Config.airArenaHalfExtent);
-            target.z = Mathf.Clamp(target.z, -Config.airArenaHalfExtent, Config.airArenaHalfExtent);
+            target.x = Mathf.Clamp(target.x, -AirHalfExtent, AirHalfExtent);
+            target.z = Mathf.Clamp(target.z, -AirHalfExtent, AirHalfExtent);
 
             Vector3 next = Vector3.MoveTowards(transform.position, target, Config.airCruiseSpeed * Time.deltaTime);
             next.y = Mathf.Clamp(next.y, Config.airMinAltitude, Config.airMaxAltitude);

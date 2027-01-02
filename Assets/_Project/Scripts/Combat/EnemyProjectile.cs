@@ -61,7 +61,7 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
-            if (spent)
+            if (spent || GamePauseState.IsMatchOver)
             {
                 return;
             }

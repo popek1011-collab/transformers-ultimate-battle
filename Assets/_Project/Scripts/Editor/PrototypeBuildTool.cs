@@ -13,44 +13,76 @@ namespace TransformersUltimateBattle.Editor
         public const string ScenePath = "Assets/_Project/Scenes/SandboxArena.unity";
         public const string OutputPath = "Builds/Windows/TransformersUltimateBattle.exe";
 
+        public const string DominationOutputPath = "Builds/Windows/Domination/MetalShift.exe";
+
         [MenuItem("Transformers/Build Windows Prototype (.exe)")]
         public static void BuildWindowsFromMenu()
         {
-            bool succeeded = BuildWindowsPlayer(false);
-            if (succeeded)
-            {
-                EditorUtility.DisplayDialog(
-                    "Windows Prototype",
-                    "Standalone build ready:\n" + Path.GetFullPath(OutputPath),
-                    "OK");
-            }
-            else
-            {
-                EditorUtility.DisplayDialog(
-                    "Windows Prototype",
-                    "Build failed. Check the Console for details.",
-                    "OK");
-            }
+            ShowResult("Windows Prototype", BuildSandboxPlayer(false), OutputPath);
         }
 
         public static void BuildWindowsCLI()
         {
-            bool succeeded = BuildWindowsPlayer(true);
+            ExitBatch(BuildSandboxPlayer(true));
+        }
+
+        [MenuItem("MetalShift/Build Domination Windows Prototype (.exe)")]
+        public static void BuildDominationFromMenu()
+        {
+            if (UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                ShowResult("Domination Windows Prototype", BuildDominationPlayer(false), DominationOutputPath);
+            }
+        }
+
+        public static void BuildDominationWindowsCLI()
+        {
+            ExitBatch(BuildDominationPlayer(true));
+        }
+
+        static bool BuildSandboxPlayer(bool batchMode)
+        {
+            EnsureSandboxSceneInBuild();
+            return BuildWindowsPlayer(batchMode, new[] { ScenePath }, OutputPath);
+        }
+
+        static bool BuildDominationPlayer(bool batchMode)
+        {
+            bool sceneMissing = AssetDatabase.LoadAssetAtPath<SceneAsset>(DominationArenaBuilder.ScenePath) == null;
+            if (sceneMissing && !DominationArenaBuilder.Build())
+            {
+                Debug.LogError("MetalShift Windows build failed: DominationArena could not be built.");
+                return false;
+            }
+
+            return BuildWindowsPlayer(batchMode, new[] { DominationArenaBuilder.ScenePath, ScenePath }, DominationOutputPath);
+        }
+
+        static void ShowResult(string title, bool succeeded, string outputPath)
+        {
+            EditorUtility.DisplayDialog(
+                title,
+                succeeded
+                    ? "Standalone build ready:\n" + Path.GetFullPath(outputPath)
+                    : "Build failed. Check the Console for details.",
+                "OK");
+        }
+
+        static void ExitBatch(bool succeeded)
+        {
             if (Application.isBatchMode)
             {
                 EditorApplication.Exit(succeeded ? 0 : 1);
             }
         }
 
-        static bool BuildWindowsPlayer(bool batchMode)
+        static bool BuildWindowsPlayer(bool batchMode, string[] scenes, string outputPath)
         {
-            EnsureSandboxSceneInBuild();
-
-            string outputFullPath = Path.GetFullPath(OutputPath);
+            string outputFullPath = Path.GetFullPath(outputPath);
             string outputDirectory = Path.GetDirectoryName(outputFullPath);
             if (string.IsNullOrEmpty(outputDirectory))
             {
-                Debug.LogError("Transformers Windows build failed: could not resolve output folder.");
+                Debug.LogError("MetalShift Windows build failed: could not resolve output folder.");
                 return false;
             }
 
@@ -58,24 +90,24 @@ namespace TransformersUltimateBattle.Editor
 
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
-                locationPathName = OutputPath,
+                scenes = scenes,
+                locationPathName = outputPath,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None
             };
 
-            Debug.Log("Transformers Windows build starting: " + outputFullPath);
+            Debug.Log("MetalShift Windows build starting: " + outputFullPath);
             BuildReport report = BuildPipeline.BuildPlayer(options);
             BuildSummary summary = report.summary;
 
             if (summary.result == BuildResult.Succeeded)
             {
-                Debug.Log("Transformers Windows build succeeded: " + outputFullPath + " (" + summary.totalSize + " bytes).");
+                Debug.Log("MetalShift Windows build succeeded: " + outputFullPath + " (" + summary.totalSize + " bytes).");
                 RevealBuildFolder(outputFullPath, batchMode);
                 return true;
             }
 
-            Debug.LogError("Transformers Windows build failed: " + summary.result + " with " + summary.totalErrors + " error(s).");
+            Debug.LogError("MetalShift Windows build failed: " + summary.result + " with " + summary.totalErrors + " error(s).");
             return false;
         }
 
@@ -101,7 +133,7 @@ namespace TransformersUltimateBattle.Editor
             }
 
             SandboxArenaBuilder.ConfigureBuildScenes();
-            Debug.Log("Transformers Windows build: SandboxArena.unity is now enabled as Scene 0.");
+            Debug.Log("MetalShift Windows build: SandboxArena.unity is now enabled as Scene 0.");
         }
 
         static void RevealBuildFolder(string outputFullPath, bool batchMode)
@@ -118,7 +150,7 @@ namespace TransformersUltimateBattle.Editor
                 EditorUtility.RevealInFinder(outputFullPath);
             }
 #else
-            Debug.Log("Transformers Windows build folder: " + folder);
+            Debug.Log("MetalShift Windows build folder: " + folder);
             _ = batchMode;
 #endif
         }

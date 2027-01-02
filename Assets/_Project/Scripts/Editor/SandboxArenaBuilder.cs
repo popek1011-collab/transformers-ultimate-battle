@@ -30,7 +30,7 @@ namespace TransformersUltimateBattle.Editor
         public const string EnemyPrefabPath = "Assets/_Project/Prefabs/EnemyBot_Greybox.prefab";
         public const string EnemyConfigPath = "Assets/_Project/Data/Combat/EnemyBotConfig.asset";
 
-        [MenuItem("Transformers Ultimate Battle/Rebuild Sandbox Arena")]
+        [MenuItem("MetalShift/Rebuild Sandbox Arena")]
         public static void RebuildFromMenu()
         {
             BuildAll();
@@ -91,7 +91,7 @@ namespace TransformersUltimateBattle.Editor
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             BuildArena(floorMat, gridMat, lowCoverMat, highCoverMat, platformMat, wallMat);
-            WireCameraAndPlayer();
+            WireCameraAndPlayer(new Vector3(0f, 0.05f, 0f), Quaternion.identity);
             PlaceTargetDummies();
             PlaceEnemyBots();
             CreateHeroSpawnAndHealth();
@@ -100,7 +100,7 @@ namespace TransformersUltimateBattle.Editor
             CreateCombatStatusHud();
             EditorSceneManager.SaveScene(scene, ScenePath);
             ConfigureBuildScenes();
-            ConfigurePlayModeStartScene();
+            SetPlayModeStartScene(ScenePath);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -127,7 +127,7 @@ namespace TransformersUltimateBattle.Editor
             CreateFolder("Assets/Settings/Build Profiles");
         }
 
-        static void CreateFolder(string path)
+        internal static void CreateFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path))
             {
@@ -691,7 +691,7 @@ namespace TransformersUltimateBattle.Editor
             CreateBox(arena.transform, "Wall_West", new Vector3(-24.5f, 16f, 0f), new Vector3(1f, 32f, 50f), wallMat);
         }
 
-        static void CreateBox(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
+        internal static GameObject CreateBox(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
         {
             GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = name;
@@ -700,21 +700,22 @@ namespace TransformersUltimateBattle.Editor
             box.transform.localScale = scale;
             box.GetComponent<MeshRenderer>().sharedMaterial = material;
             GameObjectUtility.SetStaticEditorFlags(box, StaticEditorFlags.BatchingStatic);
+            return box;
         }
 
-        static void WireCameraAndPlayer()
+        internal static SandboxCharacterSwitcher WireCameraAndPlayer(Vector3 spawnPosition, Quaternion spawnRotation)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             GameObject player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            player.transform.position = new Vector3(0f, 0.05f, 0f);
-            player.transform.rotation = Quaternion.identity;
+            player.transform.position = spawnPosition;
+            player.transform.rotation = spawnRotation;
 
             GameObject kestrelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KestrelPrefabPath);
             GameObject kestrel = kestrelPrefab != null ? (GameObject)PrefabUtility.InstantiatePrefab(kestrelPrefab) : null;
             if (kestrel != null)
             {
-                kestrel.transform.position = new Vector3(0f, 0.05f, 0f);
-                kestrel.transform.rotation = Quaternion.identity;
+                kestrel.transform.position = spawnPosition;
+                kestrel.transform.rotation = spawnRotation;
                 kestrel.SetActive(false);
             }
 
@@ -844,9 +845,10 @@ namespace TransformersUltimateBattle.Editor
             switcherSo.FindProperty("aimCamera").objectReferenceValue = camera;
             switcherSo.FindProperty("aimAssist").objectReferenceValue = aimAssist;
             switcherSo.ApplyModifiedPropertiesWithoutUndo();
+            return switcher;
         }
 
-        static void CreateHud()
+        internal static void CreateHud()
         {
             var hud = new GameObject("InputDeviceHud");
             InputDeviceHud hudComponent = hud.AddComponent<InputDeviceHud>();
@@ -880,7 +882,7 @@ namespace TransformersUltimateBattle.Editor
             bootstrapSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void CreateCombatStatusHud()
+        internal static void CreateCombatStatusHud()
         {
             var hud = new GameObject("CombatStatusHUD");
             hud.AddComponent<CombatStatusHUD>();
@@ -901,7 +903,7 @@ namespace TransformersUltimateBattle.Editor
             bot.transform.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
         }
 
-        static void CreateCrosshairHud()
+        internal static void CreateCrosshairHud()
         {
             var hud = new GameObject("CrosshairHUD");
             CrosshairHUD hudComponent = hud.AddComponent<CrosshairHUD>();
@@ -947,7 +949,8 @@ namespace TransformersUltimateBattle.Editor
 
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>
             {
-                new EditorBuildSettingsScene(ScenePath, true)
+                new EditorBuildSettingsScene(ScenePath, true),
+                new EditorBuildSettingsScene(DominationArenaBuilder.ScenePath, true)
             };
 
             if (!string.IsNullOrEmpty(sampleGuid))
@@ -988,9 +991,9 @@ namespace TransformersUltimateBattle.Editor
             setActive?.Invoke(null, new object[] { profile });
         }
 
-        static void ConfigurePlayModeStartScene()
+        internal static void SetPlayModeStartScene(string scenePath)
         {
-            SceneAsset sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+            SceneAsset sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath);
             if (sceneAsset != null)
             {
                 EditorSceneManager.playModeStartScene = sceneAsset;
