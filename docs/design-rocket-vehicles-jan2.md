@@ -1,6 +1,6 @@
 # Design proposal: rockets on flyer and tank alt-modes (Jan 2, 2027)
 
-**Status: proposal, pending Ryan's approval. No implementation prompt until he signs off.**
+**Status: proposal, pending Ryan's full approval. One decision is approved (see Decisions). No implementation prompt until he signs off on the rest.**
 All numbers below are design judgment (starting points for playtest), not measured.
 
 ## The idea
@@ -50,11 +50,13 @@ Targets: alt-mode stays weaker than robot mode (existing rule). Sustained alt-mo
 - Big, slow-ish, glowing projectiles with a trail so kids can see and dodge them.
 - Kid Assist / Easy: the existing reduced damage to the player also applies to splash.
 
+## Decisions
+- **No machine gun backup (approved by Ryan, Jan 2, 2027).** Kestrel, Razorwing, Mossback and Dreadnought get rockets only in vehicle/flying form, with no secondary machine gun, to keep controls simple. Robot mode keeps its current gun.
+
 ## Open questions for Ryan
-1. **Rocket characters: lose the machine gun entirely, or keep it as a secondary** (swap weapon like Clank's beam)? Recommendation: rockets replace the alt-mode gun only; robot mode keeps its current gun. No alt-mode secondary for v1, to keep controls simple for Ben.
-2. Lock-on or dumb-fire? Recommendation: dumb-fire with the existing controller aim assist.
-3. Should rockets also hit the Warden and PvE units with splash (clears trooper pairs fast)? Recommendation: yes, with normal damage.
-4. Rocket pickups or ammo limits? Recommendation: no, magazine plus reload only.
+1. Lock-on or dumb-fire? Recommendation: dumb-fire with the existing controller aim assist.
+2. Should rockets also hit the Warden and PvE units with splash (clears trooper pairs fast)? Recommendation: yes, with normal damage.
+3. Rocket pickups or ammo limits? Recommendation: no, magazine plus reload only.
 
 ## Next step
 If Ryan approves, write one Claude prompt for this as its own slice after PR #33 (balance pass) merges, since it touches the same weapon data.
