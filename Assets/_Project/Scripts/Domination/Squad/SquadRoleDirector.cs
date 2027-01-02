@@ -38,14 +38,14 @@ namespace TransformersUltimateBattle
         /// <summary>Contest B post sent to flank while the Warden holds B for this team, or -1.</summary>
         int freed = -1;
 
-        public SquadRoleDirector(Team team, SquadRoleConfig config, float watchRadius, FluxCoreCache[] caches, List<SquadBot> bots, Vector3 ownBase, Vector3 enemyBase)
+        public SquadRoleDirector(Team team, SquadRoleConfig config, float watchRadius, FluxCoreCache[] caches, List<SquadBot> bots, int teamSize, Vector3 ownBase, Vector3 enemyBase)
         {
             this.team = team;
             this.config = config;
             this.watchRadius = watchRadius;
             this.caches = caches;
             this.bots = bots;
-            posts = BuildPosts(config, bots.Count);
+            posts = BuildPosts(config, bots.Count, teamSize);
             holders = new SquadBot[bots.Count];
             owners = new Team?[caches.Length];
             middle = caches.Length / 2;
@@ -53,8 +53,11 @@ namespace TransformersUltimateBattle
             enemyHome = Nearest(enemyBase);
         }
 
-        /// <summary>Fills Contest B, Hold Home, Flank, and Flex in that order. Bots left over are Flex too.</summary>
-        static LaneRole[] BuildPosts(SquadRoleConfig config, int count)
+        /// <summary>
+        /// Fills Contest B, Hold Home, Flank, and Flex in that order. Bots left over are Flex too. A team of three,
+        /// counting the player, trades its last Contest B post for a Flank post, so its fights spread out as well.
+        /// </summary>
+        static LaneRole[] BuildPosts(SquadRoleConfig config, int count, int teamSize)
         {
             var posts = new LaneRole[count];
             int contest = config.contestB;
@@ -63,6 +66,17 @@ namespace TransformersUltimateBattle
             for (int i = 0; i < count; i++)
             {
                 posts[i] = i < contest ? LaneRole.ContestB : i < hold ? LaneRole.HoldHome : i < flank ? LaneRole.Flank : LaneRole.Flex;
+            }
+
+            bool canSpare = count > 1 && contest > 1 && System.Array.IndexOf(posts, LaneRole.Flank) < 0;
+            if (config.flankInTeamsOfThree && teamSize == 3 && canSpare)
+            {
+                for (int i = Mathf.Min(contest, count) - 1; i < count - 1; i++)
+                {
+                    posts[i] = posts[i + 1];
+                }
+
+                posts[count - 1] = LaneRole.Flank;
             }
 
             return posts;
@@ -108,7 +122,18 @@ namespace TransformersUltimateBattle
                 return false;
             }
 
-            for (int post = 0; post < posts.Length; post++)
+            int last = -1;
+            for (int post = 0; post < posts.Length && waiting > 0; post++)
+            {
+                if (holders[post] == null)
+                {
+                    last = post;
+                    waiting--;
+                }
+            }
+
+            // The most important posts get filled, but the special ones choose first: almost anyone can fight at B.
+            for (int post = last; post >= 0; post--)
             {
                 if (holders[post] == null)
                 {

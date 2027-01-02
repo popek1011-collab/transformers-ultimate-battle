@@ -200,7 +200,8 @@ namespace TransformersUltimateBattle
 
         SquadRoleDirector CreateDirector(Team team, Team enemy, List<SquadBot> bots)
         {
-            return new SquadRoleDirector(team, roles, config.cacheWatchRadius, match.Caches, bots, HomeOf(team), HomeOf(enemy));
+            int teamSize = bots.Count + (team == Team.Vanguard ? 1 : 0);
+            return new SquadRoleDirector(team, roles, config.cacheWatchRadius, match.Caches, bots, teamSize, HomeOf(team), HomeOf(enemy));
         }
 
         /// <summary>

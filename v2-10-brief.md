@@ -47,3 +47,7 @@ No map changes, no new caches, no player role prompts or pings, no difficulty re
 - Spawns use the first N spawn points. The score and match flow are unchanged.
 - Store the last choice for the session so Rematch keeps it.
 - What to try: 1 enemy vs just you (0 allies); 3v3; a full 5v5 still works as before.
+
+## Addition (Ryan, after the first PR version): 3v3 flanker
+
+- In a team of three, counting the player, one Contest B bot flanks instead, so A and C see fights too.

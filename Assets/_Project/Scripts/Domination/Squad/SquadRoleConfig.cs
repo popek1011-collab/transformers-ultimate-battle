@@ -22,6 +22,8 @@ namespace TransformersUltimateBattle
         [Range(0, 5)] public int holdHome = 1;
         [Tooltip("Bots that go for the enemy's home cache through a side lane.")]
         [Range(0, 5)] public int flank = 1;
+        [Tooltip("In a team of three, counting the player, one Contest B bot flanks instead.")]
+        public bool flankInTeamsOfThree = true;
         [Tooltip("Who plays when a team has fewer bots than characters: the first ones in this list.")]
         public SquadRole[] smallTeamOrder = { SquadRole.Brawler, SquadRole.Tank, SquadRole.Speedster, SquadRole.Marksman, SquadRole.Support };
 
