@@ -66,5 +66,19 @@ None. All questions resolved Jan 2, 2027.
 - **Feedback:** a distinct launch whoosh, a glowing trail, a chunky team-colored explosion that fits the synth-rock sound and Hi-Fi Rush style, and a hit marker on splash hits. No camera shake for the shooter; keep it small for the target.
 - **HUD:** a rocket magazine counter (4 pips) and a reload ring replace the machine-gun ammo readout in alt-mode.
 
+## Playtest plan (Ryan, tonight or tomorrow, Jan 2-3, 2027)
+Rockets aren't built yet, so this runs in two passes.
+
+**Pass 1: weapon-feel playtest on PR #33** (after the camera and balance prompts land)
+- Play each of the 10 characters' robot guns and alt-mode guns. Does any feel too strong or too weak? Are the mirror pairs even (Torque/Grindstone, Kestrel/Razorwing, and so on)?
+- Tank shield wall (RB / Left Alt): easy to place, useful at a cache, readable for Ben?
+- Tank handling: heavy, no drift, turning in place, ramming.
+- Kid camera in robot, car and air mode, with Kid Assist on and off.
+
+**Pass 2: rocket feel** (after the rocket slice is built)
+- Kestrel and Razorwing in flying form, Mossback and Dreadnought in tank form.
+- Each input: mouse and keyboard (dumb-fire), regular controller (dumb-fire with aim assist), controller with Kid Assist (lock-on).
+- Check: splash at crowded caches, arming distance, lock-on speed and range, whether rockets out-damage robot mode (they shouldn't), rocket HUD readability, and whether bots use rockets sensibly.
+
 ## Next step
 Approved. Write one Claude prompt for this as its own slice after PR #33 (with the balance pass) merges, since it touches the same weapon data.
