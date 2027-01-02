@@ -567,17 +567,6 @@ namespace TransformersUltimateBattle
             // One hit per target per shot keeps hitmarkers, flash, and KO events clean.
             foreach (KeyValuePair<IDamageableTarget, float> hit in shotDamage)
             {
-                if (teamMember != null && hit.Key is PveUnit unit)
-                {
-                    // Names the shooter, so it counts for the right side.
-                    if (unit.TakeHit(hit.Value, teamMember))
-                    {
-                        SquadBot.ReportPlayerHit();
-                    }
-
-                    continue;
-                }
-
                 hit.Key.ApplyDamage(hit.Value);
             }
 
