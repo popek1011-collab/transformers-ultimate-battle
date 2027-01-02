@@ -147,7 +147,7 @@ namespace TransformersUltimateBattle
             member = GetComponent<TeamMember>();
             member.SetTeam(config.team);
             controller = GetComponent<CharacterController>();
-            body = new SquadBody(transform, config);
+            body = new SquadBody(transform, config, owner.Roster);
             if (config.HasBeam)
             {
                 beam = CreateBeam("HealBeam", owner.HealMaterial);
@@ -229,7 +229,7 @@ namespace TransformersUltimateBattle
         /// <summary>Damage through the shared target contract. Only the player's guns and melee use it, so their boost is added here.</summary>
         public bool ApplyDamage(float amount)
         {
-            if (Team == Team.Vanguard || !TakeHit(amount * PveDirector.DamageScale(Team.Vanguard)))
+            if (Team == SquadMatchSetup.PlayerTeam || !TakeHit(amount * PveDirector.DamageScale(SquadMatchSetup.PlayerTeam)))
             {
                 return false;
             }
@@ -379,7 +379,7 @@ namespace TransformersUltimateBattle
                 score *= Planar(enemy.transform.position, anchor) <= config.cacheWatchRadius ? 0.6f : 1f;
                 score *= enemy == Target ? 0.7f : 1f;
                 if (score >= bestScore
-                    || (enemy.IsPlayer && Team == Team.Syndicate && !squad.MayTargetPlayer(this))
+                    || (enemy.IsPlayer && !squad.MayTargetPlayer(this))
                     || !CanSee(enemy))
                 {
                     continue;
@@ -1341,7 +1341,7 @@ namespace TransformersUltimateBattle
             }
 
             body.SetGlow(1f);
-            Vector3 muzzle = body.Muzzle;
+            Vector3 muzzle = body.BeamOrigin;
             ShowBeam(beam, muzzle, ally.AimPoint);
             if (drainBeam != null)
             {

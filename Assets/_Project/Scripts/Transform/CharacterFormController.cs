@@ -35,6 +35,9 @@ namespace TransformersUltimateBattle
 
         CharacterController controller;
         RobotMeleeController melee;
+        VehicleMovementConfig rosterVehicleConfig;
+        AirFlightConfig rosterFlightConfig;
+        float rosterBlendTime;
         bool transformQueued;
         CharacterForm currentForm = CharacterForm.Robot;
         bool subscribed;
@@ -149,6 +152,79 @@ namespace TransformersUltimateBattle
             Unsubscribe();
         }
 
+        void OnDestroy()
+        {
+            Destroy(rosterVehicleConfig);
+            Destroy(rosterFlightConfig);
+        }
+
+        /// <summary>
+        /// Turns this hero into one of the roster characters for a match: name, size, and alt-mode speed. Works on copies
+        /// of the tuning assets made for this match, so the assets never change. Heroes that keep their own tuning
+        /// only get a copy if their height was changed.
+        /// </summary>
+        public void ApplyRoster(SquadCharacterConfig character, RosterEntry entry, float blendTime)
+        {
+            characterDisplayName = character.displayName;
+            characterRoleLabel = character.role.ToString();
+            rosterBlendTime = blendTime;
+            GetColliderShape(CharacterForm.Robot, out float height, out _, out _, out _);
+            if (!entry.keepHeroTuning || Mathf.Abs(height - entry.robotHeight) > 0.01f)
+            {
+                if (allowedAltMode == AltModeKind.AirVehicle)
+                {
+                    CopyFlightConfig(character, entry);
+                }
+                else
+                {
+                    CopyVehicleConfig(character, entry);
+                }
+            }
+
+            ApplyCollider(currentForm);
+        }
+
+        void CopyVehicleConfig(SquadCharacterConfig character, RosterEntry entry)
+        {
+            Destroy(rosterVehicleConfig);
+            rosterVehicleConfig = Instantiate(vehicleConfig);
+            rosterVehicleConfig.name = character.displayName + "_Vehicle (this match)";
+            rosterVehicleConfig.robotColliderHeight = entry.robotHeight;
+            rosterVehicleConfig.robotColliderCenter = new Vector3(0f, entry.robotHeight * 0.5f, 0f);
+            if (!entry.keepHeroTuning)
+            {
+                rosterVehicleConfig.robotColliderRadius = character.robotRadius;
+                rosterVehicleConfig.colliderHeight = character.altHeight;
+                rosterVehicleConfig.colliderRadius = character.altRadius;
+                rosterVehicleConfig.maxSpeed = character.altSpeed;
+            }
+
+            vehicleConfig = rosterVehicleConfig;
+            vehicle.Bind(input, vehicleConfig, visualBlend);
+        }
+
+        void CopyFlightConfig(SquadCharacterConfig character, RosterEntry entry)
+        {
+            Destroy(rosterFlightConfig);
+            rosterFlightConfig = Instantiate(flightConfig);
+            rosterFlightConfig.name = character.displayName + "_Flight (this match)";
+            rosterFlightConfig.robotColliderHeight = entry.robotHeight;
+            rosterFlightConfig.robotColliderCenter = new Vector3(0f, entry.robotHeight * 0.5f, 0f);
+            if (!entry.keepHeroTuning)
+            {
+                float share = character.altSpeed / Mathf.Max(0.1f, flightConfig.maxSpeed);
+                rosterFlightConfig.robotColliderRadius = character.robotRadius;
+                rosterFlightConfig.colliderHeight = character.altHeight;
+                rosterFlightConfig.colliderRadius = character.altRadius;
+                rosterFlightConfig.maxSpeed = character.altSpeed;
+                rosterFlightConfig.strafeSpeed *= share;
+                rosterFlightConfig.reverseSpeed *= share;
+            }
+
+            flightConfig = rosterFlightConfig;
+            airVehicle.Bind(input, flightConfig, visualBlend);
+        }
+
         void Subscribe()
         {
             if (subscribed || input == null)
@@ -223,7 +299,7 @@ namespace TransformersUltimateBattle
             ApplySimulationOwners(next);
             if (visualBlend != null)
             {
-                visualBlend.PlayTo(next, Feel.visualBlendTime);
+                visualBlend.PlayTo(next, rosterBlendTime > 0f ? rosterBlendTime : Feel.visualBlendTime);
             }
 
             ApplyPresentation(true);

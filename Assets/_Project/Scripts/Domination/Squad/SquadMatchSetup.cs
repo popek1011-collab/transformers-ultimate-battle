@@ -10,18 +10,20 @@ namespace TransformersUltimateBattle
         public const int MaxEnemyBots = 5;
         public const int MaxAllyBots = 4;
 
-        public bool kestrel;
+        /// <summary>Display name of the character, which also decides the player's side.</summary>
+        public string hero;
         public bool normal;
         public int enemyBots;
         public int allyBots;
 
         /// <summary>Torque on Easy in a full 5v5.</summary>
-        public static SquadMatchChoices Default => new SquadMatchChoices { enemyBots = MaxEnemyBots, allyBots = MaxAllyBots };
+        public static SquadMatchChoices Default => new SquadMatchChoices { hero = "Torque", enemyBots = MaxEnemyBots, allyBots = MaxAllyBots };
     }
 
     /// <summary>
     /// Starts a match of up to 5v5: shows the pre-match panel, creates every bot once, and runs both teams.
-    /// The choices survive a scene reload, so Rematch and Reset Arena start straight away.
+    /// The player joins the chosen character's side and that character's bot sits out. The choices survive a scene
+    /// reload, so Rematch and Reset Arena start straight away.
     /// </summary>
     [DefaultExecutionOrder(-25)]
     public sealed class SquadMatchSetup : MonoBehaviour
@@ -37,7 +39,9 @@ namespace TransformersUltimateBattle
         [SerializeField] SandboxCharacterSwitcher switcher = null;
         [SerializeField] PlayerHealth playerHealth = null;
         [SerializeField] SquadBot botPrefab = null;
-        [Tooltip("All ten characters. The one that matches the player's hero sits out.")]
+        [Tooltip("Models and sizes of all ten characters.")]
+        [SerializeField] RosterVisualConfig roster = null;
+        [Tooltip("All ten characters. The one the player picks sits out.")]
         [SerializeField] SquadCharacterConfig[] characters = new SquadCharacterConfig[0];
 
         readonly List<SquadBot> vanguard = new List<SquadBot>();
@@ -62,14 +66,18 @@ namespace TransformersUltimateBattle
         /// <summary>False until the player has pressed START and both teams exist.</summary>
         public bool IsRunning => running;
         public static bool IsNormalDifficulty => choices.normal;
-        /// <summary>Torque is the Vanguard Brawler, Kestrel the Marksman.</summary>
-        public static SquadRole HeroRole => choices.kestrel ? SquadRole.Marksman : SquadRole.Brawler;
+        public RosterVisualConfig Roster => roster;
+        /// <summary>The side the player fights for. Easy softens the other one.</summary>
+        public static Team PlayerTeam { get; private set; } = Team.Vanguard;
+        public static SquadRole HeroRole { get; private set; } = SquadRole.Brawler;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ForgetChoices()
         {
             hasChosen = false;
             choices = SquadMatchChoices.Default;
+            PlayerTeam = Team.Vanguard;
+            HeroRole = SquadRole.Brawler;
             Instance = null;
         }
 
@@ -80,21 +88,33 @@ namespace TransformersUltimateBattle
             ArenaSession.Reload();
         }
 
-        /// <summary>Share of a bot's damage that gets through. Only the Syndicate is ever softened.</summary>
+        /// <summary>Share of a bot's damage that gets through. Only the player's opponents are ever softened.</summary>
         public static float DamageScale(TeamMember attacker, TeamMember victim)
         {
-            if (Instance == null || attacker.Team != Team.Syndicate)
+            if (Instance == null || attacker.Team == PlayerTeam)
             {
                 return 1f;
             }
 
-            SquadDifficulty level = Instance.SkillFor(Team.Syndicate);
+            SquadDifficulty level = Instance.SkillFor(attacker.Team);
             return victim.IsPlayer ? level.damageToPlayer : level.damageToVanguardBots;
+        }
+
+        /// <summary>Share of PvE damage that gets through. Easy protects the player's side, whichever it is.</summary>
+        public static float PveDamageShare(TeamMember victim)
+        {
+            PveConfig pve = PveDirector.Instance != null ? PveDirector.Instance.Config : null;
+            if (pve == null || choices.normal || victim.Team != PlayerTeam)
+            {
+                return 1f;
+            }
+
+            return victim.IsPlayer ? pve.easyDamageToPlayer : pve.easyDamageToVanguardBots;
         }
 
         public SquadDifficulty SkillFor(Team team)
         {
-            return team == Team.Vanguard || choices.normal ? config.normal : config.easy;
+            return team == PlayerTeam || choices.normal ? config.normal : config.easy;
         }
 
         public Material MaterialFor(Team team)
@@ -136,7 +156,7 @@ namespace TransformersUltimateBattle
 
         void Start()
         {
-            if (config == null || match == null || match.Config == null || match.SpawnFor(Team.Vanguard) == null || match.SpawnFor(Team.Syndicate) == null || graph == null || switcher == null || playerHealth == null || botPrefab == null)
+            if (config == null || match == null || match.Config == null || match.SpawnFor(Team.Vanguard) == null || match.SpawnFor(Team.Syndicate) == null || graph == null || switcher == null || playerHealth == null || botPrefab == null || roster == null || HeroNamed(choices.hero) == null)
             {
                 Debug.LogError("5v5 setup has missing links. Run MetalShift > Build Domination Arena.", this);
                 enabled = false;
@@ -153,6 +173,7 @@ namespace TransformersUltimateBattle
 
             vanguardMaterial = RobotWeaponController.CreateUnlitMaterial(Rules.vanguardColor);
             syndicateMaterial = RobotWeaponController.CreateUnlitMaterial(Rules.syndicateColor);
+            roster.ApplyShaderSettings();
             healMaterial = RobotWeaponController.CreateUnlitMaterial(new Color(0.35f, 1f, 0.5f, 1f));
             sparks = FeelVisuals.CreateDust(transform, Vector3.zero, new Color(1f, 0.85f, 0.35f, 1f));
 
@@ -163,7 +184,7 @@ namespace TransformersUltimateBattle
             }
 
             ArenaSession.EnterPreMatch();
-            new GameObject("SquadSelectPanel").AddComponent<SquadSelectPanel>().Open(choices, OnChosen);
+            new GameObject("SquadSelectPanel").AddComponent<SquadSelectPanel>().Open(characters, roster, choices, OnChosen);
         }
 
         void OnChosen(SquadMatchChoices chosen)
@@ -173,9 +194,18 @@ namespace TransformersUltimateBattle
             Begin();
         }
 
+        SquadCharacterConfig HeroNamed(string heroName)
+        {
+            return System.Array.Find(characters, character => character != null && character.displayName == heroName);
+        }
+
         void Begin()
         {
-            if (choices.kestrel)
+            SquadCharacterConfig hero = HeroNamed(choices.hero);
+            PlayerTeam = hero.team;
+            HeroRole = hero.role;
+            Team enemyTeam = PlayerTeam == Team.Vanguard ? Team.Syndicate : Team.Vanguard;
+            if (hero.flies)
             {
                 switcher.SwitchToKestrel();
             }
@@ -184,11 +214,15 @@ namespace TransformersUltimateBattle
                 switcher.SwitchToTorque();
             }
 
+            Transform home = match.SpawnFor(PlayerTeam).GetSpawnPoint(0);
+            RosterLoadout.Apply(switcher.ActivePlayer, hero, roster, playerHealth);
+            switcher.PlaceHero(home.position, home.rotation);
             switcher.LockHeroForMatch();
+            playerHealth.SetTeamSpawn(home, match.CurrentRespawnDelay);
             playerHealth.SpawnPointChooser = ChoosePlayerSpawn;
             playerHealth.Respawned += OnPlayerRespawned;
-            CreateTeam(Team.Vanguard, choices.allyBots);
-            CreateTeam(Team.Syndicate, Rules.enableSyndicateBots ? choices.enemyBots : 0);
+            CreateTeam(PlayerTeam, choices.allyBots, hero);
+            CreateTeam(enemyTeam, Rules.enableSyndicateBots ? choices.enemyBots : 0, hero);
             vanguardDirector = CreateDirector(Team.Vanguard, Team.Syndicate, vanguard);
             syndicateDirector = CreateDirector(Team.Syndicate, Team.Vanguard, syndicate);
             running = true;
@@ -200,20 +234,20 @@ namespace TransformersUltimateBattle
 
         SquadRoleDirector CreateDirector(Team team, Team enemy, List<SquadBot> bots)
         {
-            int teamSize = bots.Count + (team == Team.Vanguard ? 1 : 0);
+            int teamSize = bots.Count + (team == PlayerTeam ? 1 : 0);
             return new SquadRoleDirector(team, roles, config.cacheWatchRadius, match.Caches, bots, teamSize, HomeOf(team), HomeOf(enemy));
         }
 
         /// <summary>
         /// Creates a team's bots, the characters a small team needs most first. Each takes the first free spawn point,
-        /// so a team of three uses the first three. The character matching the player's hero sits out.
+        /// so a team of three uses the first three. The character the player picked sits out.
         /// </summary>
-        void CreateTeam(Team team, int size)
+        void CreateTeam(Team team, int size, SquadCharacterConfig hero)
         {
             var available = new List<SquadCharacterConfig>();
             for (int i = 0; i < characters.Length; i++)
             {
-                if (characters[i] != null && characters[i].team == team && (team != Team.Vanguard || characters[i].role != HeroRole))
+                if (characters[i] != null && characters[i].team == team && characters[i] != hero)
                 {
                     available.Add(characters[i]);
                 }
@@ -259,21 +293,28 @@ namespace TransformersUltimateBattle
 
             vanguardDirector.Tick(dt);
             syndicateDirector.Tick(dt);
+            // Asked every frame, like the bots do, so the Warden boost reaches the player on either side.
+            TeamMember player = PlayerMember();
+            if (player != null)
+            {
+                player.SetHeroSpeedScale(PveDirector.SpeedScale(PlayerTeam));
+            }
         }
 
-        /// <summary>Keeps the player from being swarmed: only a few Syndicate bots may pick them at once.</summary>
+        /// <summary>Keeps the player from being swarmed: only a few opponents may pick them at once.</summary>
         public bool MayTargetPlayer(SquadBot asking)
         {
+            List<SquadBot> opponents = asking.Team == Team.Vanguard ? vanguard : syndicate;
             int others = 0;
-            for (int i = 0; i < syndicate.Count; i++)
+            for (int i = 0; i < opponents.Count; i++)
             {
-                if (syndicate[i] != asking && syndicate[i].IsAlive && syndicate[i].Target != null && syndicate[i].Target.IsPlayer)
+                if (opponents[i] != asking && opponents[i].IsAlive && opponents[i].Target != null && opponents[i].Target.IsPlayer)
                 {
                     others++;
                 }
             }
 
-            return others < SkillFor(Team.Syndicate).maxBotsOnPlayer;
+            return others < SkillFor(asking.Team).maxBotsOnPlayer;
         }
 
         /// <summary>First free point at the team's base. If all are taken, the one with the most space.</summary>
@@ -317,12 +358,17 @@ namespace TransformersUltimateBattle
 
         Transform ChoosePlayerSpawn()
         {
-            return ChooseSpawn(Team.Vanguard);
+            return ChooseSpawn(PlayerTeam);
+        }
+
+        TeamMember PlayerMember()
+        {
+            return switcher.ActivePlayer != null ? switcher.ActivePlayer.GetComponent<TeamMember>() : null;
         }
 
         void OnPlayerRespawned()
         {
-            TeamMember member = switcher.ActivePlayer != null ? switcher.ActivePlayer.GetComponent<TeamMember>() : null;
+            TeamMember member = PlayerMember();
             if (member != null)
             {
                 member.StartRespawnGrace(config.respawnGrace);

@@ -23,11 +23,13 @@ namespace TransformersUltimateBattle.Editor
             Check<DominationHUD>(scene, 1, "match");
             Check<CameraSeeThrough>(scene, DominationArenaLayout.BuildCover().FindAll(piece => piece.kind == GreyboxKind.Bridge).Count, "fadedMaterial");
             CheckLaneWalls();
-            List<SquadMatchSetup> setups = Check<SquadMatchSetup>(scene, 1, "config", "match", "graph", "switcher", "playerHealth", "botPrefab");
+            List<SquadMatchSetup> setups = Check<SquadMatchSetup>(scene, 1, "config", "match", "graph", "switcher", "playerHealth", "botPrefab", "roster");
             if (setups.Count > 0)
             {
-                CheckCharacters(new SerializedObject(setups[0]).FindProperty("characters"));
-                var squadConfig = new SerializedObject(setups[0]).FindProperty("config").objectReferenceValue as SquadMatchConfig;
+                var setup = new SerializedObject(setups[0]);
+                CheckCharacters(setup.FindProperty("characters"));
+                CheckRoster(setup.FindProperty("roster").objectReferenceValue as RosterVisualConfig);
+                var squadConfig = setup.FindProperty("config").objectReferenceValue as SquadMatchConfig;
                 if (squadConfig != null && squadConfig.roles == null)
                 {
                     Report("SquadMatchConfig has no Squad Role Config. Link " + DominationArenaBuilder.SquadFolder + "SquadRoleConfig.asset in its Roles field.");
@@ -139,6 +141,20 @@ namespace TransformersUltimateBattle.Editor
                 {
                     Report(label + " is missing item " + i + " of '" + link + "'.");
                 }
+            }
+        }
+
+        static void CheckRoster(RosterVisualConfig roster)
+        {
+            var problems = new List<string>();
+            if (roster != null)
+            {
+                RosterModelTool.FindProblems(roster, problems);
+            }
+
+            for (int i = 0; i < problems.Count; i++)
+            {
+                Report(problems[i]);
             }
         }
 

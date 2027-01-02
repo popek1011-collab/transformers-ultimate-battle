@@ -78,7 +78,7 @@ namespace TransformersUltimateBattle
                 bossIcon.color = side.HasValue ? color : director.Config.neutralColor;
                 bossTitle.color = color;
                 bossFill.color = color;
-                bossDetail.text = !side.HasValue ? "ATTACKS BOTH TEAMS" : side == Team.Vanguard ? "FIGHTS FOR YOUR TEAM" : "FIGHTS FOR THE ENEMY";
+                bossDetail.text = !side.HasValue ? "ATTACKS BOTH TEAMS" : side == SquadMatchSetup.PlayerTeam ? "FIGHTS FOR YOUR TEAM" : "FIGHTS FOR THE ENEMY";
                 ArenaUi.SetFill(bossFill, boss.HealthShare);
             }
         }
@@ -99,7 +99,7 @@ namespace TransformersUltimateBattle
             buffIcon.color = color;
             buffTitle.color = color;
             buffTitle.text = FluxCoreCache.NameOf(team) + " BOOST  " + (seconds / 60) + ":" + (seconds % 60).ToString("00");
-            buffDetail.text = team == Team.Vanguard ? "YOUR TEAM: STRONGER AND FASTER" : "ENEMY TEAM: STRONGER AND FASTER";
+            buffDetail.text = team == SquadMatchSetup.PlayerTeam ? "YOUR TEAM: STRONGER AND FASTER" : "ENEMY TEAM: STRONGER AND FASTER";
             buffFill.color = color;
             ArenaUi.SetFill(buffFill, left / Mathf.Max(0.1f, director.Config.buffDuration));
         }

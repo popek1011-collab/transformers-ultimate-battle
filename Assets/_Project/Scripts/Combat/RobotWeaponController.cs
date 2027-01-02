@@ -78,6 +78,9 @@ namespace TransformersUltimateBattle
         Material tracerMaterial;
         Material flashMaterial;
         bool combatEnabled = true;
+        string beamLabel;
+        bool beamActive;
+        bool rangeFromMuzzle;
 
         public WeaponConfig Config => config;
         public WeaponConfig RobotConfig => robotConfig != null ? robotConfig : config;
@@ -116,14 +119,19 @@ namespace TransformersUltimateBattle
         public bool CombatEnabled => combatEnabled;
         public bool IsVehicleWeapon => activeForm == CharacterForm.GroundVehicle || activeForm == CharacterForm.AirVehicle;
         public bool IsAirWeapon => activeForm == CharacterForm.AirVehicle;
-        public string WeaponModeLabel => IsVehicleWeapon
+        public string WeaponModeLabel => IsBeamActive ? beamLabel : GunLabel;
+        string GunLabel => IsVehicleWeapon
             ? (string.IsNullOrEmpty(altWeaponLabel) ? (IsAirWeapon ? "JET BLASTERS" : "CAR BLASTERS") : altWeaponLabel)
             : RobotSlotLabel(secondaryActive);
-        public bool HasSecondary => secondaryConfig != null;
+        public bool HasSecondary => secondaryConfig != null || HasBeam;
+        /// <summary>Support characters carry a beam instead of a second gun. Unlike a gun, it also works in alt-mode.</summary>
+        public bool HasBeam => !string.IsNullOrEmpty(beamLabel);
+        /// <summary>The beam is selected, so Fire drives it and the guns stay quiet.</summary>
+        public bool IsBeamActive => beamActive && HasBeam;
         public bool IsSecondaryActive => secondaryActive && !IsVehicleWeapon;
         /// <summary>1 = primary, 2 = secondary, 0 = alt-mode gun.</summary>
-        public int ActiveSlot => IsVehicleWeapon ? 0 : (secondaryActive ? 2 : 1);
-        public string StowedWeaponLabel => HasSecondary ? RobotSlotLabel(!secondaryActive) : string.Empty;
+        public int ActiveSlot => HasBeam ? (beamActive ? 2 : 1) : IsVehicleWeapon ? 0 : (secondaryActive ? 2 : 1);
+        public string StowedWeaponLabel => HasBeam ? (beamActive ? GunLabel : beamLabel) : HasSecondary ? RobotSlotLabel(!secondaryActive) : string.Empty;
         public int StowedAmmo => secondaryActive ? robotState.ammo : secondaryState.ammo;
         WeaponConfig ActiveRobotConfig => secondaryActive ? secondaryConfig : robotConfig;
 
@@ -143,6 +151,39 @@ namespace TransformersUltimateBattle
             }
 
             return string.IsNullOrEmpty(robotWeaponLabel) ? (IsAirCharacter ? "MARKSMAN RIFLE" : "ROBOT CANNON") : robotWeaponLabel;
+        }
+
+        /// <summary>
+        /// Gives this hero another character's guns for the match. Empty guns keep what the prefab has. A beam label
+        /// puts a support beam in slot 2. Robot and alt guns count their range from the muzzle, as bots do.
+        /// </summary>
+        public void ApplyLoadout(WeaponConfig robot, WeaponConfig alt, string altLabel, string beam)
+        {
+            beamLabel = beam;
+            if (robot != null && alt != null)
+            {
+                robotConfig = robot;
+                secondaryConfig = null;
+                altWeaponLabel = altLabel;
+                rangeFromMuzzle = true;
+                if (IsAirCharacter)
+                {
+                    airConfig = alt;
+                }
+                else
+                {
+                    vehicleConfig = alt;
+                }
+            }
+
+            RefillMagazines();
+        }
+
+        public void SetMuzzles(Transform robot, Transform altLeft, Transform altRight)
+        {
+            muzzle = robot;
+            vehicleMuzzleLeft = altLeft;
+            vehicleMuzzleRight = altRight;
         }
 
         /// <summary>Queues one shot for a transform-to-attack cancel, so a quick tap is never dropped.</summary>
@@ -170,6 +211,16 @@ namespace TransformersUltimateBattle
         /// <summary>Swaps Primary and Secondary. Robot Mode only; each gun keeps its own ammo and reload.</summary>
         public void SwapWeapon()
         {
+            if (HasBeam)
+            {
+                beamActive = !beamActive;
+                burstRemaining = 0;
+                fireBufferTimer = 0f;
+                HidePresentation();
+                WeaponSwapped?.Invoke();
+                return;
+            }
+
             if (!HasSecondary || IsVehicleWeapon)
             {
                 return;
@@ -229,6 +280,7 @@ namespace TransformersUltimateBattle
             secondaryState = CreateFreshState(secondaryConfig);
             vehicleState = CreateFreshState(AltWeaponConfig);
             secondaryActive = false;
+            beamActive = false;
             burstRemaining = 0;
             fireBufferTimer = 0f;
             bool alt = activeForm != CharacterForm.Robot;
@@ -378,6 +430,12 @@ namespace TransformersUltimateBattle
                 TryStartReload();
             }
 
+            if (IsBeamActive)
+            {
+                fireBufferTimer = 0f;
+                return;
+            }
+
             // A melee swing or stagger always plays out first. Fire still held afterwards shoots right away.
             if (melee != null && melee.IsBusy)
             {
@@ -509,6 +567,17 @@ namespace TransformersUltimateBattle
             // One hit per target per shot keeps hitmarkers, flash, and KO events clean.
             foreach (KeyValuePair<IDamageableTarget, float> hit in shotDamage)
             {
+                if (teamMember != null && hit.Key is PveUnit unit)
+                {
+                    // Names the shooter, so it counts for the right side.
+                    if (unit.TakeHit(hit.Value, teamMember))
+                    {
+                        SquadBot.ReportPlayerHit();
+                    }
+
+                    continue;
+                }
+
                 hit.Key.ApplyDamage(hit.Value);
             }
 
@@ -545,7 +614,7 @@ namespace TransformersUltimateBattle
 
             // The ray starts at the chase camera. Short-range secondaries add that gap back so range means range.
             float range = config.range;
-            if (IsSecondaryActive)
+            if (IsSecondaryActive || rangeFromMuzzle)
             {
                 range += Vector3.Distance(cameraRay.origin, muzzleOrigin);
             }

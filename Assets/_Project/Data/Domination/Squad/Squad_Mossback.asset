@@ -29,6 +29,7 @@ MonoBehaviour:
   meleeDamage: 0
   meleeReach: 4.5
   meleeInterval: 0.8
+  melee: {fileID: 11400000, guid: c0de0001a11e4000b20800000000004e, type: 2}
   healPerSecond: 0
   altHealPerSecond: 0
   drainPerSecond: 0

@@ -118,6 +118,13 @@ namespace TransformersUltimateBattle
             respawnDelay = delay;
         }
 
+        /// <summary>Health of the character being played. Starts full. The sandbox keeps its own value.</summary>
+        public void SetMaxHealth(float amount)
+        {
+            maxHealth = Mathf.Max(1f, amount);
+            RestoreFull();
+        }
+
         /// <summary>Delay for the next knockout. A respawn that is already running keeps the one it started with.</summary>
         public void SetRespawnDelay(float delay)
         {
