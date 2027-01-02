@@ -60,6 +60,10 @@ namespace TransformersUltimateBattle
         Vector3 lookAhead;
         Vector3 lookAheadVelocity;
         float idleLookTimer;
+        CharacterForm idleForm;
+        float autoRamp;
+        Vector3 smoothedVelocity;
+        Vector3 smoothedVelocityRate;
         float trauma;
         float traumaDecay = 1f;
         float shakeDegrees;
@@ -177,11 +181,12 @@ namespace TransformersUltimateBattle
                 (Mathf.PerlinNoise(t, t + 5.1f) * 2f - 1f) * strength);
         }
 
-        /// <summary>Speed-based view width, a small lead ahead of the car, and optional controller recentering.</summary>
+        /// <summary>Speed-based view width, a small lead ahead of the car, and automatic controller camera help.</summary>
         void TickDriveCamera()
         {
             Vector3 lead = Vector3.zero;
             float leadSmoothTime = 0.15f;
+            float speed01 = 0f;
             bool firing = input != null && input.PrimaryFireHeld;
             if (form != null && form.TryGetDriveCamera(out DriveCameraState drive))
             {
@@ -196,25 +201,81 @@ namespace TransformersUltimateBattle
                     lead = Vector3.ClampMagnitude(drive.planarVelocity, 1f) * (drive.lookAheadMax * drive.speed01);
                 }
 
-                TickRecenter(drive, firing);
-            }
-            else
-            {
-                idleLookTimer = 0f;
+                speed01 = drive.speed01;
             }
 
+            TickAutoCamera(speed01, firing);
             lookAhead = Vector3.SmoothDamp(lookAhead, lead, ref lookAheadVelocity, leadSmoothTime);
         }
 
-        void TickRecenter(DriveCameraState drive, bool firing)
+        /// <summary>
+        /// Controller only. In alt-mode the view turns behind the direction of travel once the look stick has rested.
+        /// Robot Mode never turns by itself, because the robot faces the camera; its tilt can ease back instead.
+        /// Looking cancels at once. Firing or aiming at a target only holds the timer.
+        /// </summary>
+        void TickAutoCamera(float speed01, bool firing)
         {
-            bool idle = drive.recenter && !GamePauseState.IsPaused && input != null && input.IsGamepadActive && !firing && input.Look.sqrMagnitude < 0.0025f;
-            idleLookTimer = idle ? idleLookTimer + Time.deltaTime : 0f;
-            if (idle && idleLookTimer >= drive.recenterDelay && input.Move.y > 0.3f && drive.speed01 > 0.2f)
+            float dt = Time.deltaTime;
+            if (form == null || input == null || GamePauseState.IsPaused || dt <= 0f)
             {
-                float heading = Mathf.Atan2(drive.planarVelocity.x, drive.planarVelocity.z) * Mathf.Rad2Deg;
-                yaw = Mathf.MoveTowardsAngle(yaw, heading, drive.recenterSpeed * Time.deltaTime);
+                return;
             }
+
+            CameraAssistConfig config = CameraAssistConfig.Active;
+            Vector3 velocity = form.PlanarVelocity;
+            smoothedVelocity = Vector3.SmoothDamp(smoothedVelocity, velocity, ref smoothedVelocityRate, config.velocitySmoothTime);
+            CharacterForm current = form.CurrentForm;
+            bool resting = input.IsGamepadActive && !input.LookIsPointerDelta && input.Look == Vector2.zero;
+            if (!resting || current != idleForm)
+            {
+                idleForm = current;
+                idleLookTimer = 0f;
+                autoRamp = 0f;
+                return;
+            }
+
+            if (!config.autoRecenter || firing || (aimAssist != null && aimAssist.HasTarget))
+            {
+                autoRamp = 0f;
+                return;
+            }
+
+            idleLookTimer += dt;
+            CameraAssistValues assist = config.For(current);
+            if (current == CharacterForm.Robot)
+            {
+                if (assist.returnPitch && idleLookTimer >= assist.pitchDelay)
+                {
+                    pitch = EaseAngle(pitch, defaultPitch, assist.pitchSpeed, config.pitchEaseOutDegrees, config.easeInTime, dt);
+                }
+
+                return;
+            }
+
+            Vector2 move = input.Move;
+            Vector3 body = followTarget.forward;
+            bool goingForward = move.y > assist.forwardGate && speed01 > assist.minSpeed
+                && Vector3.Dot(velocity, body) > 0f && Vector3.Dot(smoothedVelocity, body) > 0f;
+            if (!assist.recenterYaw || !goingForward || idleLookTimer < assist.recenterDelay)
+            {
+                autoRamp = 0f;
+                return;
+            }
+
+            // Steering follows the camera, so turning the camera also bends the path. The more sideways the stick, the
+            // slower this turns. Otherwise a held diagonal would spin the hero around.
+            float forwardShare = move.y * move.y / move.sqrMagnitude;
+            float heading = Mathf.Atan2(smoothedVelocity.x, smoothedVelocity.z) * Mathf.Rad2Deg;
+            yaw = EaseAngle(yaw, heading, assist.recenterSpeed * forwardShare, config.yawEaseOutDegrees, config.easeInTime, dt);
+        }
+
+        /// <summary>Moves toward an angle, easing in over time and out over the last degrees.</summary>
+        float EaseAngle(float current, float target, float maxSpeed, float easeOutDegrees, float easeInTime, float dt)
+        {
+            float gap = Mathf.DeltaAngle(current, target);
+            autoRamp = Mathf.MoveTowards(autoRamp, 1f, dt / easeInTime);
+            float step = maxSpeed * autoRamp * Mathf.Clamp01(Mathf.Abs(gap) / easeOutDegrees) * dt;
+            return current + Mathf.Clamp(gap, -step, step);
         }
 
         void ApplyLook()
@@ -366,6 +427,10 @@ namespace TransformersUltimateBattle
                 form = target.GetComponent<CharacterFormController>();
                 lookAhead = Vector3.zero;
                 lookAheadVelocity = Vector3.zero;
+                idleLookTimer = 0f;
+                autoRamp = 0f;
+                smoothedVelocity = Vector3.zero;
+                smoothedVelocityRate = Vector3.zero;
                 currentPivot = target.position + Vector3.Lerp(pivotOffset, airPivotOffset, airFraming);
             }
         }

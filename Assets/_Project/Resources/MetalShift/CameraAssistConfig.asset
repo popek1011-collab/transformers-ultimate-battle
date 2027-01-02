@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b208000000000060, type: 3}
+  m_Name: CameraAssistConfig
+  m_EditorClassIdentifier: 
+  autoRecenter: 1
+  kidAssist: 0
+  easeInTime: 0.25
+  yawEaseOutDegrees: 30
+  pitchEaseOutDegrees: 8
+  velocitySmoothTime: 0.15
+  robot:
+    standard:
+      recenterYaw: 0
+      recenterDelay: 0.6
+      recenterSpeed: 120
+      forwardGate: 0.3
+      minSpeed: 0.15
+      returnPitch: 0
+      pitchDelay: 1
+      pitchSpeed: 30
+      lookDeadZone: 0.15
+      lookCurve: 1
+      lookSpeedScale: 1
+      aimSlowdownScale: 1
+      aimMagnetismScale: 1
+      aimRadiusScale: 1
+    kid:
+      recenterYaw: 0
+      recenterDelay: 0.3
+      recenterSpeed: 150
+      forwardGate: 0.2
+      minSpeed: 0.1
+      returnPitch: 1
+      pitchDelay: 1
+      pitchSpeed: 30
+      lookDeadZone: 0.25
+      lookCurve: 1.6
+      lookSpeedScale: 0.82
+      aimSlowdownScale: 0.78
+      aimMagnetismScale: 1.43
+      aimRadiusScale: 1.25
+  ground:
+    standard:
+      recenterYaw: 1
+      recenterDelay: 0.6
+      recenterSpeed: 120
+      forwardGate: 0.3
+      minSpeed: 0.15
+      returnPitch: 0
+      pitchDelay: 1
+      pitchSpeed: 30
+      lookDeadZone: 0.15
+      lookCurve: 1
+      lookSpeedScale: 1
+      aimSlowdownScale: 1
+      aimMagnetismScale: 1
+      aimRadiusScale: 1
+    kid:
+      recenterYaw: 1
+      recenterDelay: 0.3
+      recenterSpeed: 150
+      forwardGate: 0.2
+      minSpeed: 0.1
+      returnPitch: 0
+      pitchDelay: 1
+      pitchSpeed: 30
+      lookDeadZone: 0.25
+      lookCurve: 1.6
+      lookSpeedScale: 0.82
+      aimSlowdownScale: 0.78
+      aimMagnetismScale: 1.43
+      aimRadiusScale: 1.25
+  air:
+    standard:
+      recenterYaw: 1
+      recenterDelay: 0.6
+      recenterSpeed: 100
+      forwardGate: 0.3
+      minSpeed: 0.15
+      returnPitch: 0
+      pitchDelay: 1
+      pitchSpeed: 30
+      lookDeadZone: 0.15
+      lookCurve: 1
+      lookSpeedScale: 1
+      aimSlowdownScale: 1
+      aimMagnetismScale: 1
+      aimRadiusScale: 1
+    kid:
+      recenterYaw: 1
+      recenterDelay: 0.3
+      recenterSpeed: 130
+      forwardGate: 0.2
+      minSpeed: 0.1
+      returnPitch: 0
+      pitchDelay: 1
+      pitchSpeed: 30
+      lookDeadZone: 0.25
+      lookCurve: 1.6
+      lookSpeedScale: 0.82
+      aimSlowdownScale: 0.78
+      aimMagnetismScale: 1.43
+      aimRadiusScale: 1.25

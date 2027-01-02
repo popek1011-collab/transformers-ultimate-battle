@@ -517,7 +517,6 @@ namespace TransformersUltimateBattle
         public bool TryGetDriveCamera(out DriveCameraState state)
         {
             state = default;
-            CameraRecenterSettings recenter;
             if (currentForm == CharacterForm.GroundVehicle && vehicle != null && vehicleConfig != null)
             {
                 state.planarVelocity = vehicle.PlanarVelocity;
@@ -527,8 +526,6 @@ namespace TransformersUltimateBattle
                 state.fovSmoothTime = vehicleConfig.fovSmoothTime;
                 state.lookAheadMax = vehicleConfig.lookAheadMax;
                 state.lookAheadSmoothTime = vehicleConfig.lookAheadSmoothTime;
-                state.recenter = vehicleConfig.kidAssist;
-                recenter = vehicleConfig.cameraRecenter;
             }
             else if (currentForm == CharacterForm.AirVehicle && airVehicle != null && flightConfig != null)
             {
@@ -537,7 +534,6 @@ namespace TransformersUltimateBattle
                 state.fovMin = flightConfig.airFovMin;
                 state.fovMax = flightConfig.airFovMax;
                 state.fovSmoothTime = flightConfig.fovSmoothTime;
-                recenter = flightConfig.cameraRecenter;
             }
             else
             {
@@ -545,9 +541,6 @@ namespace TransformersUltimateBattle
             }
 
             state.speed01 = Mathf.Clamp01(state.speed01);
-            state.recenter |= recenter.enabled;
-            state.recenterDelay = recenter.delay;
-            state.recenterSpeed = recenter.degreesPerSecond;
             return true;
         }
 
