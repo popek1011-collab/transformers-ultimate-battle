@@ -16,13 +16,11 @@ namespace TransformersUltimateBattle
         [SerializeField] TeamSpawnZone syndicateSpawn = null;
         [SerializeField] PlayerHealth playerHealth = null;
         [SerializeField] GameObject[] heroes = new GameObject[0];
-        [SerializeField] EnemyBotController[] syndicateBots = new EnemyBotController[0];
 
         MatchScore score;
 
         public DominationConfig Config => config;
         public FluxCoreCache[] Caches => caches;
-        public TeamSpawnZone SyndicateSpawn => syndicateSpawn;
         public MatchOutcome Outcome => score != null ? score.Outcome : MatchOutcome.InProgress;
         public float TimeRemaining => score != null ? score.TimeRemaining : 0f;
 
@@ -31,6 +29,11 @@ namespace TransformersUltimateBattle
         public int ScoreFor(Team team)
         {
             return score != null ? score.Display(team, config.targetScore) : 0;
+        }
+
+        public TeamSpawnZone SpawnFor(Team team)
+        {
+            return team == Team.Vanguard ? vanguardSpawn : syndicateSpawn;
         }
 
         void Awake()
@@ -44,15 +47,6 @@ namespace TransformersUltimateBattle
             }
 
             score = new MatchScore(config.matchDuration);
-            for (int i = 0; i < syndicateBots.Length; i++)
-            {
-                if (syndicateBots[i] != null)
-                {
-                    syndicateBots[i].SetArenaHalfExtent(config.airArenaHalfExtent);
-                    syndicateBots[i].gameObject.SetActive(config.enableSyndicateBots);
-                }
-            }
-
             for (int i = 0; i < heroes.Length; i++)
             {
                 AirVehicleController air = heroes[i] != null ? heroes[i].GetComponent<AirVehicleController>() : null;

@@ -262,6 +262,10 @@ namespace TransformersUltimateBattle
             {
                 ArenaSession.Reload();
             }
+            else if (selectedButton == 1)
+            {
+                SquadMatchSetup.ChangeHero();
+            }
             else
             {
                 ArenaSession.Quit();
@@ -365,12 +369,12 @@ namespace TransformersUltimateBattle
             resultTitle.fontStyle = FontStyle.Bold;
             resultDetail = ArenaUi.CreateLabel(panel, "Detail", 34, TextAnchor.MiddleCenter, new Vector2(0f, 65f), new Vector2(860f, 140f), Middle);
 
-            string[] labels = { "PLAY AGAIN", "QUIT GAME" };
+            string[] labels = { "PLAY AGAIN", "CHANGE HERO", "QUIT GAME" };
             buttonImages = new Image[labels.Length];
             buttonLabels = new Text[labels.Length];
             for (int i = 0; i < labels.Length; i++)
             {
-                buttonImages[i] = ArenaUi.CreatePanel(panel, labels[i], ButtonIdle, new Vector2(0f, -85f - i * 84f), new Vector2(440f, 70f), Middle);
+                buttonImages[i] = ArenaUi.CreatePanel(panel, labels[i], ButtonIdle, new Vector2(0f, -55f - i * 80f), new Vector2(440f, 70f), Middle);
                 buttonLabels[i] = ArenaUi.CreateLabel(buttonImages[i].transform, "Label", 30, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(420f, 60f), Middle);
                 buttonLabels[i].text = labels[i];
                 buttonLabels[i].fontStyle = FontStyle.Bold;

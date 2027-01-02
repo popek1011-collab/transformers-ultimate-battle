@@ -74,9 +74,9 @@ namespace TransformersUltimateBattle
 
         void Update()
         {
-            if (GamePauseState.IsMatchOver)
+            if (GamePauseState.IsMatchOver || GamePauseState.IsPreMatch)
             {
-                // The result screen owns the controls until the next match.
+                // The result screen or the pre-match panel owns the controls.
                 hintRoot.SetActive(false);
                 return;
             }
@@ -89,6 +89,7 @@ namespace TransformersUltimateBattle
 
             if (!GamePauseState.IsPaused)
             {
+                hintRoot.SetActive(true);
                 return;
             }
 
@@ -308,6 +309,37 @@ namespace TransformersUltimateBattle
             return 0;
         }
 
+        /// <summary>Left is -1, right is 1.</summary>
+        internal static int ReadNavSide()
+        {
+            if (Keyboard.current != null)
+            {
+                if (Keyboard.current.leftArrowKey.wasPressedThisFrame || Keyboard.current.aKey.wasPressedThisFrame)
+                {
+                    return -1;
+                }
+
+                if (Keyboard.current.rightArrowKey.wasPressedThisFrame || Keyboard.current.dKey.wasPressedThisFrame)
+                {
+                    return 1;
+                }
+            }
+
+            Gamepad pad = Gamepad.current;
+            if (pad == null)
+            {
+                return 0;
+            }
+
+            float stickX = pad.leftStick.ReadValue().x;
+            if (pad.dpad.left.wasPressedThisFrame || stickX < -0.65f)
+            {
+                return -1;
+            }
+
+            return pad.dpad.right.wasPressedThisFrame || stickX > 0.65f ? 1 : 0;
+        }
+
         void RefreshButtonVisuals()
         {
             if (buttonImages == null)
@@ -381,6 +413,8 @@ namespace TransformersUltimateBattle
             subtitle.text = "MetalShift: Ultimate Battle — Controls";
             subtitle.color = new Color(1f, 0.82f, 0.32f, 1f);
 
+            // A 5v5 match keeps the hero picked before the start.
+            bool heroLocked = FindAnyObjectByType<SquadMatchSetup>() != null;
             CreateColumn(panel.transform, "KeyboardColumn", new Vector2(-270f, 50f), "Keyboard + Mouse", new[]
             {
                 "Move                  WASD",
@@ -392,7 +426,7 @@ namespace TransformersUltimateBattle
                 "Melee                 F or V",
                 "Swap Weapon           Q or Mouse Wheel",
                 "Transform             Left Shift or E",
-                "Swap Hero             1 Torque  /  2 Kestrel",
+                "Swap Hero             " + (heroLocked ? "After the match" : "1 Torque  /  2 Kestrel"),
                 "Pause                 Esc"
             });
 
@@ -407,7 +441,7 @@ namespace TransformersUltimateBattle
                 "Melee                 R3 (Right Stick Click)",
                 "Swap Weapon           D-Pad Up / Down",
                 "Transform             Y / Triangle",
-                "Swap Hero             D-Pad Left / Right",
+                "Swap Hero             " + (heroLocked ? "After the match" : "D-Pad Left / Right"),
                 "Pause                 Start / Menu"
             });
 

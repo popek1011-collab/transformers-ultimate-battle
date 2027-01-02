@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0de0001a11e4000b100000000000206, type: 3}
+  m_Name: Squad_Kestrel
+  m_EditorClassIdentifier: 
+  displayName: Kestrel
+  team: 0
+  role: 4
+  maxHealth: 90
+  robotSpeed: 7
+  altSpeed: 18
+  flies: 1
+  robotHeight: 4.4
+  robotRadius: 0.68
+  altHeight: 1.35
+  altRadius: 0.67
+  robotWeapon: {fileID: 11400000, guid: c0de0001a11e4000b100000000000227, type: 2}
+  altWeapon: {fileID: 11400000, guid: c0de0001a11e4000b100000000000228, type: 2}
+  preferredRange: {x: 22, y: 30}
+  meleeDamage: 0
+  meleeReach: 4.5
+  meleeInterval: 0.8
+  healPerSecond: 0
+  altHealPerSecond: 0
+  drainPerSecond: 0
+  altDrainPerSecond: 0
+  beamRange: 20
+  visualSource: {fileID: 2001, guid: c0de0001a11e4000b100000000000022, type: 3}
+  recolors:
+  - from: {fileID: 2100000, guid: c0de0001a11e4000b10000000000005a, type: 2}
+    to: {fileID: 2100000, guid: c0de0001a11e4000b100000000000212, type: 2}
+  - from: {fileID: 2100000, guid: c0de0001a11e4000b10000000000005b, type: 2}
+    to: {fileID: 2100000, guid: c0de0001a11e4000b100000000000219, type: 2}
+  materials:
+  - {fileID: 2100000, guid: c0de0001a11e4000b100000000000212, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b100000000000219, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021b, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021c, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021a, type: 2}
+  - {fileID: 2100000, guid: c0de0001a11e4000b10000000000021e, type: 2}
+  robotParts: []
+  altParts:
+  - name: Fuselage
+    shape: 0
+    position: {x: 0, y: 0.62, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.85, y: 0.45, z: 3.2}
+    material: 0
+    spin: 0
+  - name: Cockpit
+    shape: 0
+    position: {x: 0, y: 0.9, z: 0.6}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 0.5, y: 0.28, z: 0.85}
+    material: 3
+    spin: 0
+  - name: Wing_L
+    shape: 0
+    position: {x: -1.35, y: 0.6, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.8, y: 0.08, z: 0.75}
+    material: 1
+    spin: 0
+  - name: Wing_R
+    shape: 0
+    position: {x: 1.35, y: 0.6, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1.8, y: 0.08, z: 0.75}
+    material: 1
+    spin: 0
+  robotMuzzle: {x: 0.9, y: 2.28, z: 1.6}
+  altMuzzle: {x: 0, y: 0.55, z: 2.1}

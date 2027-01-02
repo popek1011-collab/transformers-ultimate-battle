@@ -103,7 +103,7 @@ namespace TransformersUltimateBattle
             for (int i = 0; i < hits.Length; i++)
             {
                 IDamageableTarget target = hits[i].collider != null ? hits[i].collider.GetComponentInParent<IDamageableTarget>() : null;
-                if (target == null || !target.IsAlive)
+                if (target == null || !target.IsAlive || TeamMember.AreAllies(input, hits[i].collider))
                 {
                     continue;
                 }

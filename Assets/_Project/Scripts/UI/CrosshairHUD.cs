@@ -58,12 +58,14 @@ namespace TransformersUltimateBattle
         {
             TargetDummy.AnyDamaged += OnDummyDamaged;
             EnemyBotController.AnyDamaged += OnEnemyDamaged;
+            SquadBot.HitByPlayer += OnSquadBotHit;
         }
 
         void OnDisable()
         {
             TargetDummy.AnyDamaged -= OnDummyDamaged;
             EnemyBotController.AnyDamaged -= OnEnemyDamaged;
+            SquadBot.HitByPlayer -= OnSquadBotHit;
         }
 
         void Update()
@@ -90,6 +92,11 @@ namespace TransformersUltimateBattle
         }
 
         void OnEnemyDamaged(EnemyBotController bot, bool eliminated)
+        {
+            FlashHitmarker(eliminated);
+        }
+
+        void OnSquadBotHit(SquadBot bot, bool eliminated)
         {
             FlashHitmarker(eliminated);
         }

@@ -313,6 +313,12 @@ namespace TransformersUltimateBattle
                     continue;
                 }
 
+                // In team matches the camera looks past other units instead of jumping in front of them.
+                if (hit.collider.GetComponentInParent<TeamMember>() != null)
+                {
+                    continue;
+                }
+
                 if (hit.distance < nearest)
                 {
                     nearest = hit.distance;

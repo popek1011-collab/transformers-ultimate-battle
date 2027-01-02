@@ -82,6 +82,120 @@ namespace TransformersUltimateBattle.Editor
             return pieces;
         }
 
+        /// <summary>Clearance bots need beside a route: their radius plus a little room to turn.</summary>
+        public const float RouteClearance = 1.05f;
+        const float LongestRoute = 24f;
+
+        /// <summary>
+        /// Waypoints for bots through the bases, all three lanes, their crossings, and the caches.
+        /// The second half mirrors the first, so both teams get the same routes.
+        /// </summary>
+        public static List<Vector3> BuildWaypoints()
+        {
+            var half = new[]
+            {
+                // Base and both ways around its shield.
+                new Vector3(0f, 0f, -42f), new Vector3(-12f, 0f, -38f), new Vector3(12f, 0f, -38f), new Vector3(-24f, 0f, -40f), new Vector3(20f, 0f, -42f),
+                new Vector3(-20f, 0f, -34f), new Vector3(20f, 0f, -31f), new Vector3(0f, 0f, -31f), new Vector3(33f, 0f, -36f),
+                // Home cache and its exits.
+                new Vector3(-18f, 0f, -22f), new Vector3(-27f, 0f, -22f), new Vector3(-28f, 0f, -31f), new Vector3(-10f, 0f, -26f), new Vector3(-18f, 0f, -11f), new Vector3(-28.5f, 0f, -10f),
+                // Center lane.
+                new Vector3(0f, 0f, -21f), new Vector3(1f, 0f, -12f), new Vector3(11.5f, 0f, -22f), new Vector3(12f, 0f, -11f),
+                // Between the center and right lanes.
+                new Vector3(21f, 0f, -22f), new Vector3(20f, 0f, -9f), new Vector3(24f, 0f, 1f), new Vector3(29f, 0f, -16f),
+                // Right lane, up to the foot of the far ramp.
+                new Vector3(36f, 0f, -26f), new Vector3(44.5f, 0f, -28f), new Vector3(38f, 0f, -12f), new Vector3(40f, 0f, -7f),
+                // Left lane: over the platform.
+                new Vector3(-40f, 0f, -34f), new Vector3(-40f, 0f, -26.5f), new Vector3(-40f, PlatformHeight, -14f), new Vector3(-40f, PlatformHeight, -6f)
+            };
+            var nodes = new List<Vector3>(half);
+            for (int i = 0; i < half.Length; i++)
+            {
+                nodes.Add(new Vector3(-half[i].x, half[i].y, -half[i].z));
+            }
+
+            nodes.Add(CachePositions[1]);
+            return nodes;
+        }
+
+        /// <summary>Pairs of waypoint numbers. Every ground link is checked against the cover above.</summary>
+        public static List<int> BuildRoutes(List<Vector3> nodes)
+        {
+            var links = new List<int>();
+            List<GreyboxPiece> cover = BuildCover();
+            for (int a = 0; a < nodes.Count; a++)
+            {
+                for (int b = a + 1; b < nodes.Count; b++)
+                {
+                    if (IsRamp(nodes[a], nodes[b]) || IsGroundRouteClear(cover, nodes[a], nodes[b]))
+                    {
+                        links.Add(a);
+                        links.Add(b);
+                    }
+                }
+            }
+
+            return links;
+        }
+
+        /// <summary>Straight up, across, or down a drive-over platform.</summary>
+        static bool IsRamp(Vector3 a, Vector3 b)
+        {
+            bool onPlatform = a.y > 0f || b.y > 0f;
+            return onPlatform && Mathf.Abs(a.x - b.x) < 0.1f && Mathf.Abs(a.z - b.z) < 14f;
+        }
+
+        public static bool IsGroundRouteClear(List<GreyboxPiece> cover, Vector3 a, Vector3 b)
+        {
+            if (a.y > 0f || b.y > 0f || (b - a).magnitude > LongestRoute)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < cover.Count; i++)
+            {
+                if (Crosses(cover[i], a, b))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Does a flat line pass within the clearance of a block? Works in the block's own turned axes.</summary>
+        static bool Crosses(GreyboxPiece piece, Vector3 a, Vector3 b)
+        {
+            float yaw = piece.yaw * (Mathf.PI / 180f);
+            float sin = Mathf.Sin(yaw);
+            float cos = Mathf.Cos(yaw);
+            float halfX = piece.size.x * 0.5f + RouteClearance;
+            float halfZ = piece.size.z * 0.5f + RouteClearance;
+            a -= piece.center;
+            b -= piece.center;
+            float startX = a.x * cos - a.z * sin;
+            float startZ = a.x * sin + a.z * cos;
+            float stepX = b.x * cos - b.z * sin - startX;
+            float stepZ = b.x * sin + b.z * cos - startZ;
+            float enter = 0f;
+            float exit = 1f;
+            return Clip(startX, stepX, halfX, ref enter, ref exit) && Clip(startZ, stepZ, halfZ, ref enter, ref exit);
+        }
+
+        static bool Clip(float start, float step, float half, ref float enter, ref float exit)
+        {
+            if (Mathf.Abs(step) < 0.0001f)
+            {
+                return Mathf.Abs(start) <= half;
+            }
+
+            float near = (-half - start) / step;
+            float far = (half - start) / step;
+            enter = Mathf.Max(enter, Mathf.Min(near, far));
+            exit = Mathf.Min(exit, Mathf.Max(near, far));
+            return enter <= exit;
+        }
+
         static void AddPair(List<GreyboxPiece> pieces, string name, GreyboxKind kind, float x, float z, float width, float height, float depth, float yaw = 0f)
         {
             AddWithTwin(pieces, new GreyboxPiece
